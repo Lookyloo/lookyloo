@@ -305,6 +305,8 @@ body.lk-capture-page.lk-bg-columns {
 
 
 #tree_svg { cursor: grab; }
+/* The controls over the tree are not the tree: normal cursor */
+#tree_svg .lk-tree-legend, #tree_svg .lk-tree-zoom { cursor: auto; }
 
 /* Free room around the tree (half the window above, on the right and below;
    none on the left, the tree starts at the left edge of the page): the tree can
