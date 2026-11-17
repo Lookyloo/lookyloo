@@ -168,18 +168,6 @@ pattern.append('rect')
 const BACKGROUNDS = {columns: 'none', dots: 'none', plain: 'none'};
 const BACKGROUND_KEY = 'lk-tree-background';
 let tree_background = 'columns';
-// Width of one depth of the tree (layout coordinates), for the columns
-let column_width = node_width;
-
-// Columns on the body: aligned on the depths of the tree, at the current zoom
-function updateColumns() {
-    const svg = main_svg.node();
-    const left = svg.getBoundingClientRect().left + window.scrollX + margin.left * tree_zoom;
-    const style = document.body.style;
-    style.setProperty('--lk-tree-column-width', `${column_width * tree_zoom}px`);
-    style.setProperty('--lk-tree-column-left', `${left}px`);
-}
-window.addEventListener('resize', updateColumns);
 try {
     const stored = localStorage.getItem(BACKGROUND_KEY);
     if (stored in BACKGROUNDS) tree_background = stored;
