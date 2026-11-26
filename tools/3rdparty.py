@@ -5,7 +5,6 @@ import io
 import shutil
 import subprocess
 import tarfile
-import tempfile
 
 from pathlib import Path
 
@@ -32,6 +31,11 @@ VITRINE_TARBALL = f'https://codeload.github.com/ecrou-exact/vitrine/tar.gz/{VITR
 VITRINE_SHA256 = 'fb5c1e38c417423085360379eb6739967c9281f3f4fefaee8f6c306ab3ad362d'
 # What the website needs from vitrine's dist/
 VITRINE_KEEP = ('esm', 'languages', 'syntax-themes', 'vendor', 'vitrine.css')
+# Built in this fixed directory, the same on every machine: the names of the
+# chunks (esbuild content hashes) depend on the absolute path of the sources, so
+# a random temporary directory gives other files at each build, and the SRI of
+# website/web/sri.txt (checked by the CI) would never match.
+VITRINE_BUILD_DIR = Path('/tmp/lookyloo-vitrine-build')
 
 
 def install_vitrine(dest_dir: Path) -> None:
@@ -42,10 +46,13 @@ def install_vitrine(dest_dir: Path) -> None:
     response.raise_for_status()
     if hashlib.sha256(response.content).hexdigest() != VITRINE_SHA256:
         raise SystemExit(f'Vitrine {VITRINE_COMMIT[:10]}: SHA-256 mismatch, refusing to build it.')
-    with tempfile.TemporaryDirectory() as tmp:
+    if VITRINE_BUILD_DIR.exists():
+        shutil.rmtree(VITRINE_BUILD_DIR)
+    VITRINE_BUILD_DIR.mkdir(parents=True)
+    try:
         with tarfile.open(fileobj=io.BytesIO(response.content), mode='r:gz') as tar:
-            tar.extractall(tmp, filter='data')
-        source = Path(tmp) / f'vitrine-{VITRINE_COMMIT}'
+            tar.extractall(VITRINE_BUILD_DIR, filter='data')
+        source = VITRINE_BUILD_DIR / f'vitrine-{VITRINE_COMMIT}'
         subprocess.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], cwd=source, check=True)
         subprocess.run(['node', 'scripts/build.js'], cwd=source, check=True)
         target = dest_dir / 'vitrine'
@@ -59,6 +66,8 @@ def install_vitrine(dest_dir: Path) -> None:
             elif built.exists():
                 shutil.copy2(built, target / name)
         (target / 'COMMIT').write_text(VITRINE_COMMIT + '\n')
+    finally:
+        shutil.rmtree(VITRINE_BUILD_DIR, ignore_errors=True)
     print(f'Built vitrine {VITRINE_COMMIT[:10]}.')
 
 

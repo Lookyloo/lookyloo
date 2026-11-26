@@ -11,7 +11,11 @@ downloads the source of a pinned commit (`VITRINE_COMMIT`), checks its SHA-256
 (`VITRINE_SHA256`) and builds it with Node >= 20 (`npm ci --ignore-scripts`,
 `node scripts/build.js`). Only what the website needs is kept in
 `static/vendor/vitrine/` (`esm/`, `languages/`, `syntax-themes/`, `vendor/`,
-`vitrine.css`), with a `COMMIT` file. To update: change both constants, run the
+`vitrine.css`), with a `COMMIT` file. The build is done in a fixed directory,
+`/tmp/lookyloo-vitrine-build` (`VITRINE_BUILD_DIR`, removed afterwards): the
+names of the chunks (esbuild hashes) depend on the absolute path of the sources,
+so the same directory everywhere gives the same files, and the SRI hashes
+committed in `sri.txt` match the ones the CI computes. To update: change both constants, run the
 script, regenerate the SRI hashes (`tools/generate_sri.py`).
 
 ## Loading
