@@ -19,6 +19,9 @@
           {{get_sri('static', 'css/generic.css')}}
           crossorigin="anonymous">
     {# Backdrop behind the favicons too light to be seen (js/components/favicon_contrast.js) #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/whois.css') }}"
+          {{get_sri('static', 'css/components/whois.css')}}
+          crossorigin="anonymous">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components/favicon.css') }}"
           {{get_sri('static', 'css/components/favicon.css')}}
           crossorigin="anonymous">
@@ -85,6 +88,11 @@
             nonce="{{ csp_nonce() }}"
             crossorigin="anonymous"></script>
     {# Before render_tables.js: listens to the draws of the pivot tables (doc/ui/pivot-pages.md) #}
+    {# Whois in a dialog (js/components/whois.js, doc/ui/whois.md) #}
+    <script src='{{ url_for('static', filename='js/components/whois.js') }}'
+            {{get_sri('static', 'js/components/whois.js')}}
+            nonce="{{ csp_nonce() }}"
+            crossorigin="anonymous"></script>
     <script src='{{ url_for('static', filename='js/components/pivot.js') }}'
             {{get_sri('static', 'js/components/pivot.js')}}
             nonce="{{ csp_nonce() }}"

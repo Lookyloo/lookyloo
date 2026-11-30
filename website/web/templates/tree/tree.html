@@ -61,7 +61,8 @@
           nonce="{{ csp_nonce() }}"
           crossorigin="anonymous" type="module"
           id="tree_js" data-remote="{{url_for('GenericAPI_tree_dump', capture_uuid=tree_uuid, seed=seed)}}"
-                       {% if urlnode_uuid %}data-urlnode="{{urlnode_uuid}}" {%endif%}>
+                       {% if urlnode_uuid %}data-urlnode="{{urlnode_uuid}}" {%endif%}
+                       {% if view_hostnode %}data-view="{{view_hostnode}}" {%endif%}>
   </script>
   <script src='{{ url_for('static', filename='js/tree_modals.js') }}'
           {{get_sri('static', 'js/tree_modals.js')}}
@@ -152,6 +153,8 @@
   var screenshot_thumbnail = "{{ screenshot_thumbnail }}";
   var favicon = "{{ favicon }}";
   var mime_favicon = "{{ mime_favicon }}";
+  var favicon_sha512 = "{{ favicon_sha512 }}";
+  var favicon_detail_url = "{{ url_for('favicon_detail', favicon_sha512=favicon_sha512) if favicon_sha512 else '' }}";
   var enable_bookmark = {{ enable_bookmark|tojson }};
 
   var parent_uuid = {{ parent_uuid|tojson }};
@@ -175,25 +178,73 @@
 <div id="tree_svg" class="container-fluid">
 
 
-{# Tree controls, top right under the capture bar (js/tree.js, setupZoom):
-   zoom (Ctrl + wheel zooms too) and back to the root of the tree #}
+{# Tree controls, top right under the capture bar (js/tree.js): find a node, zoom (Ctrl +
+   wheel zooms too), back to the root of the tree, and one Display menu for the rest #}
 <div class="lk-tree-zoom" id="tree-zoom" role="toolbar" aria-label="Zoom of the tree">
+  {# Search in the tree (js/tree.js, setupTreeSearch): hostname, IP or name server;
+     the matching nodes are outlined, the others dimmed; Enter / the arrows go from one to the next #}
+  <form class="lk-tree-search" id="tree-search" role="search" autocomplete="off">
+    {{ render_icon('search') }}
+    <input type="search" id="tree-search-input" placeholder="Find a node: hostname, IP…"
+           aria-label="Find a node in the tree: hostname, IP or name server" title="Find a node in the tree: hostname, IP or name server">
+    <span class="lk-tree-search-count" id="tree-search-count" aria-live="polite"></span>
+    <button type="button" id="tree-search-prev" title="Previous match" aria-label="Previous match" hidden>{{ render_icon('chevron-up') }}</button>
+    <button type="button" id="tree-search-next" title="Next match" aria-label="Next match" hidden>{{ render_icon('chevron-down') }}</button>
+    <button type="button" id="tree-search-clear" title="Clear the search" aria-label="Clear the search" hidden>{{ render_icon('x-lg') }}</button>
+    <button type="button" id="tree-search-select" title="Select every match (then act on them, bottom of the page)" aria-label="Select every match" hidden>{{ render_icon('check2-all') }}</button>
+  </form>
   <div class="lk-zoom-pill" role="group" aria-label="Zoom">
     <button type="button" id="tree-zoom-out" title="Zoom out" aria-label="Zoom out">{{ render_icon('dash-lg') }}</button>
     <button type="button" id="tree-zoom-reset" title="Reset the zoom to 100 %" aria-label="Reset the zoom">100 %</button>
     <button type="button" id="tree-zoom-in" title="Zoom in" aria-label="Zoom in">{{ render_icon('plus-lg') }}</button>
   </div>
   <button type="button" class="lk-tree-chip" id="tree-center" title="Center: back to the first node of the tree" aria-label="Center: back to the first node of the tree">{{ render_icon('bullseye') }}<span>Center</span></button>
-  {# Background of the tree (js/tree.js, setBackground): one button, a list #}
+  {# Display of the tree, one menu (js/tree.js): levels shown (setDepth), path to the node
+     under the pointer (setPathHover, off by default), background (setBackground) #}
   <div class="dropdown lk-tree-background" id="tree-background">
-    <button type="button" id="tree-background-btn" class="lk-tree-chip dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"
-            title="Background of the tree">{{ render_icon('palette') }}<span>Background</span></button>
-    <ul class="dropdown-menu dropdown-menu-end lk-tool-menu" aria-labelledby="tree-background-btn">
-      <li><button type="button" class="dropdown-item" data-background="columns" aria-pressed="true">{{ render_icon('layout-three-columns') }}<span>Columns (one per depth)</span></button></li>
-      <li><button type="button" class="dropdown-item" data-background="dots" aria-pressed="false">{{ render_icon('grid-3x3-gap') }}<span>Dots</span></button></li>
-      <li><button type="button" class="dropdown-item" data-background="plain" aria-pressed="false">{{ render_icon('square') }}<span>Plain</span></button></li>
-    </ul>
+    <button type="button" id="tree-background-btn" class="lk-tree-chip dropdown-toggle" data-bs-toggle="dropdown"
+            data-bs-auto-close="outside" aria-expanded="false"
+            title="Display of the tree: levels, path on hover, background">{{ render_icon('sliders') }}<span>Display</span></button>
+    <div class="dropdown-menu dropdown-menu-end lk-tool-menu lk-tree-display">
+      <h6 class="dropdown-header">Levels shown</h6>
+      <div class="lk-zoom-pill lk-tree-depth" id="tree-depth" role="group" aria-label="Levels of the tree shown">
+        <button type="button" data-depth="1" title="Show only the first level" aria-pressed="false">1</button>
+        <button type="button" data-depth="2" title="Show the first 2 levels" aria-pressed="false">2</button>
+        <button type="button" data-depth="3" title="Show the first 3 levels" aria-pressed="false">3</button>
+        <button type="button" data-depth="0" title="Show every level" aria-pressed="true">All</button>
+      </div>
+      <div class="dropdown-divider"></div>
+      <h6 class="dropdown-header">On hover</h6>
+      <div class="form-check form-switch lk-tree-display-switch">
+        <input class="form-check-input" type="checkbox" role="switch" id="tree-path-hover">
+        <label class="form-check-label" for="tree-path-hover"
+               title="On hover, the nodes and links from the first page to the node, the rest dimmed">Show the path to the node</label>
+      </div>
+      <div class="dropdown-divider"></div>
+      <h6 class="dropdown-header">Background</h6>
+      <button type="button" class="dropdown-item" data-background="columns" aria-pressed="true">{{ render_icon('layout-three-columns') }}<span>Columns (one per depth)</span></button>
+      <button type="button" class="dropdown-item" data-background="dots" aria-pressed="false">{{ render_icon('grid-3x3-gap') }}<span>Dots</span></button>
+      <button type="button" class="dropdown-item" data-background="plain" aria-pressed="false">{{ render_icon('square') }}<span>Plain</span></button>
+    </div>
   </div>
+</div>
+
+{# View from a node (/tree/<capture>/node/<node>, js/tree.js, setupViewCrumbs): the path from
+   the first page to the node shown, each step a link to the view from it #}
+<nav class="lk-tree-crumbs" id="tree-crumbs" aria-label="Path to the node shown" hidden>
+  {{ render_icon('diagram-3') }}
+  <ol id="tree-crumbs-list"></ol>
+</nav>
+
+{# Selected nodes (Ctrl, ⌘ or Shift + click on a card; js/tree.js, setupSelection): what to do with them #}
+<div class="lk-tree-selection" id="tree-selection" role="toolbar" aria-label="Selected nodes" hidden>
+  <span class="lk-tree-selection-count" id="tree-selection-count" aria-live="polite"></span>
+  <button type="button" class="lk-tree-chip" data-action="view" title="Show the tree from this node only">{{ render_icon('diagram-3') }}<span>View from here</span></button>
+  <button type="button" class="lk-tree-chip" data-action="open" title="Open the details of the selected nodes in the side panel">{{ render_icon('layout-sidebar-reverse') }}<span>Details</span></button>
+  <button type="button" class="lk-tree-chip" data-action="pivot" title="The other captures that contacted these hostnames">{{ render_icon('collection') }}<span>Other captures</span></button>
+  <button type="button" class="lk-tree-chip" data-action="copy" title="Copy the hostnames, one per line">{{ render_icon('clipboard') }}<span>Copy hostnames</span></button>
+  <button type="button" class="lk-tree-chip" data-action="export" title="Download the selected nodes (JSON)">{{ render_icon('download') }}<span>Export</span></button>
+  <button type="button" class="lk-tree-chip" data-action="clear" title="Unselect every node (Escape)">{{ render_icon('x-lg') }}<span>Clear</span></button>
 </div>
 
 {# Panels of the menus, as tabs (js/side_panel.js) #}

@@ -117,6 +117,10 @@ const BODY_NOTES = {
     binary: 'The body of the response is not text or an image: download it from the Content tab.',
 };
 
+// Bodies longer than this are not given to <vt-http>: it coloured them at once (0.7 s for
+// 800 kB, the panel frozen), while they are in the Content tab, coloured when opened
+const HTTP_BODY_MAX = 64 * 1024;
+
 async function loadExchange(card) {
     const http = card.querySelector('[data-lk-component="http"]');
     const pane = http?.closest('.tab-pane');
@@ -127,17 +131,55 @@ async function loadExchange(card) {
     http.after(waiting);
     try {
         const { entry, lookyloo } = await fetchJSON(card.dataset.exchange);
-        http.content = JSON.stringify(entry);
-        http.hidden = false;
-        showBody(card, entry.response?.content);
+        const body = entry.response?.content;
         const notes = [BODY_NOTES[lookyloo?.response_body] || ''];
+        // The exchange first, light: a long body only in the Content tab
+        let shown = entry;
+        if (body?.text && body.text.length > HTTP_BODY_MAX) {
+            shown = { ...entry, response: { ...entry.response, content: { ...body, text: '' } } };
+            notes.push('The body of the response is long: see it in the Content tab, Show the body.');
+        }
+        http.content = JSON.stringify(shown);
+        http.hidden = false;
+        waiting.remove();
         if (lookyloo?.request_body === 'too_large') notes.push('The posted data is too large to be shown here: download it from the Content tab.');
         showNote(pane, notes.filter(Boolean).join(' '));
+        // The body: coloured only when its section is opened (deferBody)
+        deferBody(card, body);
     } catch (error) {
         showNote(pane, `Unable to load the request and the response: ${error.message}`);
     } finally {
         waiting.remove();
     }
+}
+
+// The body in the Content tab: its folded section is shown at once, the source is
+// coloured (showBody, the slow part) the first time it is opened, with the eyes meanwhile
+function deferBody(card, content) {
+    const section = card.querySelector('[data-lk-body]');
+    if (!section || !content?.text || content.encoding === 'base64') return;
+    section.hidden = false;
+    let done = false;
+    const render = () => {
+        if (done) return;
+        done = true;
+        const eyes = document.createElement('div');
+        eyes.className = 'lk-exchange-loading';
+        if (window.lkLoader) {
+            const template = document.createElement('template');
+            template.innerHTML = window.lkLoader('Colouring the body', 'md', true);
+            eyes.appendChild(template.content);
+        } else {
+            eyes.textContent = 'Colouring the body…';
+        }
+        section.querySelector('summary').after(eyes);
+        // After the eyes are painted: then the work that blocks the page
+        requestAnimationFrame(() => setTimeout(() => {
+            try { showBody(card, content); } finally { eyes.remove(); repaintVitrine(section); }
+        }, 0));
+    };
+    if (section.open) render();
+    else section.addEventListener('toggle', () => { if (section.open) render(); });
 }
 
 // While an exchange loads: the eyes of Lookyloo (js/components/loader.js) and the
@@ -238,8 +280,6 @@ function showBody(card, content) {
             viewer.after(note);
         }
     }
-    // Its folded section (closed: the source of a page is long)
-    viewer.closest('[data-lk-body]').hidden = false;
 }
 
 function setupUrl(card) {
@@ -335,10 +375,6 @@ const el = (tag, className, text) => {
 const style = (node, css) => { Object.assign(node.style, css); return node; };
 const mono = { fontFamily: 'var(--vt-font-mono, ui-monospace, monospace)' };
 const muted = { color: 'var(--vt-fg-muted)', fontSize: '0.85em' };
-const actionStyle = { display: 'inline-flex', alignItems: 'center', gap: '4px', marginRight: '6px', padding: '2px 8px',
-                      border: '1px solid var(--vt-border-strong)', borderRadius: 'var(--vt-radius, 6px)',
-                      background: 'none', color: 'var(--vt-accent-fg)', font: 'inherit', fontSize: '0.85em',
-                      textDecoration: 'none', cursor: 'pointer', whiteSpace: 'nowrap' };
 
 function openResourcePanel(event, row) {
     const side = (typeof capturePage === 'function' ? capturePage() : null)?.lkSidePanel;
@@ -350,7 +386,7 @@ function openResourcePanel(event, row) {
 const RESOURCE_COLUMNS = [
     // The icon of the type (the same as the nodes of the tree and the legend); the value
     // stays the type, for the sort and the filters (type:js)
-    { key: 'type', label: 'Type', width: 110, render: (value, row) => {
+    { key: 'type', label: 'Type', width: 100, render: (value, row) => {
         const cell = style(el('span'), { display: 'inline-flex', alignItems: 'center', gap: '6px' });
         const icon = el('img');
         icon.src = row.icon;
@@ -360,7 +396,7 @@ const RESOURCE_COLUMNS = [
         cell.append(icon, el('span', '', value));
         return cell;
     } },
-    { key: 'name', label: 'Resource', width: 240, render: (value, row) => {
+    { key: 'name', label: 'Resource', width: 200, render: (value, row) => {
         const cell = el('span');
         cell.title = row.url;
         cell.append(style(el('span', '', value), mono));
@@ -375,7 +411,7 @@ const RESOURCE_COLUMNS = [
         return cell;
     } },
     { key: 'size', label: 'Size', width: 110, display: 'bytes', align: 'end' },
-    { key: 'occurrences', label: 'Other captures', width: 150, type: 'number', align: 'end',
+    { key: 'occurrences', label: 'Other captures', width: 120, type: 'number', align: 'end',
       render: (value, row) => {
         if (!value) return style(el('span', '', '—'), muted);
         const link = el('a', '', String(value));
@@ -387,7 +423,7 @@ const RESOURCE_COLUMNS = [
         link.addEventListener('click', (event) => openResourcePanel(event, row));
         return link;
       } },
-    { key: 'hash', label: 'SHA-512', width: 300, render: (value) => {
+    { key: 'hash', label: 'SHA-512', width: 250, render: (value) => {
         const cell = el('span');
         // In the shadow DOM of the table: the button styled through CSSOM
         const copy = style(copyButton(value, 'Copy the SHA-512'), { marginLeft: '4px', padding: '2px 4px', border: '0',
@@ -398,18 +434,14 @@ const RESOURCE_COLUMNS = [
         cell.append(style(el('span', '', value), { ...mono, wordBreak: 'break-all', overflowWrap: 'anywhere' }), copy);
         return cell;
     } },
-    { key: 'urlnode', label: 'Actions', width: 250, sortable: false, render: (value, row) => {
+    { key: 'urlnode', label: 'Actions', width: 230, sortable: false, render: (value, row) => {
         const cell = el('span');
-        const more = style(el('a', '', 'More info'), actionStyle);
-        more.href = row.more_page;
+        // The same buttons as everywhere (button(): an icon, outline, primary / secondary)
+        const more = button('More info', 'Show more information about this resource: the file and the other captures with it',
+                            (event) => openResourcePanel(event, row), row.more_page, 'info-circle', 'primary');
         more.target = '_blank';
         more.rel = 'noopener';
-        more.title = 'Show more information about this resource: the file and the other captures with it';
-        more.addEventListener('click', (event) => openResourcePanel(event, row));
-        const open = style(el('button', '', 'Open'), actionStyle);
-        open.type = 'button';
-        open.title = 'Show the URL that loaded it';
-        open.addEventListener('click', () => openUrlCard(value));
+        const open = button('Open', 'Show the URL that loaded it', () => openUrlCard(value), null, 'box-arrow-in-down-right');
         let download;
         if (row.embedded) {
             // An embedded resource is downloaded by its hash (POST, route get_ressource)
@@ -421,19 +453,114 @@ const RESOURCE_COLUMNS = [
             hash.type = 'hidden';
             hash.name = 'ressource_hash';
             hash.value = row.hash;
-            const submit = style(el('button', '', 'Download'), actionStyle);
+            const submit = button('Download', 'Download this embedded resource', null, null, 'download');
             submit.type = 'submit';
-            submit.title = 'Download this embedded resource';
             download.append(hash, submit);
         } else {
-            download = style(el('a', '', 'Download'), actionStyle);
-            download.href = row.download;
-            download.title = 'Download this resource';
+            download = button('Download', 'Download this resource', null, row.download, 'download');
         }
+        style(cell, { display: 'flex', flexWrap: 'wrap', gap: '4px', maxWidth: '100%' });
         cell.append(more, open, download);
         return cell;
     } },
 ];
+
+// The table of the IP addresses (<vt-table>, IPs & DNS tab): the IP with its buttons
+// under it, where it was seen, its AS with its buttons under it
+// Buttons as everywhere in Lookyloo (btn-sm, an icon, outline): "primary" in the accent
+// colour (More info), "secondary" grey (Whois, BGP Ranking); in the shadow DOM of the
+// table, styled through CSSOM with the Lookyloo tokens, icons from the Bootstrap sprite
+const SPRITE = (document.querySelector('svg.bi use')?.getAttribute('href')
+                || document.querySelector('svg.bi use')?.getAttribute('xlink:href') || '').split('#')[0];
+const biIcon = (name) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '13'); svg.setAttribute('height', '13');
+    svg.setAttribute('fill', 'currentColor'); svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', `${SPRITE}#${name}`);
+    svg.appendChild(use);
+    return svg;
+};
+const button = (text, title, onClick, href, icon = null, kind = 'secondary') => {
+    const node = el(href ? 'a' : 'button');
+    const color = kind === 'primary' ? 'var(--lk-color-accent, #1d4ed8)' : 'var(--lk-color-muted, #6c757d)';
+    style(node, { display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px 8px',
+                  border: `1px solid ${color}`, borderRadius: '6px', background: 'transparent', color,
+                  font: 'inherit', fontSize: '0.8rem', lineHeight: '1.5', textDecoration: 'none',
+                  cursor: 'pointer', whiteSpace: 'nowrap' });
+    node.addEventListener('mouseenter', () => { node.style.background = color; node.style.color = 'var(--lk-color-on-accent, #fff)'; });
+    node.addEventListener('mouseleave', () => { node.style.background = 'transparent'; node.style.color = color; });
+    if (icon) node.append(biIcon(icon));
+    node.append(document.createTextNode(text));
+    node.title = title;
+    if (href) { node.href = href; } else { node.type = 'button'; }
+    if (onClick) node.addEventListener('click', onClick);
+    return node;
+};
+const smallCopy = (value, label) => {
+    const copy = style(copyButton(value, label), { marginLeft: '4px', padding: '2px 4px', border: '0',
+        background: 'none', color: 'var(--vt-fg-muted)', cursor: 'pointer', verticalAlign: 'middle' });
+    copy.querySelector('svg')?.setAttribute('width', '14');
+    copy.querySelector('svg')?.setAttribute('height', '14');
+    return copy;
+};
+const under = (top, buttons) => {
+    const cell = el('div');
+    const line = style(el('div'), { marginBottom: '6px' });
+    line.append(...top);
+    const actions = style(el('div'), { display: 'flex', flexWrap: 'wrap', gap: '4px' });
+    actions.append(...buttons.filter(Boolean));
+    cell.append(line, actions);
+    return cell;
+};
+// The IP with its country flag and geolocation card (js/components/ip_geo.js, when
+// the module IPGeolookup is enabled)
+const ipNode = (ip) => {
+    const node = style(el('span', '', ip), { ...mono, fontWeight: '600' });
+    return window.lkIpGeo ? window.lkIpGeo.decorate(node, ip) : node;
+};
+const IP_COLUMNS = [
+    { key: 'ip', label: 'IP', width: 260, render: (value, row) => under(
+        [ipNode(value), smallCopy(value, 'Copy the IP')],
+        [button('More info', `Other captures with the IP ${value}`, (event) => {
+            const side = (typeof capturePage === 'function' ? capturePage() : null)?.lkSidePanel;
+            if (side?.openRemote?.('ipDetailsModal', row.more, `IP: ${value}`)) event.preventDefault();
+         }, row.more_page, 'info-circle', 'primary'),
+         row.whois && button('Whois', `Whois of ${value}`, (event) => { event.preventDefault(); openWhois(value, row.whois); }, row.whois, 'card-text'),
+         // BGP Ranking of the AS of this IP (module BGPRanking: row.bgp is null when it is off)
+         row.bgp_ip && (() => { const link = button('BGP Ranking', `BGP Ranking of ${value} (CIRCL): its AS and prefix over time, and their ranking`, null, row.bgp_ip, 'bar-chart-line');
+                             link.target = '_blank'; link.rel = 'noopener noreferrer'; return link; })()]) },
+    { key: 'seen', label: 'Seen in', width: 160, sortable: false, render: (value) => {
+        const cell = style(el('span'), { display: 'inline-flex', flexWrap: 'wrap', gap: '4px' });
+        const titles = { DNS: 'Answer of the standalone DNS query', Browser: 'Address the browser connected to', Cloudflare: 'Cloudflare network' };
+        (value || []).forEach(name => {
+            const chip = style(el('span', '', name), { padding: '0 8px', borderRadius: '999px', fontSize: '0.85em',
+                border: '1px solid currentColor', color: name === 'Browser' ? 'var(--vt-accent-fg)' : 'var(--vt-fg-muted)' });
+            chip.title = titles[name] || name;
+            cell.append(chip);
+        });
+        return cell;
+    } },
+    { key: 'asn', label: 'AS', width: 300, render: (value, row) => {
+        if (!value) return style(el('span', '', '—'), muted);
+        const top = [style(el('span', '', value), mono), smallCopy(value, 'Copy the AS')];
+        if (row.asn_name) top.push(el('br'), style(el('span', '', row.asn_name), muted));
+        return under(top, [
+            row.asn_whois && button('Whois', `Whois of ${value}`, (event) => { event.preventDefault(); openWhois(value, row.asn_whois); }, row.asn_whois, 'card-text'),
+            row.bgp && (() => { const link = button('BGP Ranking', `BGP Ranking of ${value} (CIRCL): how much malicious activity is seen in its networks`, null, row.bgp, 'bar-chart-line');
+                     link.target = '_blank'; link.rel = 'noopener noreferrer'; return link; })(),
+        ]);
+    } },
+];
+function setupIps() {
+    const table = document.querySelector('[data-lk-ips]');
+    if (!table) return;
+    const rows = JSON.parse(document.getElementById('lk-node-ips-data')?.textContent || '[]');
+    customElements.whenDefined('vt-table').then(() => {
+        table.columns = IP_COLUMNS;
+        table.data = rows;
+    });
+}
 
 function setupResources() {
     const pane = document.getElementById('lk-node-resources');
@@ -566,6 +693,9 @@ function repaintVitrine(root) {
         });
     });
 }
+// The dialog itself: js/components/whois.js (shared with the Analysis panels of the capture page)
+const openWhois = (query, href) => window.lkWhois?.open(query, href);
+
 function setupRepaint() {
     // A tab of a URL card or of the node shown (Bootstrap), a folded section opened
     document.addEventListener('shown.bs.tab', (event) => {
@@ -579,6 +709,7 @@ function setupRepaint() {
 
 if (panel) {
     setupRepaint();
+    setupIps();
     setupCopyButtons(document);
     setupDownloads(document);
     setupSummary();

@@ -50,6 +50,9 @@
     // The legend of the tree (bottom right, left of the panel) is folded when the panel
     // opens or changes width: it would hide the tree in the room left
     // (and each time a tab is opened, even when the panel is already shown)
+    const PHONE = window.matchMedia('(max-width: 767.98px)');
+    PHONE.addEventListener('change', () => applyWidth());
+    window.addEventListener('resize', () => { if (PHONE.matches) applyWidth(); });
     let shown_width = 0;
     let shown_tabs = 0;
     const applyWidth = () => {
@@ -61,8 +64,16 @@
         shown_width = width;
         shown_tabs = docked.length;
         panel.style.width = `${width}px`;
-        root.style.setProperty('--lk-side-panel-space', docked.length ? `${width}px` : '0px');
+        // Phone: the panel is a sheet at the bottom (css/components/side-panel.css), the
+        // tree above it: no room taken on the right, its height taken at the bottom
         panel.hidden = docked.length === 0;
+        if (PHONE.matches) {
+            root.style.setProperty('--lk-side-panel-space', '0px');
+            root.style.setProperty('--lk-side-panel-bottom', docked.length && width ? `${panel.offsetHeight}px` : '0px');
+        } else {
+            root.style.setProperty('--lk-side-panel-space', docked.length ? `${width}px` : '0px');
+            root.style.setProperty('--lk-side-panel-bottom', '0px');
+        }
         document.body.classList.toggle('has-side-panel', docked.length > 0);
     };
 
@@ -105,9 +116,12 @@
         tab.content.replaceChildren(loading());
         fetch(tab.url)
             .then(response => {
-                // A redirect (an error handler sends to the landing page) gives a whole
-                // page, not a panel: never put it in the panel
-                if (!response.ok || response.redirected) {
+                // A redirect out of this capture (an error handler sends to the landing
+                // page) gives a whole page, not a panel: never put it in the panel. One to
+                // another part of the capture is fine (Third party reports: trigger_modules
+                // runs the modules then sends to /tree/<capture>/modules)
+                const inCapture = new URL(response.url).pathname.startsWith(`/tree/${treeUUID}/`);
+                if (!response.ok || (response.redirected && !inCapture)) {
                     throw new Error(response.statusText);
                 }
                 return response.text();

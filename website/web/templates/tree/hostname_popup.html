@@ -11,7 +11,7 @@
 #}
 {% from 'bootstrap5/utils.html' import render_icon %}
 {% from 'macros/panel.html' import panel_header, panel_section, panel_empty %}
-{% from 'macros/node.html' import body_facts, cookie_origins, more_info, more_info_button %}
+{% from 'macros/node.html' import body_facts, cookie_origins, more_info, more_info_button, whois_button, bgp_button, bgp_ip_button with context %}
 {% from 'macros/macros.html' import pandora_submit %}
 
 {% block title %}Details for {{ hostnode.idna or hostnode.name }}{% endblock %}
@@ -77,7 +77,7 @@
         <li><a title="The HAR entries of the requests of this node (JSON, without the bodies)" class="dropdown-item" href="{{ url_for('har_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}"
                download="{{ tree_uuid }}_{{ hostnode_uuid }}.har">The requests of this node (HAR)</a></li>
         {% if uwhois_available %}
-        <li><a title="Whois of {{ hostnode.name }}" class="dropdown-item" href="{{ url_for('whois', query=hostnode.name) }}">Whois of the hostname</a></li>
+        <li><a title="Whois of {{ hostnode.name }}" class="dropdown-item" href="{{ url_for('whois', query=hostnode.name) }}" data-lk-whois="{{ hostnode.name }}">Whois of the hostname</a></li>
         {% endif %}
       </ul>
     </div>
@@ -89,6 +89,19 @@
   <vt-tags class="lk-vitrine lk-node-flags" allow-create="false" data-lk-node="flags" aria-label="Flags of this node"></vt-tags>
   {% endif %}
 
+  {# The IPs of the node (DNS answers and the addresses the browser connected to): the count
+     on the IPs & DNS tab, the table in it #}
+      {% set dns_ips = [] %}
+      {% if hostnode.resolved_ips is mapping %}
+        {% for version in ['v4', 'v6'] %}{% for ip in hostnode.resolved_ips.get(version) or [] %}{% set _ = dns_ips.append(ip|string) %}{% endfor %}{% endfor %}
+      {% else %}
+        {% for ip in hostnode.resolved_ips or [] %}{% set _ = dns_ips.append(ip|string) %}{% endfor %}
+      {% endif %}
+      {% set har_ips = [] %}
+      {% for url in urls if url['url_object'].ip_address and (url['url_object'].ip_address|string) not in har_ips %}
+        {% set _ = har_ips.append(url['url_object'].ip_address|string) %}
+      {% endfor %}
+      {% set all_ips = dns_ips + (har_ips|reject('in', dns_ips)|list) %}
   <ul class="nav nav-tabs lk-panel-tabs" role="tablist">
     <li class="nav-item" role="presentation">
       <button title="The URLs of this node, each with its request and response" class="nav-link active" id="lk-node-tab-urls" data-bs-toggle="tab" data-bs-target="#lk-node-urls"
@@ -108,7 +121,7 @@
     <li class="nav-item" role="presentation">
       <button title="The DNS answers and the IP addresses of this hostname" class="nav-link" id="lk-node-tab-dns" data-bs-toggle="tab" data-bs-target="#lk-node-dns"
               type="button" role="tab" aria-controls="lk-node-dns" aria-selected="false">
-        {{ render_icon('globe2') }} DNS &amp; IPs</button>
+        {{ render_icon('globe2') }} IPs &amp; DNS{% if all_ips %} <span class="lk-panel-count" title="{{ all_ips|length }} IP address(es)">{{ all_ips|length }}</span>{% endif %}</button>
     </li>
   </ul>
 
@@ -193,7 +206,8 @@
                   <span data-lk-copy="{{ u.ip_address }}"></span>
                   {{ more_info_button(url_for('ip_details', ip=u.ip_address, from_popup=True), 'Other captures with the IP ' ~ u.ip_address,
                                       'ipDetailsModal', url_for('ip_details', ip=u.ip_address), 'IP: ' ~ u.ip_address) }}
-                  {% if uwhois_available %}<a class="lk-node-small" href="{{ url_for('whois', query=u.ip_address) }}" title="Whois of {{ u.ip_address }}">whois</a>{% endif %}
+                  {% if uwhois_available %}{{ whois_button(u.ip_address) }}{% endif %}
+                  {{ bgp_ip_button(u.ip_address|string) }}
                   {% endif %}
                 </dd>
                 {% endif %}
@@ -427,6 +441,33 @@
 
     {# ---------- DNS and IP addresses ---------- #}
     <div class="tab-pane fade" id="lk-node-dns" role="tabpanel" aria-labelledby="lk-node-tab-dns">
+
+      {% if all_ips %}
+      {# vitrine table (js/node_panel.js, setupIps): one row per IP, its buttons under it #}
+      {% set ip_rows = [] %}
+      {% for ip in all_ips %}
+        {% set asn = hostnode.ipasn.get(ip) if 'ipasn' in hostnode.features and hostnode.ipasn else None %}
+        {% set seen = [] %}
+        {% if ip in dns_ips %}{% set _ = seen.append('DNS') %}{% endif %}
+        {% if ip in har_ips %}{% set _ = seen.append('Browser') %}{% endif %}
+        {% if 'cloudflare' in hostnode.features and hostnode.cloudflare and hostnode.cloudflare.get(ip) %}{% set _ = seen.append('Cloudflare') %}{% endif %}
+        {% set _ = ip_rows.append({
+             'ip': ip, 'seen': seen,
+             'more_page': url_for('ip_details', ip=ip, from_popup=True), 'more': url_for('ip_details', ip=ip),
+             'whois': url_for('whois', query=ip) if uwhois_available else None,
+             'asn': ('AS' ~ asn['asn']) if asn else '',
+             'asn_name': (asn.get('description') or '') if asn else '',
+             'asn_whois': url_for('whois', query='AS' ~ asn['asn']) if (asn and uwhois_available) else None,
+             'bgp': bgpranking_url(asn['asn']) if asn else None,
+             'bgp_ip': bgpranking_ip_url(ip)}) %}
+      {% endfor %}
+      <vt-table class="lk-vitrine lk-node-ips" data-lk-ips variant="full" row-numbers="false" selectable="none"
+                reorderable="false" expandable="false" wrap layout="table" filters="false" fullscreen="false"
+                page-size="25" label="IP addresses ({{ ip_rows|length }})"></vt-table>
+      <script type="application/json" id="lk-node-ips-data">{{ ip_rows|tojson }}</script>
+      {% endif %}
+
+      {# Then the standalone DNS queries of Lookyloo, and the chain of CNAMEs #}
       {% if dns_records %}
       <vt-dns search class="lk-vitrine" variant="full" copy data-lk-node="dns" label="Standalone DNS queries"></vt-dns>
       <p class="lk-node-muted lk-node-small">Queries made by Lookyloo when it built the tree, not by the browser (TTLs are not kept).</p>
@@ -434,42 +475,22 @@
       {{ panel_empty('No DNS answer', 'Lookyloo made no DNS query for this hostname, or got no answer.', icon_name='globe2') }}
       {% endif %}
 
-      {% set dns_ips = [] %}
-      {% if hostnode.resolved_ips is mapping %}
-        {% for version in ['v4', 'v6'] %}{% for ip in hostnode.resolved_ips.get(version) or [] %}{% set _ = dns_ips.append(ip|string) %}{% endfor %}{% endfor %}
-      {% else %}
-        {% for ip in hostnode.resolved_ips or [] %}{% set _ = dns_ips.append(ip|string) %}{% endfor %}
-      {% endif %}
-      {% set har_ips = [] %}
-      {% for url in urls if url['url_object'].ip_address and (url['url_object'].ip_address|string) not in har_ips %}
-        {% set _ = har_ips.append(url['url_object'].ip_address|string) %}
-      {% endfor %}
-      {% set all_ips = dns_ips + (har_ips|reject('in', dns_ips)|list) %}
-      {% if all_ips %}
-      {% call panel_section('IP addresses', icon_name='hdd-network', count=all_ips|length) %}
-      <div class="table-responsive">
-        <table class="table lk-pivot-table lk-node-ips">
-          <thead><tr><th scope="col">IP</th><th scope="col">Seen in</th><th scope="col">AS</th><th scope="col"><span class="visually-hidden">Whois</span></th></tr></thead>
-          <tbody>
-          {% for ip in all_ips %}
-          {% set asn = hostnode.ipasn.get(ip) if 'ipasn' in hostnode.features and hostnode.ipasn else None %}
-          <tr>
-            <td><a class="lk-mono" href="{{ url_for('ip_details', ip=ip, from_popup=True) }}" data-lk-ip="{{ ip }}"
-                   title="Other captures with this IP">{{ ip }}</a> <span data-lk-copy="{{ ip }}"></span>
-                {{ more_info_button(url_for('ip_details', ip=ip, from_popup=True), 'Other captures with the IP ' ~ ip,
-                                    'ipDetailsModal', url_for('ip_details', ip=ip), 'IP: ' ~ ip) }}</td>
-            <td>
-              {% if ip in dns_ips %}<span class="lk-node-chip" title="Answer of the standalone DNS query">DNS</span>{% endif %}
-              {% if ip in har_ips %}<span class="lk-node-chip is-accent" title="Address the browser connected to">Browser</span>{% endif %}
-              {% if 'cloudflare' in hostnode.features and hostnode.cloudflare and hostnode.cloudflare.get(ip) %}<span class="lk-node-chip">Cloudflare</span>{% endif %}
-            </td>
-            <td>{% if asn %}<span class="lk-mono">AS{{ asn['asn'] }}</span> <span data-lk-copy="AS{{ asn['asn'] }}"></span>{% if uwhois_available %} <a class="lk-node-small" href="{{ url_for('whois', query='AS' ~ asn['asn']) }}" title="Whois of AS{{ asn['asn'] }}">whois</a>{% endif %}{% endif %}</td>
-            <td>{% if uwhois_available %}<a class="lk-node-small" href="{{ url_for('whois', query=ip) }}" title="Whois of {{ ip }}">whois</a>{% endif %}</td>
-          </tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
+      {# Chain of CNAMEs of the hostname, in order (hostnode.cname): each one with its other
+         captures and its whois (it was in the former pop-up of the node) #}
+      {% if hostnode.cname %}
+      {% call panel_section('Chain of CNAMEs', icon_name='link-45deg', count=hostnode.cname|length) %}
+      <ol class="lk-node-cnames">
+        <li class="lk-node-cname-start"><span class="lk-mono">{{ hostnode.name }}</span></li>
+        {% for cname in hostnode.cname %}
+        <li>
+          <span class="lk-mono">{{ cname }}</span>
+          <span data-lk-copy="{{ cname }}" data-lk-copy-label="Copy the CNAME"></span>
+          {{ more_info_button(url_for('hostname_details', hostname=cname, from_popup=True), 'Other captures with the hostname ' ~ cname,
+                              'hostnameDetailsModal', url_for('hostname_details', hostname=cname), 'Hostname: ' ~ cname) }}
+          {% if uwhois_available %}{{ whois_button(cname) }}{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
       {% endcall %}
       {% endif %}
 

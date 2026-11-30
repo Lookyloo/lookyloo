@@ -488,6 +488,9 @@ app.jinja_env.globals.update(
      'load_custom_js': load_custom_js,
      'lookyloo_version': pkg_version,
      'ip_geo_enabled': lambda: lookyloo.ip_geolookup.available,
+     # Page of an AS on BGP Ranking (module BGPRanking), None when it is not enabled
+     'bgpranking_url': lambda asn: lookyloo.bgpranking.asn_url(asn),
+     'bgpranking_ip_url': lambda ip: lookyloo.bgpranking.ip_url(ip),
      }
 )
 
@@ -839,7 +842,7 @@ def get_ip_investigator(ip: str, offset: int | None=None, limit: int | None=None
 
 def get_all_ips(capture_uuid: str, /) -> dict[str, Any]:
     cache = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
-    to_return: dict[str, dict[str, list[URLNode] | int]] = defaultdict()
+    to_return: dict[str, dict[str, Any]] = defaultdict()
     for urlnode in cache.tree.root_hartree.url_tree.traverse():
         ip: ipaddress.IPv4Address | ipaddress.IPv6Address | None = None
         if 'hostname_is_ip' in urlnode.features and urlnode.hostname_is_ip:
@@ -854,7 +857,7 @@ def get_all_ips(capture_uuid: str, /) -> dict[str, Any]:
         # Note for future: mayeb get url, capture title, something better than just the hash to show to the user
         if ip.compressed not in to_return:
             to_return[ip.compressed] = {'total_captures': captures_count, 'hostname': urlnode.hostname, 'nodes': []}
-        to_return[ip.compressed]['nodes'].append(urlnode)  # type: ignore[union-attr]
+        to_return[ip.compressed]['nodes'].append(urlnode)
     return to_return
 
 
@@ -2564,7 +2567,8 @@ def trigger_indexing(tree_uuid: str) -> WerkzeugResponse:
 
 @app.route('/tree/<uuid:tree_uuid>', methods=['GET'])
 @app.route('/tree/<uuid:tree_uuid>/<uuid:node_uuid>', methods=['GET'])
-def tree(tree_uuid: str, node_uuid: str | None=None) -> Response | str | WerkzeugResponse:
+@app.route('/tree/<uuid:tree_uuid>/node/<uuid:view_uuid>', methods=['GET'])
+def tree(tree_uuid: str, node_uuid: str | None=None, view_uuid: str | None=None) -> Response | str | WerkzeugResponse:
     if tree_uuid == 'False':
         flash("Unable to process your request.", 'warning')
         return redirect(url_for('index'))
@@ -2633,6 +2637,8 @@ def tree(tree_uuid: str, node_uuid: str | None=None) -> Response | str | Werkzeu
         meta = lookyloo.get_meta(capture)
         # Get a potential favicon, if it exists
         mime_favicon, b64_potential_favicon = lookyloo.get_potential_favicons(capture, all_favicons=False, for_datauri=True)
+        # Its SHA-512, as in the favicon index: "Other captures with this favicon" on the tree
+        favicon_sha512 = hashlib.sha512(base64.b64decode(b64_potential_favicon)).hexdigest() if b64_potential_favicon else ''
         hostnode_to_highlight = None
         if node_uuid:
             try:
@@ -2647,6 +2653,18 @@ def tree(tree_uuid: str, node_uuid: str | None=None) -> Response | str | Werkzeu
                         hostnode_to_highlight = hostnode.uuid
                 except IndexError as e:
                     app.logger.info(f'Invalid uuid ({e}): {node_uuid}')
+        # View of the tree from a node (/tree/<capture>/node/<node>): only this host node and
+        # what it loaded, js/tree.js. A URL node is shown from its host node
+        hostnode_to_view = None
+        if view_uuid:
+            try:
+                hostnode_to_view = capture.tree.root_hartree.get_url_node_by_uuid(view_uuid).hostnode_uuid
+            except IndexError:
+                try:
+                    hostnode_to_view = capture.tree.root_hartree.get_host_node_by_uuid(view_uuid).uuid
+                except IndexError as e:
+                    app.logger.info(f'Invalid uuid ({e}): {view_uuid}')
+                    flash('This node is not in the capture: the whole tree is shown.', 'warning')
         if capture.error:
             flash(capture.error, 'warning')
 
@@ -2684,6 +2702,7 @@ def tree(tree_uuid: str, node_uuid: str | None=None) -> Response | str | Werkzeu
                                screenshot_thumbnail=b64_thumbnail, page_title=capture.title if hasattr(capture, 'title') else '',
                                favicon=b64_potential_favicon,
                                mime_favicon=mime_favicon,
+                               favicon_sha512=favicon_sha512,
                                screenshot_size=screenshot_size,
                                meta=meta, enable_mail_notification=enable_mail_notification,
                                notification_require_reply_to=notification_require_reply_to,
@@ -2698,6 +2717,7 @@ def tree(tree_uuid: str, node_uuid: str | None=None) -> Response | str | Werkzeu
                                misp_push=lookyloo.misps.available and lookyloo.misps.has_push(flask_login.current_user.is_authenticated),
                                misp_lookup=lookyloo.misps.available and lookyloo.misps.has_lookup(flask_login.current_user.is_authenticated),
                                blur_screenshot=blur_screenshot, urlnode_uuid=hostnode_to_highlight,
+                               view_hostnode=hostnode_to_view,
                                auto_trigger_modules=auto_trigger_modules,
                                confirm_message=confirm_message if confirm_message else 'Tick to confirm.',
                                parent_uuid=capture.parent,
@@ -2822,6 +2842,8 @@ def analysis_rows(kind: str, tree_uuid: str) -> list[dict[str, Any]]:
                 continue  # loopback entries
             rows.append({'captures': _info['total_captures'], 'ip': ip,
                          'detail': url_for('ip_details', ip=ip),
+                         'whois': url_for('whois', query=ip) if lookyloo.uwhois.available else None,
+                         'bgp': lookyloo.bgpranking.ip_url(ip),
                          'hostname': _info['hostname'],
                          'hostname_detail': url_for('hostname_details', hostname=_info['hostname']),
                          'nodes': _analysis_nodes(_info['nodes'])})
@@ -3775,7 +3797,7 @@ def whois(query: str, email_only: int=0) -> Response:
     to_return = lookyloo.uwhois.whois(query, bool(email_only))
     if isinstance(to_return, str):
         return send_file(BytesIO(to_return.encode()),
-                         mimetype='test/plain', as_attachment=True, download_name=f'whois.{query}.txt')
+                         mimetype='text/plain', as_attachment=True, download_name=f'whois.{query}.txt')
     return jsonify(to_return)
 
 

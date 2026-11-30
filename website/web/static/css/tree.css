@@ -158,7 +158,8 @@ g.node.is-filter-match .node_data > rect { stroke: var(--lk-color-accent); strok
   position: fixed;
   top: calc(var(--lk-capture-top-height, 160px) + var(--lk-space-2));
   right: var(--lk-space-3);
-  z-index: 1020;
+  /* Above the legend (1020): the Display menu opens over it */
+  z-index: 1025;
   display: inline-flex;
   align-items: center;
   gap: var(--lk-space-1);
@@ -307,11 +308,22 @@ g.node.is-selected .node_data > rect {
 .node_data:focus { outline: none; }
 .lk-node-card {
   fill: var(--lk-color-surface);
-  stroke: var(--lk-color-rule-strong);
-  stroke-width: 1.5px;
-  transition: stroke var(--lk-transition-fast), fill var(--lk-transition-fast);
+  stroke: var(--lk-color-rule);
+  stroke-width: 1px;
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--lk-color-ink) 12%, transparent));
+  transition: stroke var(--lk-transition-fast), fill var(--lk-transition-fast), filter var(--lk-transition-fast);
 }
-.node_data:hover > .lk-node-card { stroke: var(--lk-color-accent); }
+/* Hover and keyboard focus: the card rises (a deeper shadow) with an accent edge */
+.node_data:hover > .lk-node-card,
+.node_data:focus-visible > .lk-node-card {
+  stroke: var(--lk-color-accent);
+  filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--lk-color-ink) 22%, transparent));
+}
+/* Round host mark before the hostname: a lock (HTTPS only), a globe when HTTP is used */
+.lk-node-mark circle { fill: var(--lk-color-accent-soft); }
+.lk-node-mark .lk-node-bi { fill: var(--lk-color-accent); }
+.lk-node-mark.is-insecure circle { fill: color-mix(in srgb, var(--lk-color-warning) 18%, transparent); }
+.lk-node-mark.is-insecure .lk-node-bi { fill: var(--lk-color-warning); }
 .node_data:focus-visible > .lk-node-card { stroke: var(--lk-focus-border); stroke-width: 3px; }
 /* The node of the final page: an accent line on its card */
 g.node.is-final-page .lk-node-card { stroke: var(--lk-color-accent); }
@@ -334,20 +346,28 @@ g.node.is-final-page .lk-node-card { stroke: var(--lk-color-accent); }
   font-weight: var(--lk-font-weight-semibold);
 }
 .lk-node-icon-count {
-  fill: var(--lk-color-muted);
-  font-size: 10px;
-  font-weight: var(--lk-font-weight-medium);
+  fill: var(--lk-color-ink);
+  font-size: 10.5px;
+  font-weight: var(--lk-font-weight-semibold);
 }
+/* Chips of a card (js/tree.js, drawChip): kinds of content (neutral), and the signals
+   (nodeSignals) in one style, their colour by kind: danger, warning, info, success */
+.lk-node-icon > rect { fill: var(--lk-color-surface-2); stroke: var(--lk-color-rule); stroke-width: 1px; }
+.lk-node-icon-word { font-size: 10.5px; font-weight: var(--lk-font-weight-semibold); letter-spacing: 0.02em; }
+.lk-node-icon.is-signal { --lk-signal: var(--lk-color-accent); }
+.lk-node-icon.is-danger { --lk-signal: var(--lk-color-danger); }
+.lk-node-icon.is-warning { --lk-signal: var(--lk-color-warning); }
+.lk-node-icon.is-success { --lk-signal: var(--lk-color-success); }
+.lk-node-icon.is-signal > rect {
+  fill: color-mix(in srgb, var(--lk-signal) 14%, var(--lk-color-surface));
+  stroke: color-mix(in srgb, var(--lk-signal) 70%, transparent);
+}
+.lk-node-icon.is-signal text,
+.lk-node-icon.is-signal .lk-node-bi { fill: color-mix(in srgb, var(--lk-signal) 80%, var(--lk-color-ink)); }
+/* The most serious one, filled */
+.lk-node-icon.is-danger > rect { fill: var(--lk-color-danger); stroke: var(--lk-color-danger); }
+.lk-node-icon.is-danger text, .lk-node-icon.is-danger .lk-node-bi { fill: var(--lk-color-on-accent); }
 
-/* Badges: what needs attention (the icon says it, the tooltip in words) */
-.lk-node-badge rect { fill: var(--lk-color-surface-2); stroke: currentColor; stroke-width: 1px; }
-.lk-node-badge .lk-node-bi { fill: currentColor; }
-.lk-node-badge.is-warning { color: var(--lk-color-warning); }
-.lk-node-badge.is-danger { color: var(--lk-color-danger); }
-.lk-node-badge.is-success { color: var(--lk-color-success); }
-.lk-node-badge.is-muted { color: var(--lk-color-muted); }
-.lk-node-badge.is-danger rect { fill: var(--lk-color-danger); }
-.lk-node-badge.is-danger .lk-node-bi { fill: var(--lk-color-on-accent); }
 
 /* Bookmark button, and a bookmarked card */
 .lk-node-bookmark { color: var(--lk-color-muted); cursor: pointer; }
@@ -377,10 +397,68 @@ g.node.is-bookmarked .lk-node-bookmark { color: var(--lk-color-accent); }
 
 /* Thumbnail of the screenshot and favicon on the node of the final page */
 .lk-node-thumbnail { cursor: zoom-in; }
-.lk-node-thumbnail rect { fill: var(--lk-color-surface); stroke: var(--lk-color-rule-strong); }
+.lk-node-thumbnail > rect {
+  fill: var(--lk-color-surface);
+  stroke: var(--lk-color-rule);
+  transition: stroke var(--lk-transition-fast);
+}
+/* Final page: a panel attached under its card (js/tree.js): a short line from the card, then
+   the thumbnail, the favicon and "Final page" */
+.lk-node-attach { stroke: var(--lk-color-accent); stroke-width: 1.5px; }
+.lk-node-attach-dot { fill: var(--lk-color-accent); }
+.lk-node-final-panel {
+  fill: var(--lk-color-surface);
+  stroke: color-mix(in srgb, var(--lk-color-accent) 45%, var(--lk-color-rule));
+  stroke-width: 1px;
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--lk-color-ink) 12%, transparent));
+}
+.lk-node-final-label {
+  fill: var(--lk-color-accent);
+  font-size: 11px;
+  font-weight: var(--lk-font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* Favicon of the final page, on a tile like the thumbnail; a backdrop for the
+   favicons too light (or too dark in dark mode) to be seen, as everywhere else */
+.lk-node-favicon { cursor: pointer; }
+.lk-node-favicon > rect {
+  fill: var(--lk-color-surface);
+  stroke: var(--lk-color-rule);
+  stroke-width: 1px;
+  transition: stroke var(--lk-transition-fast), filter var(--lk-transition-fast);
+}
+/* Hover / focus: selected like the thumbnail, an accent frame */
+.lk-node-thumbnail:hover > rect,
+.lk-node-favicon:hover > rect, .lk-node-favicon:focus-visible > rect {
+  stroke: var(--lk-color-accent);
+  stroke-width: 2.5px;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--lk-color-accent) 45%, transparent));
+}
+.lk-node-favicon:focus { outline: none; }
+/* (the tokens are transparent in the theme where no backdrop is needed: the tile keeps its colour there) */
+:root:not([data-bs-theme="dark"]) .lk-node-favicon.is-light > rect { fill: var(--lk-favicon-light-backdrop); stroke: var(--lk-favicon-light-backdrop); }
+[data-bs-theme="dark"] .lk-node-favicon.is-dark > rect { fill: var(--lk-favicon-dark-backdrop); stroke: var(--lk-favicon-dark-backdrop); }
 
 /* Links between the nodes */
-path.link { fill: none; stroke: var(--lk-color-rule-strong); stroke-width: 2px; }
+path.link {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lk-color-rule-strong) 75%, transparent);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  transition: stroke var(--lk-transition-fast), stroke-width var(--lk-transition-fast), opacity var(--lk-transition-fast);
+}
+
+/* Path to the node under the pointer or the focus (js/tree.js, tracePath):
+   its links and nodes in the accent colour, the rest of the tree dimmed */
+.is-tracing path.link { opacity: 0.25; }
+.is-tracing g.node { opacity: 0.35; }
+.is-tracing path.link.is-path { opacity: 1; stroke: var(--lk-color-accent); stroke-width: 3px; }
+.is-tracing g.node.is-path { opacity: 1; }
+.is-tracing g.node.is-path .lk-node-card { stroke: var(--lk-color-accent); stroke-width: 1.5px; }
+@media (prefers-reduced-motion: reduce) {
+  path.link, .lk-node-card { transition: none; }
+}
 
 /* Node shown by "Locate in tree" (js/tree_modals.js, LocateNode) */
 @keyframes lk-node-located {
@@ -410,4 +488,168 @@ g.node.is-located .lk-node-card { stroke: var(--lk-color-accent); animation: lk-
   font-size: var(--lk-font-size-xs);
   pointer-events: none;
   box-shadow: var(--lk-shadow-md);
+}
+
+
+/* ---------- Exploring the tree (js/tree.js): search, depth, view from a node, selection ---------- */
+
+/* Search field in the controls */
+.lk-tree-search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lk-space-1);
+  height: 28px;
+  padding: 0 var(--lk-space-2);
+  border: 1px solid var(--lk-color-rule);
+  border-radius: var(--lk-radius-pill);
+  background: var(--lk-color-surface);
+  box-shadow: var(--lk-shadow-sm);
+  color: var(--lk-color-muted);
+}
+.lk-tree-search:focus-within { border-color: var(--lk-color-accent); }
+.lk-tree-search input {
+  width: 12rem;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--lk-color-ink);
+  font-size: var(--lk-font-size-sm);
+}
+.lk-tree-search button {
+  display: inline-grid;
+  place-items: center;
+  width: 22px; height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--lk-color-ink);
+}
+.lk-tree-search button:hover { background: var(--lk-color-surface-2); }
+/* The cross of the field is ours (#tree-search-clear), not the browser's */
+.lk-tree-search input::-webkit-search-cancel-button { display: none; }
+.lk-tree-search-count { font-size: var(--lk-font-size-xs); white-space: nowrap; }
+
+/* Depth: 1 2 3 All, in a pill like the zoom */
+.lk-tree-depth button[aria-pressed="true"] { background: var(--lk-color-accent-soft); color: var(--lk-color-accent); font-weight: var(--lk-font-weight-semibold); }
+
+/* Search matches: outlined, the others dimmed; the current one stronger */
+g.node.is-search-dimmed { opacity: 0.25; }
+g.node.is-search-match .lk-node-card { stroke: var(--lk-color-accent); stroke-width: 2px; }
+g.node.is-search-current .lk-node-card {
+  stroke-width: 3px;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--lk-color-accent) 55%, transparent));
+}
+
+/* Selected nodes (Ctrl, ⌘ or Shift + click) */
+g.node.is-multi-selected .lk-node-card {
+  fill: var(--lk-color-accent-soft);
+  stroke: var(--lk-color-accent);
+  stroke-width: 2.5px;
+  stroke-dasharray: 6 3;
+}
+
+/* Button "view the tree from this node" on a card */
+.lk-node-view { color: var(--lk-color-muted); cursor: pointer; }
+.lk-node-view rect { fill: transparent; }
+.lk-node-view .lk-node-bi { fill: currentColor; }
+.lk-node-view:hover, .lk-node-view:focus-visible { color: var(--lk-color-accent); outline: none; }
+.lk-node-view:hover rect, .lk-node-view:focus-visible rect { fill: var(--lk-color-accent-soft); }
+
+/* Crumbs of a view from a node, top left under the capture bar */
+.lk-tree-crumbs {
+  position: fixed;
+  top: calc(var(--lk-capture-top-height, 160px) + var(--lk-space-2));
+  left: var(--lk-space-3);
+  z-index: 1020;
+  display: flex;
+  align-items: center;
+  gap: var(--lk-space-2);
+  max-width: min(60vw, 48rem);
+  padding: var(--lk-space-1) var(--lk-space-3);
+  border: 1px solid var(--lk-color-rule);
+  border-radius: var(--lk-radius-pill);
+  background: var(--lk-color-surface);
+  box-shadow: var(--lk-shadow-sm);
+  color: var(--lk-color-accent);
+  font-size: var(--lk-font-size-sm);
+}
+.lk-tree-crumbs[hidden] { display: none; }
+.lk-tree-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.lk-tree-crumbs li { display: inline-flex; align-items: center; min-width: 0; }
+.lk-tree-crumbs li + li::before { content: "›"; margin: 0 var(--lk-space-2); color: var(--lk-color-muted); }
+.lk-tree-crumbs a, .lk-tree-crumbs span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14rem; }
+.lk-tree-crumbs [aria-current] { color: var(--lk-color-ink); font-weight: var(--lk-font-weight-semibold); }
+
+/* What to do with the selected nodes, bottom centre */
+.lk-tree-selection {
+  position: fixed;
+  left: 50%;
+  bottom: var(--lk-space-4);
+  z-index: 1030;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lk-space-2);
+  max-width: calc(100vw - 2rem);
+  white-space: nowrap;
+  padding: var(--lk-space-2) var(--lk-space-3);
+  border: 1px solid var(--lk-color-accent);
+  border-radius: var(--lk-radius-lg);
+  background: var(--lk-color-surface);
+  box-shadow: var(--lk-shadow-md, var(--lk-shadow-sm));
+}
+.lk-tree-selection[hidden] { display: none; }
+.lk-tree-selection-count { font-weight: var(--lk-font-weight-semibold); margin-right: var(--lk-space-1); }
+.lk-tree-selection .lk-tree-chip:disabled { opacity: 0.5; cursor: not-allowed; }
+/* The chips of the controls only show their icon; here the words say what each one does */
+.lk-tree-selection .lk-tree-chip { width: auto; padding-inline: var(--lk-space-2); gap: var(--lk-space-1); }
+.lk-tree-selection .lk-tree-chip span { display: inline; }
+@media (max-width: 640px) {
+  .lk-tree-search input { width: 7rem; }
+  .lk-tree-selection { flex-wrap: wrap; }
+  .lk-tree-selection .lk-tree-chip span { display: none; }
+}
+
+/* Display menu (levels, path on hover, background): one place instead of many buttons */
+.lk-tree-display { padding-bottom: var(--lk-space-2); }
+.lk-tree-display .dropdown-header { font-size: var(--lk-font-size-xs); text-transform: uppercase; letter-spacing: 0.04em; }
+.lk-tree-display .lk-tree-depth { margin: 0 var(--lk-space-3) var(--lk-space-1); display: flex; }
+.lk-tree-display .lk-tree-depth button { flex: 1; }
+.lk-tree-display-switch { margin: 0 var(--lk-space-3); padding-left: 2.5em; font-size: var(--lk-font-size-sm); }
+
+/* Favicon of the final page in large (js/tree.js, showFavicon): title, image, buttons to the panels */
+.lk-favicon-dialog { cursor: auto; text-align: center; }
+.lk-favicon-dialog-title { margin: 0 var(--lk-space-5) var(--lk-space-3) 0; font-size: var(--lk-font-size-md, 1rem); font-weight: var(--lk-font-weight-semibold); text-align: left; }
+.lk-favicon-dialog img { margin: 0 auto; }
+.lk-favicon-dialog-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--lk-space-2); margin-top: var(--lk-space-4); }
+.lk-favicon-dialog-actions .btn { display: inline-flex; align-items: center; gap: var(--lk-space-1); }
+
+/* Dark mode of the capture page: the background of the tree is deeper than the cards,
+   the columns barely visible, the cards a step lighter with a clearer border, so the
+   nodes stand out (they had the colour of the page and of the columns) */
+[data-bs-theme="dark"] body.lk-capture-page {
+  --lk-color-page: #0F1626;
+  --lk-tree-stripe: #141D30;
+  background-color: var(--lk-color-page);
+}
+[data-bs-theme="dark"] body.lk-capture-page.lk-bg-dots {
+  background-image: radial-gradient(#2A3650 1.3px, transparent 1.4px);
+}
+[data-bs-theme="dark"] .lk-node-card,
+[data-bs-theme="dark"] .lk-node-final-panel {
+  fill: #223049;
+  stroke: #3A4A68;
+}
+[data-bs-theme="dark"] .lk-node-card {
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+[data-bs-theme="dark"] path.link { stroke: #3A4A68; }
+
+/* Phone: the loader just under the controls of the tree, where the first node will be
+   (js/tree.js, scrollToNode), not in the middle of the screen */
+@media (max-width: 767.98px) {
+  #tree-loading { align-items: flex-start; padding-top: 72px; }
 }

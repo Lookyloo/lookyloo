@@ -18,7 +18,8 @@ styled like the other ones ([capture-panels.md](capture-panels.md)).
   downloaded file and the video come with their name and their content when the
   capture has them. Then the link to the certificates used (`certificates.pem`);
 - **Other exports**: one card per export with its Download button (Markdown, the
-  tree as PNG `#dlTreeAsSVG`, cookie jar, hashes, full capture, MISP event, with
+  picture of this tree (PNG, `#dlTreeAsSVG`: the same drawing as Download > Picture of
+  this tree, `exportTreePNG()` in js/tree.js, see [tree.md](tree.md)), cookie jar, hashes, full capture, MISP event, with
   the parents, redirects);
 - **Check a timestamp yourself**: the OpenSSL commands and their output in vitrine
   `<vt-terminal>` (copy button per command);

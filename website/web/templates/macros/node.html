@@ -75,6 +75,33 @@
    {%- if panel %} data-lk-panel="{{ panel }}" data-lk-panel-remote="{{ remote }}" data-lk-panel-title="{{ panel_title }}"{% endif %}>{{ render_icon('info-circle') }} More info</a>
 {%- endmacro %}
 
+{% macro whois_button(query) -%}
+{# Whois of a hostname, IP or AS (uwhoisd, module UniversalWhois): shown in a dialog by
+   js/node_panel.js (setupWhois); without JavaScript, the link downloads the text #}
+<a class="btn btn-outline-secondary btn-sm lk-node-more" href="{{ url_for('whois', query=query) }}" data-lk-whois="{{ query }}"
+   title="Whois of {{ query }}">{{ render_icon('card-text') }} Whois</a>
+{%- endmacro %}
+
+{% macro bgp_button(asn) -%}
+{# The page of an AS (13335 or AS13335) on BGP Ranking (module BGPRanking): nothing at all
+   when the module is not enabled or the AS is unknown (bgpranking_url gives None) #}
+{%- set url = bgpranking_url(asn) if asn else None -%}
+{%- if url -%}
+<a class="btn btn-outline-secondary btn-sm lk-node-more" href="{{ url }}" target="_blank" rel="noopener noreferrer"
+   title="BGP Ranking of AS{{ asn|string|replace('AS', '') }} (CIRCL): how much malicious activity is seen in its networks">{{ render_icon('bar-chart-line') }} BGP Ranking</a>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro bgp_ip_button(ip) -%}
+{# The IP lookup of an IP on BGP Ranking (module BGPRanking): its AS and prefix over time,
+   each AS linked to its ranking. Nothing at all when the module is not enabled #}
+{%- set url = bgpranking_ip_url(ip) -%}
+{%- if url -%}
+<a class="btn btn-outline-secondary btn-sm lk-node-more" href="{{ url }}" target="_blank" rel="noopener noreferrer"
+   title="BGP Ranking of {{ ip }} (CIRCL): its AS and prefix over time, and their ranking">{{ render_icon('bar-chart-line') }} BGP Ranking</a>
+{%- endif -%}
+{%- endmacro %}
+
 {% macro cookie_origins(title, cookies, origin_label) -%}
 {% if cookies %}
 <h4 class="lk-node-subtitle">{{ title }}</h4>

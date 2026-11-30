@@ -210,9 +210,25 @@ body.lk-detached-panel {
   font-weight: var(--lk-font-weight-semibold);
 }
 
+/* Phone: the panel is a sheet at the bottom, the tree stays above it
+   (js/side_panel.js sets --lk-side-panel-bottom to its height) */
 @media (max-width: 767.98px) {
-  .lk-side-panel { left: 0; min-width: 0; max-width: none; width: auto !important; }
+  .lk-side-panel {
+    top: auto;
+    left: 0;
+    height: 55vh;
+    min-width: 0;
+    max-width: none;
+    width: auto !important;
+    border-left: 0;
+    border-top: 1px solid var(--lk-color-rule);
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -8px 22px rgba(0, 0, 0, 0.18);
+  }
   .lk-side-panel-resize { display: none; }
+  /* What sat at the bottom of the screen goes above the sheet */
+  body.has-side-panel .lk-tree-legend,
+  body.has-side-panel .lk-tree-selection { bottom: calc(var(--lk-side-panel-bottom, 0px) + var(--lk-space-3)); }
 }
 
 /* Back / forward of the current tab (js/side_panel.js, navigate) */

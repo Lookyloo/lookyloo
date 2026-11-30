@@ -213,6 +213,8 @@ const setupCopyButtons = (root) => {
 // the --lk-* tokens cross it, so it follows the light / dark theme
 // Bootstrap Icons list-ul
 const LIST_ICON = 'M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2';
+const BGP_ICON = 'M11 2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12h.5a.5.5 0 0 1 0 1H.5a.5.5 0 0 1 0-1H1v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h1V7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7h1zm1 12h2V2h-2zm-3 0V7H7v7zm-5 0v-3H2v3z';
+const WHOIS_ICON = 'M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2z M3 5.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3 8a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 8m0 2.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5';
 const DOWNLOAD_ICON = 'M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z';
 const tableButton = (label, title, onClick, iconPath = DOWNLOAD_ICON) => {
     const NS = 'http://www.w3.org/2000/svg';
@@ -492,7 +494,22 @@ const TABLES = {
         { key: 'ip', label: 'IP', width: 180, render: (value, row) => geoIp(withCopy(panelLink(value, 'ipDetailsModal', row.detail), value), value) },
         { key: 'hostname', label: 'Hostname', width: 220, render: (value, row) => withCopy(panelLink(value, 'hostnameDetailsModal', row.hostname_detail), value) },
         { key: 'nodes', label: 'URLs with the IP in the capture', width: 380, sortable: false, format: nodesText, render: nodesCell },
-        viewCapturesColumn('ipDetailsModal', 'Every capture with this IP'),
+        // View all captures, and its whois (js/components/whois.js) when uwhoisd is enabled
+        { key: 'detail', label: 'Actions', width: 260, sortable: false, filterable: false, format: () => '',
+          render: (value, row) => {
+              const wrap = el('span');
+              Object.assign(wrap.style, { display: 'inline-flex', flexWrap: 'wrap', gap: '0.35rem' });
+              wrap.append(viewCapturesButton('ipDetailsModal', value, 'Every capture with this IP'));
+              if (row.whois && window.lkWhois) {
+                  wrap.append(tableButton('Whois', `Whois of ${row.ip}`, () => window.lkWhois.open(row.ip, row.whois), WHOIS_ICON));
+              }
+              // BGP Ranking of its AS (module BGPRanking): only when enabled (row.bgp is null otherwise)
+              if (row.bgp) {
+                  wrap.append(tableButton('BGP Ranking', `BGP Ranking of ${row.ip} (CIRCL): its AS and prefix over time, and their ranking`,
+                                          () => window.open(row.bgp, '_blank', 'noopener,noreferrer'), BGP_ICON));
+              }
+              return wrap;
+          } },
     ],
     body_hashes: [
         capturesColumn,

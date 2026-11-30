@@ -51,6 +51,10 @@
       <summary>Not in this capture (<span id="legend-absent-count">0</span>)</summary>
       <ul class="lk-legend-list" id="legend-absent"></ul>
     </details>
+    {# The nodes of the filter as a selection (js/tree.js, setupSelection): then act on them #}
+    <button type="button" class="btn btn-sm btn-link lk-legend-clear" id="legend-select" hidden
+            title="Select every node of the filter, folded ones included, then act on them (bar at the bottom)">
+      {{ render_icon('check2-all') }} Select all matches</button>
     <button type="button" class="btn btn-sm btn-link lk-legend-clear" id="legend-clear" hidden>
       {{ render_icon('x-circle') }} Clear the filter</button>
   </div>

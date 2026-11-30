@@ -145,3 +145,11 @@ their own (frames, or windows once detached). When the theme is switched on
 the capture page, `js/theme_toggle.js` stores it in `localStorage`; every other
 document of the site gets a `storage` event and applies it, so the frames follow
 light / dark without a reload (the vitrine components with them).
+
+## Phones
+
+Below 768 px the panel is a **sheet at the bottom** (55 % of the height, rounded
+top, `css/components/side-panel.css`): the tree stays visible above it. `js/side_panel.js`
+sets `--lk-side-panel-bottom` to its height (and `--lk-side-panel-space` to 0), so the
+legend, the selection bar and the toasts sit above the sheet and a node selected is
+centred in the room left above it (`scrollToNode`, js/tree.js).
