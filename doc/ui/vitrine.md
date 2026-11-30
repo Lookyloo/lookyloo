@@ -39,6 +39,14 @@ at 300 000 characters by default): the bodies of the node details, sent with an
 exchange, are at most that size (`EXCHANGE_BODY_MAX`), so a large HTML page is still
 coloured. Colouring a body of that size can take a second or two.
 
+vitrine also colours nothing when a single line is longer than 10 000 characters
+(a guard for the browser): a page with a minified script on one line stayed plain.
+For the display only, `splitLongLines()` in `js/node_panel.js` cuts those lines at
+safe places (after `>` in HTML / XML, after `;` `}` `,` in JS / CSS), 8 000
+characters at most, and a note under the source says so: the copy and the download
+of that view have these line breaks, the Download of the resource gives the body as
+it is.
+
 ## Theme
 
 Add the class `lk-vitrine` to a `<vt-*>` element (`css/components/vitrine.css`):
