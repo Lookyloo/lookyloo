@@ -72,7 +72,7 @@ space left. Phones: the panel takes the whole width, no resize.
 ## Details of a node
 
 A click on a node of the tree no longer opens a pop-up window: the details of
-the node (`tree/hostname_popup.html`) open in a tab, `Node: <hostname>`, as a
+the node (`tree/hostname_popup.html`, see [node-panel.md](node-panel.md)) open in a tab, `Node: <hostname>`, as a
 whole page in a frame (`openPage()`, `window.lkSidePanel`); the eyes of the
 logo cover the frame until the page is loaded (`.lk-side-panel-loading.is-over-page`). Frames are hidden,
 not taken out of the page, when another tab is shown (they would reload).
@@ -140,3 +140,11 @@ enables the buttons. Only the current page of each tab is kept in the URL
 While the panel is resized, its frames (the pages of the nodes) ignore the mouse
 (`.is-resizing iframe { pointer-events: none }`): otherwise the frame keeps the
 moves as soon as the mouse is over it, and the panel can only grow.
+
+## Theme of the frames
+
+The details of a node and the pages opened inside the panel are documents of
+their own (frames, or windows once detached). When the theme is switched on
+the capture page, `js/theme_toggle.js` stores it in `localStorage`; every other
+document of the site gets a `storage` event and applies it, so the frames follow
+light / dark without a reload (the vitrine components with them).
