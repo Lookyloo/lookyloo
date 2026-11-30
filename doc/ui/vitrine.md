@@ -32,6 +32,13 @@ set from `data-bs-theme` on `<html>` and updated when it changes,
   (`vt-stats`, `vt-tags`, `vt-http`, `vt-headers`, `vt-url`, `vt-cookies`,
   `vt-log`, `vt-waterfall`, `vt-dns`, `vt-diff`, `vt-json`, `vt-code`).
 
+## Syntax highlighting
+
+`js/components/vitrine.js` raises `highlightLimit` to 1 MiB (vitrine stops colouring
+at 300 000 characters by default): the bodies of the node details, sent with an
+exchange, are at most that size (`EXCHANGE_BODY_MAX`), so a large HTML page is still
+coloured. Colouring a body of that size can take a second or two.
+
 ## Theme
 
 Add the class `lk-vitrine` to a `<vt-*>` element (`css/components/vitrine.css`):

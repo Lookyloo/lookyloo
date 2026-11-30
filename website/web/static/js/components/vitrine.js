@@ -13,6 +13,9 @@ configure({
     syntaxThemesUrl: `${base}syntax-themes/`,
     vendorUrl: `${base}vendor/`,
     theme: lookylooTheme(),
+    // Bodies coloured up to 1 MiB (vitrine's default stops at 300 000 characters): the
+    // bodies sent with an exchange are at most that size (EXCHANGE_BODY_MAX, website/web/__init__.py)
+    highlightLimit: 1024 * 1024,
 });
 new MutationObserver(() => configure({ theme: lookylooTheme() }))
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
