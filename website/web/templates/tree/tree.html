@@ -6,7 +6,7 @@
 {% from 'macros/misp.html' import misp_tag %}
 {% from 'macros/loader.html' import loader %}
 {% from "macros/macros.html" import monitoring_form %}
-{% from "macros/macros.html" import notify_form %}
+{% from "macros/macros.html" import boat_form %}
 
 {% block title %}Capture of {{info.url}}{% endblock %}
 
@@ -1068,19 +1068,43 @@
   <div class="modal-dialog modal-xl" role="document">
       <div class="modal-content">
           <div class="modal-header">
-              <h5 class="modal-title" id="emailModalLabel">Notify by email</h5>
+              <h5 class="modal-title" id="emailModalLabel">Report suspicious capture</h5>
               <button type="button" class="btn btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
-            {# The form inside the body, like #monitoringModal (side panel) #}
-            <form role="form" action="{{ url_for('send_mail', tree_uuid=tree_uuid, seed=seed) }}" method="post" enctype="multipart/form-data">
-              <p>A notification of this capture will be sent to the owners of this Lookyloo instance. They may or may not act on it.</p>
-              {{notify_form(confirm_message, notification_require_reply_to)}}
-              <div class="lk-panel-submit">
-                <span></span>
-                <button type="submit" class="btn btn-success" id="btn-notification-report">Send email</button>
-              </div>
-            </form>
+            {# Actions > Report suspicious capture: an email to the owners of the instance
+               (send_mail). Same fields as notify_form() (reply_to, comment, confirm, the
+               "name" trap for bots). Doc: doc/ui/actions-panels.md #}
+            <div class="lk-panel">
+              {{ panel_header('Actions', 'Report suspicious capture',
+                              'An email about this capture is sent to the owners of this Lookyloo instance. They may or may not act on it.',
+                              icon_name='flag') }}
+              <form role="form" action="{{ url_for('send_mail', tree_uuid=tree_uuid, seed=seed) }}" method="post"
+                    enctype="multipart/form-data" class="lk-notify-form" data-lk-busy="Sending the report…">
+                {% call panel_section('Your report', 'envelope') %}
+                <label for="reply_to" class="lk-field-label">Your email address
+                  ({% if notification_require_reply_to %}required{% else %}optional{% endif %})</label>
+                <input type="email" class="form-control" name="reply_to" id="reply_to" placeholder="me@example.com"
+                       {% if notification_require_reply_to %}required{% endif %}>
+                <p class="lk-panel-note">{{ render_icon('info-circle') }} Only used to get back in touch with you.</p>
+                {{ boat_form() }}
+                <label for="comment" class="lk-field-label">Why should we have a look?</label>
+                <textarea class="form-control" name="comment" id="comment" rows="4"
+                          placeholder="What looks suspicious: phishing, malware, scam…"></textarea>
+                {% endcall %}
+                {% if confirm_message %}
+                <label class="lk-choice-card" for="mail_notification_toc">
+                  <input class="form-check-input" type="checkbox" name="confirm" id="mail_notification_toc" required>
+                  <span class="lk-choice-icon">{{ render_icon('check2-square') }}</span>
+                  <span class="lk-choice-text"><strong>I agree to send this report</strong><span>{{ confirm_message }}</span></span>
+                </label>
+                {% endif %}
+                <div class="lk-panel-submit">
+                  <span></span>
+                  <button type="submit" class="btn btn-primary" id="btn-notification-report">{{ render_icon('flag') }} Send the report</button>
+                </div>
+              </form>
+            </div>
           </div>
       </div>
   </div>
