@@ -1,0 +1,10 @@
+/* Favicons too light (or too dark, in the dark theme) to be seen on the page:
+   a backdrop behind them (js/components/favicon_contrast.js, doc/ui/favicons.md) */
+img.lk-favicon-light,
+img.lk-favicon-dark {
+  border-radius: 4px;
+  padding: 2px;
+  box-sizing: content-box;
+}
+img.lk-favicon-light { background-color: var(--lk-favicon-light-backdrop); }
+img.lk-favicon-dark { background-color: var(--lk-favicon-dark-backdrop); }

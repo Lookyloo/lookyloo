@@ -18,6 +18,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/generic.css') }}"
           {{get_sri('static', 'css/generic.css')}}
           crossorigin="anonymous">
+    {# Backdrop behind the favicons too light to be seen (js/components/favicon_contrast.js) #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/favicon.css') }}"
+          {{get_sri('static', 'css/components/favicon.css')}}
+          crossorigin="anonymous">
     {% if ip_geo_enabled() and current_user.is_authenticated %}
     {# Flag + card next to the IPs (js/components/ip_geo.js) #}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components/ip-geo.css') }}"
@@ -74,6 +78,10 @@
             crossorigin="anonymous"></script>
     <script src='{{ url_for('static', filename='vendor/datatables.min.js') }}'
             {{get_sri('static', 'vendor/datatables.min.js')}}
+            nonce="{{ csp_nonce() }}"
+            crossorigin="anonymous"></script>
+    <script src='{{ url_for('static', filename='js/components/favicon_contrast.js') }}'
+            {{get_sri('static', 'js/components/favicon_contrast.js')}}
             nonce="{{ csp_nonce() }}"
             crossorigin="anonymous"></script>
     {# Before render_tables.js: listens to the draws of the pivot tables (doc/ui/pivot-pages.md) #}

@@ -33,7 +33,7 @@
     </button>
     <div class="lk-capture-text">
       <h1 class="lk-capture-title">
-        {% if favicon %}<img class="lk-capture-favicon" src="data:{{ mime_favicon }};base64,{{ favicon }}" alt="" width="16" height="16">{% endif %}
+        {% if favicon %}<img class="lk-capture-favicon" data-lk-favicon src="data:{{ mime_favicon }};base64,{{ favicon }}" alt="" width="16" height="16">{% endif %}
         <span>{{ page_title or 'Untitled page' }}</span>
       </h1>
       <p class="lk-capture-url">
