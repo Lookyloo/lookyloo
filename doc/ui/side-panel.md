@@ -102,6 +102,12 @@ The hash comes from a link anyone can write, so `restore()` only opens:
   routes that change things (remove, rebuild…);
 - node tabs with a valid UUID. At most 20 tabs; titles are shown as text.
 
+The URL of a node page is always built by `hostPageURL()` from the node UUID
+(checked) and the `seed` of the address bar only (encoded), both when it is
+restored and when its tab is detached: no URL read from the hash or the address
+bar is opened as such. The current tab is found with `find()`, not read by an
+index taken from the hash.
+
 The panel is not part of the tree: `js/capture_page.js` ignores presses inside
 `#lk-side-panel` (no tree drag: texts can be selected, tabs dragged), Ctrl +
 wheel over it does not zoom the tree (`js/tree.js`, `setupZoom`), and it has the

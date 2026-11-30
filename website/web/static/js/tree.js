@@ -427,8 +427,10 @@ function setupLegendFilter(root) {
 }
 
 function open_hostnode_popup(hostnode_uuid, name=null) {
-    // /tree is kept, append the paramaters (seed, if present)
-    const url = `/tree/${treeUUID}/host/${hostnode_uuid}${document.location.search}`;
+    // /tree is kept, with the seed of the capture (if present); the same URL as
+    // the one restored by js/side_panel.js (hostPageURL)
+    const seed = new URLSearchParams(document.location.search).get('seed');
+    const url = `/tree/${treeUUID}/host/${hostnode_uuid}${seed ? `?seed=${encodeURIComponent(seed)}` : ''}`;
     // In a tab of the side panel (js/side_panel.js); the ⇱ button of the tab
     // opens it in its own window
     if (window.lkSidePanel) {
