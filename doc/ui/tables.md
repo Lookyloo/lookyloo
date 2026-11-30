@@ -28,3 +28,10 @@ while the table is scrolled (the page or the side panel), above the footer of th
 table, and shows once the top of the table is out of view (an IntersectionObserver
 on a sentinel at the top of the table, another on the table). A click scrolls back
 to the top of the table.
+
+## No "All" per page above 500 rows
+
+vt-table always offers **All** in its Per page menu. Drawing thousands of rows
+at once takes far too long, so above 500 rows (`ALL_MAX`, `limitAll()` in
+`js/capture_panels.js`) that option is removed from the shadow DOM of the table,
+again after each render (MutationObserver), the pager being drawn again each time.
