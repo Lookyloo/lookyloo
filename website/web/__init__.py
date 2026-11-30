@@ -1255,13 +1255,15 @@ def categories_capture(tree_uuid: str) -> str | WerkzeugResponse | Response:
     if not enable_categorization:
         return render_template('tree/modals/categories_view.html', not_enabled=True)
 
+    # For the panel (GET) and for the categories sent (POST: it was only set in the GET
+    # branch, the save failed with UnboundLocalError)
+    capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     if request.method == 'GET':
         taxonomies = get_taxonomies()
         if flask_login.current_user.is_authenticated:
             can_categorize = True
         else:
             can_categorize = False
-        capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
         if not hasattr(capture, 'timestamp'):
             flash(f'No timestamp in capture {tree_uuid}')
             app.logger.warning(f'No timestamp in capture {tree_uuid}')
