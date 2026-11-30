@@ -22,6 +22,8 @@ let center_node = null;
 // Keys selected in the legend filter (tree/legend.html): the nodes having at
 // least one of them are highlighted, the others dimmed.
 const active_filters = new Set();
+// Several icons chosen: the nodes with any of them ('or') or with all of them ('and')
+let legend_mode = 'or';
 
 document.getElementById('tree_svg').style.width = min_width;
 document.getElementById('tree_svg').style.height = min_height;
@@ -451,11 +453,18 @@ function nodeHas(d, key) {
     return Boolean(value);
 }
 
+function legendMatch(d) {
+    const keys = [...active_filters];
+    return legend_mode === 'and' ? keys.every(key => nodeHas(d, key)) : keys.some(key => nodeHas(d, key));
+}
 function applyLegendFilter() {
     const filtering = active_filters.size > 0;
     let matches = 0;
+    // The or / and choice only when there is something to combine
+    const mode = document.getElementById('legend-mode');
+    if (mode) mode.hidden = active_filters.size < 2;
     node_container.selectAll('g.node').each(function(d) {
-        const match = filtering && [...active_filters].some(key => nodeHas(d, key));
+        const match = filtering && legendMatch(d);
         if (match) matches++;
         d3.select(this)
           .classed('is-filter-match', match)
@@ -506,10 +515,19 @@ function setupLegendFilter(root) {
     document.getElementById('legend-absent-panel').hidden = absent_count === 0;
     // Every node of the filter, folded ones included, added to the selection
     document.getElementById('legend-select')?.addEventListener('click', () => {
-        const matches = everyNode().filter(d => [...active_filters].some(key => nodeHas(d, key)));
+        const matches = everyNode().filter(d => legendMatch(d));
         reveal(matches);
         matches.forEach(d => selected_nodes.add(d.data.uuid));
         applyMarks();
+    });
+    document.querySelectorAll('#legend-mode [data-mode]').forEach(button => {
+        button.addEventListener('click', () => {
+            legend_mode = button.dataset.mode;
+            document.querySelectorAll('#legend-mode [data-mode]').forEach(other => {
+                other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
+            });
+            applyLegendFilter();
+        });
     });
     document.getElementById('legend-clear').addEventListener('click', () => {
         active_filters.clear();
@@ -791,6 +809,16 @@ async function exportTreePNG() {
     }
 }
 window.lkTree.exportPNG = exportTreePNG;
+// A node shown in the tree (Locate, the nodes of the cookies...): its folded branch
+// unfolded, then centred in the room left of the side panel (scrollToNode), whatever
+// the width of the panel (or above it on a phone)
+window.lkTree.reveal = (hostnode_uuid) => {
+    const d = everyNode().find(node => node.data.uuid === hostnode_uuid);
+    if (d) reveal([d]);
+    const node = document.getElementById(`node_${hostnode_uuid}`);
+    if (node) scrollToNode(node);
+    return node;
+};
 document.getElementById('download-tree-png')?.addEventListener('click', async (event) => {
     event.preventDefault();
     const item = event.currentTarget;

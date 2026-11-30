@@ -61,6 +61,10 @@ it explains (`data-key`: the keys of `icon_list()` in `js/tree.js`).
 - The filter is applied again after a node is expanded or collapsed.
 - Nodes are only dimmed, never removed: the tree keeps its shape.
 
+- **Any / all** (`#legend-mode`, `legend_mode`, shown from 2 icons chosen): the nodes
+  with at least one of the icons (or, the default) or with every one of them (and).
+  *Select all matches* follows the same choice.
+
 ## Zoom and drag
 
 - **Zoom** (`js/tree.js`, `setupZoom`): a pill `−  100 %  +` at the top
@@ -159,8 +163,11 @@ mode, no colour set by JavaScript.
   Keyboard: Tab then Enter.
 - **Tooltip** (`.lk-tree-tooltip`, `withTooltip()`): one element for the
   whole tree, follows the mouse, kept inside the window.
-- **Locate in tree** (`LocateNode()`, `js/tree_modals.js`): the node is
-  scrolled into view and its card pulses three times (`g.node.is-located`;
+- **Locate in tree** (`LocateNode()`, `js/tree_modals.js`, also the nodes of the
+  cookies of a URL): its folded branch is unfolded and the node is centred in the room
+  left of the side panel, whatever its width (`lkTree.reveal()`, `scrollToNode`; above
+  the panel on a phone); it used `scrollIntoView`, which could leave it under the panel.
+  The node is scrolled into view and its card pulses three times (`g.node.is-located`;
   a thicker border only with reduced motion). It used to draw a blinking arrow.
 - **Path to a node** (`tracePath()`, `clearPath()`), **off by default**: when
   *Show the path to the node* is on in the Display menu (`#tree-path-hover`,

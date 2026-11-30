@@ -36,6 +36,12 @@
     <span class="lk-legend-active" id="legend-active" hidden></span></summary>
   <div class="lk-legend-body">
     <p class="lk-legend-hint">Click an icon to highlight the nodes that have it.</p>
+    {# Several icons: the nodes with any of them (or), or with all of them (and) (js/tree.js, legend_mode) #}
+    <div class="lk-legend-mode" id="legend-mode" role="group" aria-label="Nodes with any or all of the icons chosen" hidden>
+      <span>Nodes with</span>
+      <button type="button" data-mode="or" aria-pressed="true" title="The nodes with at least one of the icons chosen">any (or)</button>
+      <button type="button" data-mode="and" aria-pressed="false" title="The nodes with every icon chosen">all (and)</button>
+    </div>
     <ul class="lk-legend-list" id="legend-present">
       {% for key, file, label, title in legend %}
       <li>

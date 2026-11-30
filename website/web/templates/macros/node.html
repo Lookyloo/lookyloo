@@ -79,40 +79,27 @@
 {% macro bgp_ip_button(ip) -%}{{ bgp_ip_action(ip) }}{%- endmacro %}
 
 {% macro cookie_origins(title, cookies, origin_label) -%}
+{# The cookies of a URL in a vitrine table (js/node_panel.js, setupCookieTables): the name
+   (More info: the other captures with it), the whole value (wrapped, never cut, copy after
+   it; null / true / false / numbers / JSON shown as such), where it comes from or goes #}
 {% if cookies %}
-<h4 class="lk-node-subtitle">{{ title }}</h4>
-<div class="table-responsive">
-  <table class="table lk-pivot-table lk-node-cookies">
-    <thead>
-      <tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">{{ origin_label }}</th></tr>
-    </thead>
-    <tbody>
-    {% for cookie, details in cookies.items() %}
-      {% set name_value = cookie.split('=', 1) %}
-      {% for detail in details %}
-      <tr>
-        <td><a href="{{ url_for('cookies_name_detail', cookie_name=name_value[0], from_popup=True) }}" target="_blank" rel="noopener"
-               title="Other captures with a cookie named {{ name_value[0] }}"
-               data-lk-panel="cookieNameModal" data-lk-panel-remote="{{ url_for('cookies_name_detail', cookie_name=name_value[0]) }}"
-               data-lk-panel-title="Cookie: {{ name_value[0] }}">{{ name_value[0] }}</a>
-          <span data-lk-copy="{{ name_value[0] }}" data-lk-copy-label="Copy the name"></span>
-          {{ more_info_button(url_for('cookies_name_detail', cookie_name=name_value[0], from_popup=True),
-                              'Other captures with a cookie named ' ~ name_value[0], 'cookieNameModal',
-                              url_for('cookies_name_detail', cookie_name=name_value[0]), 'Cookie: ' ~ name_value[0]) }}</td>
-        <td class="lk-mono">{{ shorten_string(name_value[1] if name_value|length > 1 else '', with_copy_button=True) }}</td>
-        <td>
-          {% if detail|length > 1 %}
-          <button type="button" class="btn btn-link btn-sm p-0 locateInTree" data-hostnode="{{ detail[1] }}"
-                  title="Show this node in the tree">{{ render_icon('crosshair') }} {{ detail[0] }}</button>
-          {% else %}
-          <span class="lk-node-muted">{{ detail[0] }}</span>
-          {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
+{% set rows = [] %}
+{% for cookie, details in cookies.items() %}
+  {% set name_value = cookie.split('=', 1) %}
+  {% for detail in details %}
+    {% set _ = rows.append({'name': name_value[0], 'value': name_value[1] if name_value|length > 1 else '',
+                            'origin': detail[0], 'node': detail[1] if detail|length > 1 else None,
+                            'more_page': url_for('cookies_name_detail', cookie_name=name_value[0], from_popup=True),
+                            'more': url_for('cookies_name_detail', cookie_name=name_value[0])}) %}
+  {% endfor %}
+{% endfor %}
+{# Folded: open only the group that matters #}
+<details class="lk-pivot-details lk-node-cookie-group">
+  <summary>{{ title }} <span class="lk-panel-count">{{ rows|length }}</span></summary>
+  <vt-table class="lk-vitrine lk-node-cookies" data-lk-cookies data-lk-origin-label="{{ origin_label }}" variant="full"
+            row-numbers="false" selectable="none" reorderable="false" expandable="false" wrap layout="table"
+            filters="false" fullscreen="false" page-size="25" label="{{ title }} ({{ rows|length }})"></vt-table>
+  <script type="application/json" data-lk-cookies-data>{{ rows|tojson }}</script>
+</details>
 {% endif %}
 {%- endmacro %}

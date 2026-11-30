@@ -230,3 +230,19 @@ activity is seen in its networks. Shown only when the module **BGPRanking** is
 enabled (`config/modules.json`: `"BGPRanking": {"enabled": true, "url":
 "https://bgpranking.circl.lu/"}`, disabled by default, `lookyloo/modules/bgpranking.py`,
 `bgpranking_url()` in the templates). Nothing is queried by Lookyloo: it is a link.
+
+## Cookies of a URL
+
+Each group (*Sent in the request*, *Received: third-party cookies*, *Received: sent
+later in the capture*, *Received: never sent*) is a folded section with its count
+(`cookie_origins()`, `macros/node.html`): open only the one that matters. In it, a
+`<vt-table>` (`setupCookieTables()`, `js/node_panel.js`): the name (copy, More info:
+the other captures with a cookie of this name), the **whole value** (wrapped, never
+cut, its copy button after it), where it comes from or goes (a button that shows the
+node in the tree). Values: empty, `null` / `true` / `false` / `none` and numbers
+styled like in the JSON viewers; JSON (as it is or URL-encoded) shown as JSON, a
+`<vt-json>` tree that folds, the copy giving the value as it was sent.
+
+Nothing is masked: `<vt-http mask-secrets="false">` and `<vt-cookies mask-values="false">`
+(vitrine masks credentials and cookie values by default, `••••••••0286`, also in its
+copies and downloads); an analyst needs the real values.

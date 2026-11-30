@@ -497,6 +497,74 @@ const IP_COLUMNS = [
         ]);
     } },
 ];
+// ---- The cookies of a URL (<vt-table>, macros/node.html cookie_origins) ----
+// A value as it is: never cut (wrapped), its copy button after it; the special ones
+// styled like in the JSON viewers: empty, null / true / false / none, numbers, JSON
+const KEYWORD = 'var(--_syntax-keyword, var(--vt-syntax-keyword, #7a3ec8))';
+const NUMBER = 'var(--_syntax-number, var(--vt-syntax-number, #b45309))';
+function cookieValue(value) {
+    const cell = style(el('span'), { display: 'inline' });
+    const text = String(value ?? '');
+    const add = (node) => { cell.append(node, smallCopy(text, 'Copy the value')); return cell; };
+    if (!text) {
+        cell.append(style(el('span', '', '(empty)'), { ...muted, fontStyle: 'italic' }));
+        return cell;
+    }
+    const wrapped = { ...mono, wordBreak: 'break-all', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' };
+    if (/^(true|false|null|none|undefined)$/i.test(text.trim())) return add(style(el('span', '', text), { ...mono, color: KEYWORD }));
+    if (/^-?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(text.trim())) return add(style(el('span', '', text), { ...mono, color: NUMBER }));
+    // JSON, as it is or URL-encoded (%7B...): a JSON chip, the text as sent
+    let decoded = text;
+    try { decoded = decodeURIComponent(text); } catch { /* not encoded */ }
+    if (/^\s*[[{]/.test(decoded)) {
+        try {
+            // JSON (as it is or URL-encoded): shown as JSON, a tree that folds (<vt-json>);
+            // the copy keeps the value as it was sent
+            const data = JSON.parse(decoded);
+            const wrap = style(el('div'), { display: 'flex', alignItems: 'flex-start', gap: '4px' });
+            const tree = document.createElement('vt-json');
+            for (const [name, attr] of [['variant', 'simple'], ['view', 'tree'], ['max-height', '16rem'],
+                                        ['label', decoded === text ? 'JSON' : 'JSON, URL-encoded']]) {
+                tree.setAttribute(name, attr);
+            }
+            tree.data = data;
+            style(tree, { flex: '1 1 auto', minWidth: '0' });
+            wrap.append(tree, smallCopy(text, 'Copy the value as sent'));
+            return wrap;
+        } catch { /* not JSON */ }
+    }
+    return add(style(el('span', '', text), wrapped));
+}
+function cookieColumns(originLabel) {
+    return [
+        { key: 'name', label: 'Name', width: 220, render: (value, row) => under(
+            [style(el('span', '', value), { ...mono, fontWeight: '600', wordBreak: 'break-all' }), smallCopy(value, 'Copy the name')],
+            [button('More info', `Other captures with a cookie named ${value}`, (event) => {
+                const side = (typeof capturePage === 'function' ? capturePage() : null)?.lkSidePanel;
+                if (side?.openRemote?.('cookieNameModal', row.more, `Cookie: ${value}`)) event.preventDefault();
+            }, row.more_page, 'info-circle', 'primary')]) },
+        { key: 'value', label: 'Value', width: 420, sortable: false, render: (value) => cookieValue(value) },
+        { key: 'origin', label: originLabel, width: 200, render: (value, row) => {
+            if (!row.node) return style(el('span', '', value || '—'), muted);
+            // The node it comes from / goes to: shown in the tree
+            const locate = button(value, 'Show this node in the tree', () => (typeof capturePage === 'function' ? capturePage() : null)?.LocateNode(row.node), null, 'open');
+            return locate;
+        } },
+    ];
+}
+function setupCookieTables(root = document) {
+    root.querySelectorAll('[data-lk-cookies]').forEach(table => {
+        if (table.dataset.lkReady) return;
+        table.dataset.lkReady = 'true';
+        const data = table.nextElementSibling?.matches('[data-lk-cookies-data]') ? table.nextElementSibling : null;
+        const rows = JSON.parse(data?.textContent || '[]');
+        customElements.whenDefined('vt-table').then(() => {
+            table.columns = cookieColumns(table.dataset.lkOriginLabel || 'Origin');
+            table.data = rows;
+        });
+    });
+}
+
 function setupIps() {
     const table = document.querySelector('[data-lk-ips]');
     if (!table) return;
@@ -654,6 +722,7 @@ function setupRepaint() {
 
 if (panel) {
     setupRepaint();
+    setupCookieTables();
     setupIps();
     setupCopyButtons(document);
     setupDownloads(document);

@@ -227,7 +227,8 @@
                 {% endif %}
               </dl>
               {% endif %}
-              <vt-http search class="lk-vitrine" variant="full" data-lk-component="http"
+              {# Nothing masked: an analyst needs the real values (cookies, tokens), also in the copies #}
+              <vt-http search class="lk-vitrine" variant="full" mask-secrets="false" data-lk-component="http"
                        dot="false" aria-label="Request and response"></vt-http>
               <p class="lk-node-note" data-lk-note hidden></p>
             </div>
@@ -347,7 +348,7 @@
             {% if url['cookies_sent'] or url['cookies_received'] or u.response_cookie %}
             <div class="tab-pane" id="{{ id }}-cookies" role="tabpanel" aria-labelledby="{{ id }}-cookies-tab">
               {# Set-Cookie headers of the response, checked (<vt-cookies>); hidden when there is none #}
-              <vt-cookies search class="lk-vitrine" variant="full" data-lk-component="cookies" url="{{ u.name }}"
+              <vt-cookies search class="lk-vitrine" variant="full" mask-values="false" data-lk-component="cookies" url="{{ u.name }}"
                           label="Set by the response" hidden></vt-cookies>
               {# Where they come from / go, from the index of the capture #}
               {{ cookie_origins('Sent in the request', url['cookies_sent'], 'Set by') }}

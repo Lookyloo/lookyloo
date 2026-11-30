@@ -33,9 +33,11 @@ const downloadSvg = (event) => {
 // panels...): scrolled into view, its card pulses for a few seconds
 // (css/tree.css, .is-located). Nothing to show for a node in a folded branch.
 function LocateNode(hostnode_uuid) {
-    const node = document.getElementById(`node_${hostnode_uuid}`);
+    // In the room left of the side panel, its branch unfolded (js/tree.js, lkTree.reveal);
+    // scrollIntoView centred it in the whole window, under the panel
+    const node = window.lkTree?.reveal ? window.lkTree.reveal(hostnode_uuid) : document.getElementById(`node_${hostnode_uuid}`);
     if (!node) return;
-    node.scrollIntoView({behavior: "smooth", block: "center", inline: "center"});
+    if (!window.lkTree?.reveal) node.scrollIntoView({behavior: "smooth", block: "center", inline: "center"});
     node.classList.remove('is-located');
     // Restart the animation when the same node is located again
     void node.getBoundingClientRect();
