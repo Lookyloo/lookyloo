@@ -6,9 +6,14 @@ shown in a dialog, not downloaded as a file: `js/components/whois.js`
 (`window.lkWhois.open(query, href)`, loaded by `layouts/main.html`), styles in
 `css/components/whois.css`.
 
-- The eyes of Lookyloo while the whois servers answer, then the text in a
-  `<vt-code>` (search, wrap, copy, download `whois.<value>.txt`) when vitrine is on
-  the page, in a `<pre>` otherwise.
+- The eyes of Lookyloo while the whois servers answer, then `<vt-whois>` of vitrine
+  (vitrine 9081e68d7f or later, loaded the first time: `js/components/vitrine.js`
+  then `vendor/vitrine/esm/vt-whois.js`), on its **Terminal** view (the answer as
+  printed, line numbers, keys) by default; its **Details** view is a tab away
+  (registrar, dates and what is left before expiry, statuses explained, name servers
+  and DNSSEC, contacts, RIR objects, findings such as a very young or expiring
+  domain). Copy, fullscreen in its header. Nothing more is queried: it reads the
+  same text. A `<pre>` with the text if vitrine cannot be loaded.
 - Closed by the cross, Escape or a click outside.
 - Any link with `data-lk-whois="<value>"` opens it; Ctrl / ⌘ / Shift + click keeps
   the download of the text.
