@@ -492,7 +492,15 @@
 
 /* While the list loads (js/components/table_skeleton.js): the rows of the previous
    page are hidden, placeholders in their shape take the whole width */
-.lk-capture-table tbody.lk-skeleton-loading > tr:not(.lk-skeleton-row) { display: none; }
+/* Every table that loads (js/components/table_skeleton.js), not only the lists of captures */
+tbody.lk-skeleton-loading > tr:not(.lk-skeleton-row) { display: none; }
+.lk-skeleton-row > td > vt-skeleton { display: block; }
+/* A panel that loads (js/side_panel.js, window.lkPanelSkeleton) */
+.lk-panel-skeleton { display: flex; flex-direction: column; gap: var(--lk-space-4); width: 100%; }
+.lk-panel-skeleton-head { display: flex; align-items: flex-start; gap: var(--lk-space-3); padding: var(--lk-space-4);
+  border: 1px solid var(--lk-color-rule); border-radius: var(--lk-radius-lg, 12px); background: var(--lk-color-surface); }
+.lk-panel-skeleton-rows { display: flex; flex-direction: column; gap: 14px; padding: var(--lk-space-4);
+  border: 1px solid var(--lk-color-rule); border-radius: var(--lk-radius-lg, 12px); background: var(--lk-color-surface); }
 .lk-skeleton-row > td { padding: var(--lk-space-3) var(--lk-space-4) !important; border-bottom: 1px solid var(--lk-color-rule); }
 .lk-skeleton-capture { display: flex; align-items: flex-start; gap: var(--lk-space-4); width: 100%; }
 .lk-skeleton-capture > vt-skeleton:first-child { flex: none; }

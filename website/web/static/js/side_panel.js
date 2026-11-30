@@ -93,6 +93,8 @@
         } else {
             wrap.textContent = 'Loading…';
         }
+        // Under the eyes, the shape of a panel (js/components/table_skeleton.js)
+        if (window.lkPanelSkeleton) wrap.appendChild(window.lkPanelSkeleton());
         return wrap;
     };
 

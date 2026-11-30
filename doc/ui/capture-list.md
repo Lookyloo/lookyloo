@@ -101,3 +101,15 @@ time, button), the whole width of the table, one per row of the page (3 to 10).
 The eyes of the logo (the processing indicator of DataTables) stay over them.
 Shown at once (before the first answer), then before each request of DataTables
 (`preXhr.dt`) until its rows are drawn (`draw.dt`), events bound on the table itself.
+
+Also loaded by `tree/tree.html` (with `loader.js`, `datatables.js` and
+`datatables.css`): the lists of captures of the pivot pages opened in the side
+panel of the capture page (IP, hostname, URL…) get the same placeholders and the
+eyes. A table that is already a DataTable when the script sees it (created as
+soon as the panel is inserted) gets them only while its request runs
+(`settings.jqXHR`), so a table already drawn never keeps them.
+
+Every other DataTables table that loads its rows (`ajax`) gets placeholders too:
+one bar per column (`genericRow`). And a panel of the side panel that loads shows,
+under the eyes, the shape of a panel: a header card and a few rows
+(`window.lkPanelSkeleton()`, called by `loading()` in `js/side_panel.js`).
