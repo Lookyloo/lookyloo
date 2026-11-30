@@ -493,6 +493,8 @@ const TABLES = {
               img.alt = 'Favicon';
               img.width = 32;
               img.height = 32;
+              // In the shadow DOM of the table: checked here (js/components/favicon_contrast.js)
+              window.lkFaviconContrast?.(img);
               link.appendChild(img);
               return link;
           } },

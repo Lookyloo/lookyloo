@@ -35,7 +35,7 @@
       <tr>
         <td >
           <a href="{{ url_for('favicon_detail', favicon_sha512=favicon_sha512) }}">
-              <img src="data:image/ico;base64,{{ b64_favicon }}" style="width:32px;height:32px;"/>
+              <img data-lk-favicon src="data:image/ico;base64,{{ b64_favicon }}" style="width:32px;height:32px;"/>
           </a>
         </td>
         <td>{{ number_captures }}</td>

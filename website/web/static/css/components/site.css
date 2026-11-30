@@ -13,6 +13,9 @@
   --lk-tree-stripe: #EEEEEE;
   --lk-color-ink: #171717;
   --lk-color-muted: #6B6B6B;
+  /* Behind a favicon too light (white) to be seen (js/components/favicon_contrast.js) */
+  --lk-favicon-light-backdrop: #3A3A3A;
+  --lk-favicon-dark-backdrop: transparent;
   --lk-color-rule: #E6E6E6;
   --lk-color-rule-strong: #C9C9C9;
   --lk-color-accent: #1D4ED8;
@@ -59,6 +62,9 @@
   --lk-tree-stripe: #2B3035;
   --lk-color-ink: #E8ECF4;
   --lk-color-muted: #9AA6BD;
+  /* Dark theme: a light favicon is seen, a dark one (black) is not */
+  --lk-favicon-light-backdrop: transparent;
+  --lk-favicon-dark-backdrop: #E8ECF4;
   --lk-color-rule: #2F3B55;
   --lk-color-rule-strong: #3E4B68;
   --lk-color-accent: #7B93F5;

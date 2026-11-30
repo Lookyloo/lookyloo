@@ -46,8 +46,8 @@
     {% if image_src and zoom %}
     {# Click: the image in large (js/components/pivot.js) #}
     <button type="button" class="lk-pivot-zoom" data-lk-zoom aria-label="Show the image in large" title="Show in large">
-      <img src="{{ image_src }}" alt="" width="32" height="32"></button>
-    {% elif image_src %}<img src="{{ image_src }}" alt="" width="32" height="32">
+      <img data-lk-favicon src="{{ image_src }}" alt="" width="32" height="32"></button>
+    {% elif image_src %}<img data-lk-favicon src="{{ image_src }}" alt="" width="32" height="32">
     {% elif icon_name %}{{ render_icon(icon_name) }}{% endif %}
   </span>
   <div class="lk-pivot-text">
