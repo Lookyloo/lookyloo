@@ -20,8 +20,12 @@ colour tokens of `css/components/site.css`:
 Which images: the `img[data-lk-favicon]` of the page (capture bar, pivot
 headers of `macros/investigate.html`, the favicons explorer), checked at load
 and when they are added later (side panel, MutationObserver), and the favicons
-table of the capture (`TABLES.favicons` in `js/capture_panels.js`, in the
-shadow DOM of the table: it calls `window.lkFaviconContrast(img)` itself).
+table of the capture (`TABLES.favicons` in `js/capture_panels.js`). That table
+renders its cells in its shadow DOM, where `favicon.css` does not apply and
+where a class added after the image has loaded is lost: `setupTables` first
+gets the tone of each favicon (`window.lkFaviconTone(src)`, a promise), then
+fills the table, and the cell gets the backdrop inline (the `--lk-favicon-*`
+tokens go through the shadow DOM).
 
 Only `data:image/...` URIs are read: the favicons are embedded by Lookyloo, so
 there is no request and the canvas is never tainted. An image that cannot be

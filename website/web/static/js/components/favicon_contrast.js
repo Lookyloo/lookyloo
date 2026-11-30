@@ -39,6 +39,17 @@
         return null;
     };
 
+    // The tone of an image from its data: URI, without showing it: for the tables
+    // that render their cells themselves (js/capture_panels.js, TABLES.favicons)
+    const tone = (src) => new Promise(resolve => {
+        if (typeof src !== 'string' || !src.startsWith('data:image/')) return resolve(null);
+        const img = new Image();
+        img.onload = () => resolve(classify(img));
+        img.onerror = () => resolve(null);
+        img.src = src;
+    });
+    window.lkFaviconTone = tone;
+
     const check = (img) => {
         if (!(img instanceof HTMLImageElement) || img.dataset.lkFaviconChecked !== undefined) return;
         if (!img.src.startsWith('data:image/')) return;
