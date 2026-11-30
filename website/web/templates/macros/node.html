@@ -63,8 +63,16 @@
 {# The resource page: the file, and the other captures that loaded it. Opened as a tab of the
    side panel (#bodyHashDetailsModal of the capture page, js/node_panel.js), else in a new tab #}
 <a class="btn btn-outline-primary btn-sm" href="{{ url_for('body_hash_details', body_hash=hash, from_popup=True) }}" target="_blank" rel="noopener"
+   title="The resource and the other captures that loaded it (SHA-512 {{ hash[:16] }}…)"
    data-lk-panel="bodyHashDetailsModal" data-lk-panel-remote="{{ url_for('body_hash_details', body_hash=hash) }}"
    data-lk-panel-title="Other occurrences of the resource: {{ hash[:12] }}…">{{ render_icon('info-circle') }} Show more information about this resource</a>
+{%- endmacro %}
+
+{% macro more_info_button(href, title, panel=None, remote=None, panel_title=None) -%}
+{# "More info" next to a value (IP, hash, cookie name...): its pivot page, as a tab of the side
+   panel when the capture page has that panel (data-lk-panel, js/node_panel.js), else a new tab #}
+<a class="btn btn-outline-primary btn-sm lk-node-more" href="{{ href }}" target="_blank" rel="noopener" title="{{ title }}"
+   {%- if panel %} data-lk-panel="{{ panel }}" data-lk-panel-remote="{{ remote }}" data-lk-panel-title="{{ panel_title }}"{% endif %}>{{ render_icon('info-circle') }} More info</a>
 {%- endmacro %}
 
 {% macro cookie_origins(title, cookies, origin_label) -%}
@@ -80,8 +88,12 @@
       {% set name_value = cookie.split('=', 1) %}
       {% for detail in details %}
       <tr>
-        <td><a href="{{ url_for('cookies_name_detail', cookie_name=name_value[0], from_popup=True) }}">{{ name_value[0] }}</a>
-          <span data-lk-copy="{{ name_value[0] }}" data-lk-copy-label="Copy the name"></span></td>
+        <td><a href="{{ url_for('cookies_name_detail', cookie_name=name_value[0], from_popup=True) }}"
+               title="Other captures with a cookie named {{ name_value[0] }}">{{ name_value[0] }}</a>
+          <span data-lk-copy="{{ name_value[0] }}" data-lk-copy-label="Copy the name"></span>
+          {{ more_info_button(url_for('cookies_name_detail', cookie_name=name_value[0], from_popup=True),
+                              'Other captures with a cookie named ' ~ name_value[0], 'cookieNameModal',
+                              url_for('cookies_name_detail', cookie_name=name_value[0]), 'Cookie: ' ~ name_value[0]) }}</td>
         <td class="lk-mono">{{ shorten_string(name_value[1] if name_value|length > 1 else '', with_copy_button=True) }}</td>
         <td>
           {% if detail|length > 1 %}
