@@ -670,6 +670,17 @@ const addTableTop = (table) => {
     new IntersectionObserver(([entry]) => { in_view = entry.isIntersecting; update(); }).observe(wrap);
 };
 
+// "All" in the Per page menu of a vitrine table (option value 0, added by vt-table
+// itself): removed above ALL_MAX rows, drawing them all at once takes far too long.
+// The table draws its pager again at each render: removed each time.
+const ALL_MAX = 500;
+const limitAll = (table, count) => {
+    if (count <= ALL_MAX || !table.shadowRoot) return;
+    const prune = () => table.shadowRoot.querySelectorAll('select.tb-size option[value="0"]').forEach(option => option.remove());
+    prune();
+    new MutationObserver(prune).observe(table.shadowRoot, {childList: true, subtree: true});
+};
+
 const setupTables = (root) => {
     root.querySelectorAll('vt-table[data-lk-table]:not([data-lk-ready])').forEach(table => {
         const columns = TABLES[table.dataset.lkTable];
@@ -687,6 +698,7 @@ const setupTables = (root) => {
             // Columns shown as they are: true / false / null styled (literal)
             table.columns = columns.map(column => (column.render || column.format ? column : { ...column, render: literalOr }));
             table.data = rows;
+            limitAll(table, rows.length);
         });
     });
 };
