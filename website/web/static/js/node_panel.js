@@ -141,6 +141,35 @@ const BODY_LANGUAGES = [
     [/html/, 'html'], [/javascript|ecmascript/, 'javascript'], [/css/, 'css'],
     [/json/, 'json'], [/xml|svg/, 'xml'],
 ];
+// vitrine colours nothing when one line of a source is longer than 10 000 characters
+// (MAX_HIGHLIGHT_LINE, a guard for the browser): a minified script or page on one line
+// left the whole body plain. For the display only, those lines are cut at safe places
+// (after > in HTML / XML, after ; } or , in JS / CSS), at most LONG_LINE characters each.
+const LONG_LINE = 8000;
+const LINE_BREAK_AFTER = { html: '>', xml: '>', javascript: ';},', css: ';},' };
+function splitLongLines(text, language) {
+    const after = LINE_BREAK_AFTER[language];
+    if (!after || !text.split('\n').some(line => line.length > LONG_LINE)) return { text, split: false };
+    const lines = text.split('\n').flatMap(line => {
+        if (line.length <= LONG_LINE) return [line];
+        const parts = [];
+        let start = 0;
+        while (line.length - start > LONG_LINE) {
+            // The last safe place before the limit, else a cut at the limit
+            let cut = -1;
+            for (let i = start + LONG_LINE - 1; i > start + LONG_LINE / 4; i--) {
+                if (after.includes(line[i])) { cut = i + 1; break; }
+            }
+            if (cut === -1) cut = start + LONG_LINE;
+            parts.push(line.slice(start, cut));
+            start = cut;
+        }
+        parts.push(line.slice(start));
+        return parts;
+    });
+    return { text: lines.join('\n'), split: true };
+}
+
 function showBody(card, content) {
     let viewer = card.querySelector('[data-lk-component="body"]');
     if (!viewer || !content?.text || content.encoding === 'base64') return;
@@ -166,7 +195,15 @@ function showBody(card, content) {
     } else {
         if (language) viewer.setAttribute('language', language);
         viewer.setAttribute('download', `${name}.${{html: 'html', javascript: 'js', css: 'css', xml: 'xml'}[language] || 'txt'}`);
-        viewer.content = content.text;
+        const shown = splitLongLines(content.text, language);
+        viewer.content = shown.text;
+        if (shown.split) {
+            // Said under the source: its copy and download have these line breaks too
+            const note = document.createElement('p');
+            note.className = 'lk-node-muted lk-node-small';
+            note.textContent = 'Lines longer than 8 000 characters are cut here to colour them: the copy and the download of this view have these line breaks, the Download of the resource gives the body as it is.';
+            viewer.after(note);
+        }
     }
     // Its folded section (closed: the source of a page is long)
     viewer.closest('[data-lk-body]').hidden = false;
