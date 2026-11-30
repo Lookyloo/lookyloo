@@ -32,13 +32,21 @@
 
 {% block scripts %}
   {{ super() }}
-  {# Captures rows of the pivot pages shown in the modals (lkPivotColumns) #}
-  {% for script in ['js/components/capture_preview.js', 'js/components/capture_list.js'] %}
+  {# Captures rows of the pivot pages shown in the side panel (lkPivotColumns), with the
+     eyes of the logo while they load (loader.js, DataTables defaults of datatables.js),
+     like on the pages of layouts/page.html #}
+  {% for script in ['js/components/loader.js', 'js/components/datatables.js',
+                    'js/components/capture_preview.js', 'js/components/capture_list.js'] %}
   <script src="{{ url_for('static', filename=script) }}"
           {{get_sri('static', script)}}
           nonce="{{ csp_nonce() }}"
           crossorigin="anonymous"></script>
   {% endfor %}
+  {# Placeholders in the shape of the captures while those lists load (vitrine, module) #}
+  <script src="{{ url_for('static', filename='js/components/table_skeleton.js') }}"
+          {{get_sri('static', 'js/components/table_skeleton.js')}}
+          nonce="{{ csp_nonce() }}"
+          crossorigin="anonymous" type="module"></script>
   {# Fold button of the capture bar (tree/capture_bar.html) #}
   <script src='{{ url_for('static', filename='js/capture_page.js') }}'
           {{get_sri('static', 'js/capture_page.js')}}
@@ -123,7 +131,7 @@
      so the tree itself is not restyled); tag.css the hostname chips. #}
   {% for stylesheet in ['css/components/site.css', 'css/components/tag.css',
                         'css/components/pivot.css', 'css/components/capture-list.css',
-                        'css/components/capture-preview.css'] %}
+                        'css/components/capture-preview.css', 'css/components/datatables.css'] %}
   <link rel="stylesheet"
         {{get_sri('static', stylesheet)}}
         href="{{ url_for('static', filename=stylesheet) }}">
