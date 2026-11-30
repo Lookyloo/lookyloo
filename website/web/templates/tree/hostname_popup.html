@@ -11,7 +11,7 @@
 #}
 {% from 'bootstrap5/utils.html' import render_icon %}
 {% from 'macros/panel.html' import panel_header, panel_section, panel_empty %}
-{% from 'macros/node.html' import body_facts, cookie_origins, more_info %}
+{% from 'macros/node.html' import body_facts, cookie_origins, more_info, more_info_button %}
 {% from 'macros/macros.html' import pandora_submit %}
 
 {% block title %}Details for {{ hostnode.idna or hostnode.name }}{% endblock %}
@@ -19,7 +19,8 @@
 {% block styles %}
   {{ super() }}
   {% for stylesheet in ['css/components/site.css', 'css/components/pivot.css', 'css/components/capture-panels.css',
-                        'css/components/vitrine.css', 'css/components/loader.css', 'css/components/node-panel.css'] %}
+                        'css/components/vitrine.css', 'css/components/loader.css', 'css/components/node-panel.css',
+                        'css/components/back-to-top.css'] %}
   <link rel="stylesheet" href="{{ url_for('static', filename=stylesheet) }}"
         {{get_sri('static', stylesheet)}}
         crossorigin="anonymous">
@@ -28,6 +29,11 @@
 
 {% block scripts %}
   {{ super() }}
+  {# Back to the top of a long node page (the button at the end of the content) #}
+  <script src='{{ url_for('static', filename='js/components/back_to_top.js') }}'
+          {{get_sri('static', 'js/components/back_to_top.js')}}
+          nonce="{{ csp_nonce() }}"
+          crossorigin="anonymous"></script>
   <script src='{{ url_for('static', filename='js/node_panel.js') }}'
           {{get_sri('static', 'js/node_panel.js')}}
           nonce="{{ csp_nonce() }}"
@@ -58,15 +64,15 @@
     <a class="btn btn-outline-primary btn-sm" href="{{ url_for('hostname_details', hostname=hostnode.name, from_popup=True) }}"
        title="The other captures that contacted this hostname">{{ render_icon('collection') }} Other captures</a>
     <div class="dropdown">
-      <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown"
+      <button title="Download the URLs, the hashes or the requests of this node" class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown"
               aria-expanded="false">{{ render_icon('download') }} Download</button>
       <ul class="dropdown-menu dropdown-menu-end">
-        <li><a class="dropdown-item" href="{{ url_for('urls_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}">All the URLs (text)</a></li>
-        <li><a class="dropdown-item" href="{{ url_for('hashes_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}">All the hashes (text)</a></li>
-        <li><a class="dropdown-item" href="{{ url_for('har_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}"
+        <li><a title="All the URLs of this node, one per line" class="dropdown-item" href="{{ url_for('urls_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}">All the URLs (text)</a></li>
+        <li><a title="The SHA-512 of all the bodies of this node, one per line" class="dropdown-item" href="{{ url_for('hashes_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}">All the hashes (text)</a></li>
+        <li><a title="The HAR entries of the requests of this node (JSON, without the bodies)" class="dropdown-item" href="{{ url_for('har_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}"
                download="{{ tree_uuid }}_{{ hostnode_uuid }}.har">The requests of this node (HAR)</a></li>
         {% if uwhois_available %}
-        <li><a class="dropdown-item" href="{{ url_for('whois', query=hostnode.name) }}">Whois of the hostname</a></li>
+        <li><a title="Whois of {{ hostnode.name }}" class="dropdown-item" href="{{ url_for('whois', query=hostnode.name) }}">Whois of the hostname</a></li>
         {% endif %}
       </ul>
     </div>
@@ -80,22 +86,22 @@
 
   <ul class="nav nav-tabs lk-panel-tabs" role="tablist">
     <li class="nav-item" role="presentation">
-      <button class="nav-link active" id="lk-node-tab-urls" data-bs-toggle="tab" data-bs-target="#lk-node-urls"
+      <button title="The URLs of this node, each with its request and response" class="nav-link active" id="lk-node-tab-urls" data-bs-toggle="tab" data-bs-target="#lk-node-urls"
               type="button" role="tab" aria-controls="lk-node-urls" aria-selected="true">
         {{ render_icon('link-45deg') }} URLs <span class="lk-panel-count">{{ urls|length }}</span></button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="nav-link" id="lk-node-tab-resources" data-bs-toggle="tab" data-bs-target="#lk-node-resources"
+      <button title="Everything this node loaded: bodies and embedded resources" class="nav-link" id="lk-node-tab-resources" data-bs-toggle="tab" data-bs-target="#lk-node-resources"
               type="button" role="tab" aria-controls="lk-node-resources" aria-selected="false">
         {{ render_icon('boxes') }} Resources <span class="lk-panel-count">{{ summary.resources|length }}</span></button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="nav-link" id="lk-node-tab-network" data-bs-toggle="tab" data-bs-target="#lk-node-network"
+      <button title="The timings of the requests of this node, as a waterfall" class="nav-link" id="lk-node-tab-network" data-bs-toggle="tab" data-bs-target="#lk-node-network"
               type="button" role="tab" aria-controls="lk-node-network" aria-selected="false">
         {{ render_icon('bar-chart-steps') }} Network</button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="nav-link" id="lk-node-tab-dns" data-bs-toggle="tab" data-bs-target="#lk-node-dns"
+      <button title="The DNS answers and the IP addresses of this hostname" class="nav-link" id="lk-node-tab-dns" data-bs-toggle="tab" data-bs-target="#lk-node-dns"
               type="button" role="tab" aria-controls="lk-node-dns" aria-selected="false">
         {{ render_icon('globe2') }} DNS &amp; IPs</button>
     </li>
@@ -159,7 +165,7 @@
                 ('cookies', 'Cookies', 'cookie', url['cookies_sent'] or url['cookies_received'] or u.response_cookie),
                 ('websocket', 'WebSocket', 'arrow-left-right', u.websocket_messages)] if shown %}
             <li class="nav-item" role="presentation">
-              <button class="nav-link{% if loop.first %} active{% endif %}" id="{{ id }}-{{ key }}-tab" data-bs-toggle="tab"
+              <button title="{{ label }} of this URL" class="nav-link{% if loop.first %} active{% endif %}" id="{{ id }}-{{ key }}-tab" data-bs-toggle="tab"
                       data-bs-target="#{{ id }}-{{ key }}" type="button" role="tab" aria-controls="{{ id }}-{{ key }}"
                       aria-selected="{{ 'true' if loop.first else 'false' }}">{{ render_icon(icon_name) }} {{ label }}</button>
             </li>
@@ -180,7 +186,9 @@
                   <a class="lk-mono" href="{{ url_for('ip_details', ip=u.ip_address, from_popup=True) }}"
                      title="Other captures with this IP" data-lk-ip="{{ u.ip_address }}">{{ u.ip_address }}</a>
                   <span data-lk-copy="{{ u.ip_address }}"></span>
-                  {% if uwhois_available %}<a class="lk-node-small" href="{{ url_for('whois', query=u.ip_address) }}">whois</a>{% endif %}
+                  {{ more_info_button(url_for('ip_details', ip=u.ip_address, from_popup=True), 'Other captures with the IP ' ~ u.ip_address,
+                                      'ipDetailsModal', url_for('ip_details', ip=u.ip_address), 'IP: ' ~ u.ip_address) }}
+                  {% if uwhois_available %}<a class="lk-node-small" href="{{ url_for('whois', query=u.ip_address) }}" title="Whois of {{ u.ip_address }}">whois</a>{% endif %}
                   {% endif %}
                 </dd>
                 {% endif %}
@@ -188,7 +196,8 @@
                 <dt>Headers hash</dt>
                 <dd><a class="lk-mono" href="{{ url_for('hhh_detail', hhh=u.hhhash, from_popup=True) }}"
                        title="Other captures whose responses have the same HTTP headers">{{ u.hhhash }}</a>
-                    <span data-lk-copy="{{ u.hhhash }}"></span></dd>
+                    <span data-lk-copy="{{ u.hhhash }}"></span>
+                    {{ more_info_button(url_for('hhh_detail', hhh=u.hhhash, from_popup=True), 'Other captures whose responses have the same HTTP headers') }}</dd>
                 {% endif %}
               </dl>
               {% endif %}
@@ -227,14 +236,14 @@
               <h4 class="lk-node-subtitle">{{ render_icon('window') }} Rendered page</h4>
               <div class="lk-node-actions">
                 {% if u.rendered_html %}
-                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                <a title="The HTML of the page as the browser rendered it" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
                   {{ render_icon('download') }} Rendered HTML ({{ sizeof_fmt(u.rendered_html.getbuffer().nbytes) }})</a>
-                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_urls_in_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                <a title="The URLs found in the rendered page" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_urls_in_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
                   {{ render_icon('download') }} URLs in the rendered page</a>
                 {% endif %}
                 {% for rendered_content in u.rendered_frame or [] %}
                 {# Downloaded as a Blob (js/node_panel.js): browsers block data: links in a frame #}
-                <button type="button" class="btn btn-outline-secondary btn-sm" data-lk-download="{{ rendered_content|b64encode }}"
+                <button title="Download the iFrame as the browser rendered it" type="button" class="btn btn-outline-secondary btn-sm" data-lk-download="{{ rendered_content|b64encode }}"
                         data-lk-download-name="{{ u.uuid }}_iframe_{{ loop.index }}.html">{{ render_icon('download') }} Rendered iFrame {{ loop.index }}</button>
                 {% endfor %}
               </div>
@@ -264,7 +273,7 @@
                 {% if u.posted_data_mimetype %}<dt>Mimetype</dt><dd>{{ u.posted_data_mimetype }}</dd>{% endif %}
               </dl>
               <div class="lk-node-actions">
-                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_post_request', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                <a title="Download the data posted by this request" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_post_request', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
                   {{ render_icon('download') }} Download the posted data</a>
                 <span class="lk-node-muted lk-node-small">Also in Exchange, Body tab of the request.</span>
               </div>
@@ -280,7 +289,7 @@
                 <dt>Size</dt><dd>{{ sizeof_fmt(u.downloaded_file.getbuffer().nbytes) }}</dd>
               </dl>
               <div class="lk-node-actions">
-                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('data', tree_uuid=tree_uuid, seed=seed) }}">{{ render_icon('download') }} Download</a>
+                <a title="Download the file the capture downloaded" class="btn btn-outline-secondary btn-sm" href="{{ url_for('data', tree_uuid=tree_uuid, seed=seed) }}">{{ render_icon('download') }} Download</a>
                 {% if has_pandora %}{{ pandora_submit(tree_uuid) }}{% endif %}
               </div>
               {% endif %}
@@ -323,11 +332,11 @@
               {% endif %}
               <div class="lk-node-actions">
                 {% if u.request_cookie %}
-                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_request_cookies', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                <a title="The cookies sent with this request (JSON)" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_request_cookies', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
                   {{ render_icon('download') }} Cookies of the request</a>
                 {% endif %}
                 {% if u.response_cookie %}
-                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_response_cookies', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                <a title="The cookies received with this response (JSON)" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_response_cookies', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
                   {{ render_icon('download') }} Cookies of the response</a>
                 {% endif %}
               </div>
@@ -354,9 +363,9 @@
       {% set types = summary.resources|map(attribute='type')|list %}
       {# Filter by type (js/node_panel.js, setupResources) #}
       <div class="lk-node-type-filter" role="group" aria-label="Show the resources of one type">
-        <button type="button" class="lk-node-chip is-filter" data-lk-type="" aria-pressed="true">All <span>{{ types|length }}</span></button>
+        <button title="Show every resource" type="button" class="lk-node-chip is-filter" data-lk-type="" aria-pressed="true">All <span>{{ types|length }}</span></button>
         {% for type in types|unique|sort %}
-        <button type="button" class="lk-node-chip is-filter" data-lk-type="{{ type }}" aria-pressed="false">{{ type }} <span>{{ types|select('equalto', type)|list|length }}</span></button>
+        <button title="Show the {{ type }} resources only" type="button" class="lk-node-chip is-filter" data-lk-type="{{ type }}" aria-pressed="false">{{ type }} <span>{{ types|select('equalto', type)|list|length }}</span></button>
         {% endfor %}
       </div>
 
@@ -441,14 +450,16 @@
           {% set asn = hostnode.ipasn.get(ip) if 'ipasn' in hostnode.features and hostnode.ipasn else None %}
           <tr>
             <td><a class="lk-mono" href="{{ url_for('ip_details', ip=ip, from_popup=True) }}" data-lk-ip="{{ ip }}"
-                   title="Other captures with this IP">{{ ip }}</a> <span data-lk-copy="{{ ip }}"></span></td>
+                   title="Other captures with this IP">{{ ip }}</a> <span data-lk-copy="{{ ip }}"></span>
+                {{ more_info_button(url_for('ip_details', ip=ip, from_popup=True), 'Other captures with the IP ' ~ ip,
+                                    'ipDetailsModal', url_for('ip_details', ip=ip), 'IP: ' ~ ip) }}</td>
             <td>
               {% if ip in dns_ips %}<span class="lk-node-chip" title="Answer of the standalone DNS query">DNS</span>{% endif %}
               {% if ip in har_ips %}<span class="lk-node-chip is-accent" title="Address the browser connected to">Browser</span>{% endif %}
               {% if 'cloudflare' in hostnode.features and hostnode.cloudflare and hostnode.cloudflare.get(ip) %}<span class="lk-node-chip">Cloudflare</span>{% endif %}
             </td>
-            <td>{% if asn %}<span class="lk-mono">AS{{ asn['asn'] }}</span> <span data-lk-copy="AS{{ asn['asn'] }}"></span>{% if uwhois_available %} <a class="lk-node-small" href="{{ url_for('whois', query='AS' ~ asn['asn']) }}">whois</a>{% endif %}{% endif %}</td>
-            <td>{% if uwhois_available %}<a class="lk-node-small" href="{{ url_for('whois', query=ip) }}">whois</a>{% endif %}</td>
+            <td>{% if asn %}<span class="lk-mono">AS{{ asn['asn'] }}</span> <span data-lk-copy="AS{{ asn['asn'] }}"></span>{% if uwhois_available %} <a class="lk-node-small" href="{{ url_for('whois', query='AS' ~ asn['asn']) }}" title="Whois of AS{{ asn['asn'] }}">whois</a>{% endif %}{% endif %}</td>
+            <td>{% if uwhois_available %}<a class="lk-node-small" href="{{ url_for('whois', query=ip) }}" title="Whois of {{ ip }}">whois</a>{% endif %}</td>
           </tr>
           {% endfor %}
           </tbody>
@@ -484,10 +495,13 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="JsonRenderModalLabel">Content of the resource</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button title="Close" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body"></div>
     </div>
   </div>
 </div>
+{# Shown after scrolling down a bit (js/components/back_to_top.js) #}
+<button type="button" class="lk-back-to-top" id="lk-back-to-top" tabindex="-1"
+        aria-label="Back to top" title="Back to the top of the node">{{ render_icon('arrow-up') }}</button>
 {% endblock %}

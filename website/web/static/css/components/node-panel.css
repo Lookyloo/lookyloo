@@ -245,3 +245,10 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-gallery:not([open]) .lk-when-open,
 .lk-node-gallery[open] .lk-when-closed { display: none; }
 .lk-node-gallery:not([open]) > .lk-node-gallery-toggle { color: var(--lk-color-muted); }
+
+/* Header of a node: the hostname keeps room (it was squeezed to one letter per line
+   by the buttons), the buttons go under it when the panel is narrow */
+.lk-node .lk-panel-head { flex-wrap: wrap; }
+.lk-node .lk-panel-head .lk-pivot-text { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+/* "More info" next to a value (macros/node.html, more_info_button) */
+.lk-node-more { padding: 0 var(--lk-space-2); font-size: var(--lk-font-size-xs); vertical-align: baseline; }

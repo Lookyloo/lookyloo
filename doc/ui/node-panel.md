@@ -168,3 +168,18 @@ Every value is given to the components as text or JSON (`textContent`,
 `content`, `data`), never as HTML: bodies are shown as source, the vitrine
 components never render them. Header values are put on one line before they go
 to `<vt-headers>` and `<vt-cookies>` (a line break would start a new header).
+
+## Titles, More info, back to the top
+
+Every button and link of the node page has a `title` (what it does or opens).
+The values that have a pivot page get a **More info** button next to them
+(`more_info_button()` in `macros/node.html`): the server IP and the IPs of
+*DNS & IPs* (`#ipDetailsModal`), the cookie names (`#cookieNameModal`), the HTTP
+headers hash (its page in a new tab: the capture page has no panel for it), the
+resources (`more_info()`, `#bodyHashDetailsModal`). They open as a tab of the side
+panel of the capture page when it has that panel, else in a new tab.
+
+A long node page has the site's **back to the top** button
+(`js/components/back_to_top.js`, `css/components/back-to-top.css`), shown after
+scrolling down a bit. The header keeps room for the hostname: the buttons go
+under it when the panel is narrow.

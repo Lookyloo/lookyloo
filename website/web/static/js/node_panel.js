@@ -353,10 +353,12 @@ const RESOURCE_COLUMNS = [
             hash.value = row.hash;
             const submit = style(el('button', '', 'Download'), actionStyle);
             submit.type = 'submit';
+            submit.title = 'Download this embedded resource';
             download.append(hash, submit);
         } else {
             download = style(el('a', '', 'Download'), actionStyle);
             download.href = row.download;
+            download.title = 'Download this resource';
         }
         cell.append(more, open, download);
         return cell;
@@ -467,6 +469,7 @@ function setupContentModal() {
             download.className = 'btn btn-outline-secondary btn-sm lk-node-modal-download';
             download.href = contentUrl;
             download.textContent = 'Download the content';
+            download.title = 'Download the content';
             body.append(download, viewer);
         } catch {
             const error = document.createElement('p');
