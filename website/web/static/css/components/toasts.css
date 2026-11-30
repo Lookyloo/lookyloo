@@ -7,7 +7,7 @@
 .lk-toasts {
   position: fixed;
   right: calc(var(--lk-side-panel-space, 0px) + 16px);
-  bottom: 16px;
+  bottom: calc(var(--lk-side-panel-bottom, 0px) + 16px);
   z-index: 1090;
   display: flex;
   flex-direction: column;
@@ -72,9 +72,10 @@
   .lk-toast, .lk-toast.is-leaving { animation: none; }
   .lk-toast-timer { animation-duration: 7s; }
 }
-/* Phones: the whole width, the side panel takes the screen anyway */
+/* Phones: the whole width, above the side panel (a sheet at the bottom of the
+   capture page, css/components/side-panel.css) */
 @media (max-width: 576px) {
-  .lk-toasts { right: 12px; left: 12px; bottom: 12px; width: auto; }
+  .lk-toasts { right: 12px; left: 12px; bottom: calc(var(--lk-side-panel-bottom, 0px) + 12px); width: auto; }
 }
 /* Capture page: the legend of the tree is at the bottom right, the toasts go to the
    bottom left (above the tree, never under the side panel) */

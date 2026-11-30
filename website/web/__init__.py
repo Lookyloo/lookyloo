@@ -2582,7 +2582,8 @@ def trigger_indexing(tree_uuid: str) -> WerkzeugResponse:
 
 @app.route('/tree/<uuid:tree_uuid>', methods=['GET'])
 @app.route('/tree/<uuid:tree_uuid>/<uuid:node_uuid>', methods=['GET'])
-def tree(tree_uuid: str, node_uuid: str | None=None) -> Response | str | WerkzeugResponse:
+@app.route('/tree/<uuid:tree_uuid>/node/<uuid:view_uuid>', methods=['GET'])
+def tree(tree_uuid: str, node_uuid: str | None=None, view_uuid: str | None=None) -> Response | str | WerkzeugResponse:
     if tree_uuid == 'False':
         flash("Unable to process your request.", 'warning')
         return redirect(url_for('index'))
@@ -2651,6 +2652,8 @@ def tree(tree_uuid: str, node_uuid: str | None=None) -> Response | str | Werkzeu
         meta = lookyloo.get_meta(capture)
         # Get a potential favicon, if it exists
         mime_favicon, b64_potential_favicon = lookyloo.get_potential_favicons(capture, all_favicons=False, for_datauri=True)
+        # Its SHA-512, as in the favicon index: "Other captures with this favicon" on the tree
+        favicon_sha512 = hashlib.sha512(base64.b64decode(b64_potential_favicon)).hexdigest() if b64_potential_favicon else ''
         hostnode_to_highlight = None
         if node_uuid:
             try:
@@ -2665,6 +2668,18 @@ def tree(tree_uuid: str, node_uuid: str | None=None) -> Response | str | Werkzeu
                         hostnode_to_highlight = hostnode.uuid
                 except IndexError as e:
                     app.logger.info(f'Invalid uuid ({e}): {node_uuid}')
+        # View of the tree from a node (/tree/<capture>/node/<node>): only this host node and
+        # what it loaded, js/tree.js. A URL node is shown from its host node
+        hostnode_to_view = None
+        if view_uuid:
+            try:
+                hostnode_to_view = capture.tree.root_hartree.get_url_node_by_uuid(view_uuid).hostnode_uuid
+            except IndexError:
+                try:
+                    hostnode_to_view = capture.tree.root_hartree.get_host_node_by_uuid(view_uuid).uuid
+                except IndexError as e:
+                    app.logger.info(f'Invalid uuid ({e}): {view_uuid}')
+                    flash('This node is not in the capture: the whole tree is shown.', 'warning')
         if capture.error:
             flash(capture.error, 'warning')
 
@@ -2702,6 +2717,7 @@ def tree(tree_uuid: str, node_uuid: str | None=None) -> Response | str | Werkzeu
                                screenshot_thumbnail=b64_thumbnail, page_title=capture.title if hasattr(capture, 'title') else '',
                                favicon=b64_potential_favicon,
                                mime_favicon=mime_favicon,
+                               favicon_sha512=favicon_sha512,
                                screenshot_size=screenshot_size,
                                meta=meta, enable_mail_notification=enable_mail_notification,
                                notification_require_reply_to=notification_require_reply_to,
@@ -2716,6 +2732,7 @@ def tree(tree_uuid: str, node_uuid: str | None=None) -> Response | str | Werkzeu
                                misp_push=lookyloo.misps.available and lookyloo.misps.has_push(flask_login.current_user.is_authenticated),
                                misp_lookup=lookyloo.misps.available and lookyloo.misps.has_lookup(flask_login.current_user.is_authenticated),
                                blur_screenshot=blur_screenshot, urlnode_uuid=hostnode_to_highlight,
+                               view_hostnode=hostnode_to_view,
                                auto_trigger_modules=auto_trigger_modules,
                                confirm_message=confirm_message if confirm_message else 'Tick to confirm.',
                                parent_uuid=capture.parent,

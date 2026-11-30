@@ -155,11 +155,13 @@
       <div id="download-menu" class="dropdown">
         <button class="btn btn-sm lk-tool-btn dropdown-toggle" type="button" id="download-menu-btn"
                 data-bs-toggle="dropdown" aria-expanded="false">{{ render_icon('download') }}<span>Download</span></button>
-        <ul class="dropdown-menu lk-tool-menu" aria-labelledby="download-menu-btn">
-          {{ menu_link(url_for('export', tree_uuid=tree_uuid, seed=seed), 'Full capture (zip)', 'file-earmark-zip', 'Everything Lookyloo stored for this capture, to import it in another instance') }}
-          {{ menu_link(url_for('image', tree_uuid=tree_uuid, seed=seed), 'Screenshot', 'image', 'The screenshot of the page (PNG)') }}
-          {{ menu_link(url_for('har_download', tree_uuid=tree_uuid, seed=seed), 'HTTP archive (HAR)', 'file-earmark-code', 'Every request and response of the capture') }}
-          {{ menu_item('downloadModal', 'Forensic acquisition', 'archive', url_for('download_elements', tree_uuid=tree_uuid, seed=seed), 'Forensic Acquisition of the Web Capture') }}
+        <ul class="dropdown-menu lk-tool-menu lk-download-menu" aria-labelledby="download-menu-btn">
+          {{ menu_link(url_for('image', tree_uuid=tree_uuid, seed=seed), 'Screenshot of the page (PNG)', 'image', 'The screenshot taken by the browser at the end of the capture') }}
+          {# Drawn in the browser (js/tree.js, exportTreePNG) #}
+          {{ menu_link('#/', 'Picture of this tree (PNG)', 'diagram-3', 'The tree as it is shown here, folded branches included, as an image', id='download-tree-png') }}
+          {{ menu_link(url_for('har_download', tree_uuid=tree_uuid, seed=seed), 'Requests and responses (HAR)', 'file-earmark-code', 'Every request and response of the capture, in the HTTP archive format (HAR)') }}
+          {{ menu_link(url_for('export', tree_uuid=tree_uuid, seed=seed), 'Whole capture, to import elsewhere (ZIP)', 'file-earmark-zip', 'Everything Lookyloo stored for this capture, to import it in another Lookyloo') }}
+          {{ menu_item('downloadModal', 'Forensic acquisition…', 'archive', url_for('download_elements', tree_uuid=tree_uuid, seed=seed), 'Choose the elements of the capture to download, with their hashes, for an investigation') }}
         </ul>
       </div>
 

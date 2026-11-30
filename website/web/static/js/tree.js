@@ -89,10 +89,16 @@ function scrollToNode(node, align='middle', smooth=true) {
     const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lk-capture-top-height')) || 0;
     // Room taken by the side panel at the right (js/side_panel.js): centred in what is left
     const panel = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lk-side-panel-space')) || 0;
+    // Phone: the panel is a sheet at the bottom, the node is centred in the room above it
+    const bottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lk-side-panel-bottom')) || 0;
     window.scrollTo({
         left: align === 'left' ? window.scrollX + box.left - 40
                                : window.scrollX + box.left + box.width / 2 - (window.innerWidth - panel) / 2,
-        top: window.scrollY + box.top + box.height / 2 - (top + window.innerHeight) / 2,
+        // Phone, opening of the page ('left'): the node right under the controls of the tree,
+        // not in the middle of the screen (the space above it was empty)
+        top: align === 'left' && window.matchMedia('(max-width: 767.98px)').matches
+            ? window.scrollY + box.top - top - 52
+            : window.scrollY + box.top + box.height / 2 - (top + window.innerHeight - bottom) / 2,
         behavior: smooth ? 'smooth' : 'instant'});
 }
 
@@ -216,9 +222,17 @@ let node_container = main_svg.append("g")
 
 // declares a tree layout
 let tree = d3.tree();
+// The first node drawn (the first page, or the node of a view from a node)
+let tree_root = null;
+// Search in the tree and selected nodes (setupTreeSearch, setupSelection, at the end):
+// declared here, the tree is drawn before the end of the module is run
+let search_matches = [];
+let search_index = -1;
+const selected_nodes = new Set();
 
 // Constants of the nodes (drawNode, below): defined before the tree is drawn
 const NODE_PAD = 12;         // inner margin of a card
+const NODE_LEAD = 34;        // the round host mark at the start of a card, before the hostname
 const NODE_ICON = 16;        // icons of the content
 const CARD_HEIGHT = node_height + 5;
 const THUMBNAIL_SIZE = 64;
@@ -251,6 +265,15 @@ const NODE_ICONS = new Map([
     ['posted_data', {path: "/static/images/ui/send-arrow-up.svg", tooltip: "POSTs content."}]
 ]);
 
+// Kinds of content that are signals (drawn as signals, not as plain content chips)
+const NODE_SIGNAL_KEYS = {
+    exe: {icon: 'filetype-exe', word: 'EXE', kind: 'is-danger'},
+    downloaded_filename: {icon: 'file-earmark-arrow-down', word: 'Download', kind: 'is-danger'},
+    posted_data: {icon: 'send', word: 'POST', kind: 'is-warning'},
+    unknown_mimetype: {icon: 'question-circle', word: 'Unknown', kind: 'is-warning'},
+    redirect_to_nothing: {icon: 'signpost-split', word: 'Lost redirect', kind: 'is-warning'},
+    websocket_session: {icon: 'broadcast', word: 'WebSocket', kind: 'is-info'},
+};
 // Value of a data key of a node: present or not, and a count when it is one
 function nodeValue(d, key) {
     const value = d.data[key];
@@ -275,13 +298,29 @@ try {
 
   const treeData = await response.json();
 
+  // View from a node (/tree/<capture>/node/<node>): the tree starts at this node,
+  // the path from the first page to it is in the crumbs (setupViewCrumbs)
+  const view_uuid = document.getElementById('tree_js').dataset.view;
+  const view_path = view_uuid ? (findPath(treeData, view_uuid) || []) : [];
+
   // Assigns parent, children, height, depth
-  let root = d3.hierarchy(treeData);
+  let root = d3.hierarchy(view_path.length ? view_path[view_path.length - 1] : treeData);
   root.x0 = min_height / 2;
   root.y0 = 0;
+  tree_root = root;
 
   update(root);
   setupLegendFilter(root);
+  setupViewCrumbs(view_path);
+  setupDepth();
+  setupTreeSearch();
+  setupSelection();
+  // Phone: the first 2 levels at first (a small screen shows little of a big tree);
+  // not when the page asks for a node (Locate in tree, /tree/<capture>/<node>):
+  // All in the Display menu shows everything
+  if (window.matchMedia('(max-width: 767.98px)').matches && document.getElementById('tree_js').dataset.urlnode == null) {
+    setDepth(2);
+  }
   document.getElementById("tree-loading").style.display = "none";
 
   if (document.getElementById('tree_js').dataset.urlnode != null){
@@ -313,7 +352,7 @@ try {
     }
   }
 
-  if (parent_uuid != null) {
+  if (parent_uuid != null && view_path.length <= 1) {
 
       let parent_box_y = root.y - 70;
       let parent_box_x = root.x - 150;
@@ -430,6 +469,8 @@ function applyLegendFilter() {
     }
     const clear = document.getElementById('legend-clear');
     if (clear) clear.hidden = !filtering;
+    const select = document.getElementById('legend-select');
+    if (select) select.hidden = !filtering;
 }
 
 function setupLegendFilter(root) {
@@ -464,6 +505,13 @@ function setupLegendFilter(root) {
         .forEach(li => present.appendChild(li));
     document.getElementById('legend-absent-count').textContent = absent_count;
     document.getElementById('legend-absent-panel').hidden = absent_count === 0;
+    // Every node of the filter, folded ones included, added to the selection
+    document.getElementById('legend-select')?.addEventListener('click', () => {
+        const matches = everyNode().filter(d => [...active_filters].some(key => nodeHas(d, key)));
+        reveal(matches);
+        matches.forEach(d => selected_nodes.add(d.data.uuid));
+        applyMarks();
+    });
     document.getElementById('legend-clear').addEventListener('click', () => {
         active_filters.clear();
         present.querySelectorAll('.lk-legend-item').forEach(b => b.setAttribute('aria-pressed', 'false'));
@@ -471,7 +519,8 @@ function setupLegendFilter(root) {
     });
     // The tree is drawn: the legend appears, open (css/tree.css, .is-ready)
     const legend = document.getElementById('legend');
-    legend.open = true;
+    // Folded on a phone: open, it would hide the tree
+    legend.open = !window.matchMedia('(max-width: 767.98px)').matches;
     requestAnimationFrame(() => legend.classList.add('is-ready'));
 }
 
@@ -564,6 +613,231 @@ function nodeLabel(d) {
     return d.data.name.length > 50 ? `…${d.data.name.substring(d.data.name.length - 50)}` : d.data.name;
 }
 
+// ---- Chips of a card: signals and kinds of content ----
+// The signals of a node, the most serious first. The IDs of the former badges are kept
+// (#malicious_image, #insecure_image, #known_image, #icons_<key>)
+function nodeSignals(d) {
+    const out = [];
+    if (d.data.malicious) out.push({id: 'malicious_image', icon: 'radioactive', word: 'Malicious', kind: 'is-danger',
+                                    tooltip: 'This node contains known malicious content'});
+    Object.entries(NODE_SIGNAL_KEYS).forEach(([key, signal]) => {
+        const {has, count} = nodeValue(d, key);
+        if (has) out.push({...signal, id: `icons_${key}`, count, tooltip: count ? `${count} ${NODE_ICONS.get(key).tooltip}` : NODE_ICONS.get(key).tooltip});
+    });
+    if (d.data.http_content) out.push({id: 'insecure_image', icon: 'unlock-fill', word: 'HTTP', kind: 'is-warning',
+                                       tooltip: 'This node contains insecure (HTTP) requests'});
+    if (!d.data.malicious && d.data.legitimate) out.push({id: 'known_image', icon: 'patch-check-fill', word: 'Known', kind: 'is-success',
+                                                         tooltip: 'This node has only known content'});
+    const rank = {'is-danger': 0, 'is-warning': 1, 'is-info': 2, 'is-success': 3};
+    return out.sort((a, b) => rank[a.kind] - rank[b.kind]);
+}
+// A chip at (x, y): an icon (a Bootstrap icon or an image), a word, a count; returns its width
+function drawChip(parent, x, y, {id, icon, image, word, count, kind, tooltip}) {
+    const chip = parent.append('g')
+        .attr('class', `lk-node-icon${kind ? ` is-signal ${kind}` : ''}`)
+        .attr('id', id)
+        .attr('transform', `translate(${x}, ${y})`);
+    const box = chip.append('rect').attr('height', 18).attr('rx', 9);
+    if (icon) appendIcon(chip, icon, 12, 5, 3);
+    else chip.append('image').attr('x', 3).attr('y', 2).attr('width', 14).attr('height', 14).attr('href', image);
+    let text_x = icon ? 21 : 20;
+    if (word) {
+        const text = chip.append('text').attr('class', 'lk-node-icon-word').attr('x', text_x).attr('y', 13).text(word);
+        text_x += text.node().getBBox().width + 3;
+    }
+    if (count > 0) {
+        const text = chip.append('text').attr('class', 'lk-node-icon-count').attr('x', text_x).attr('y', 13).text(count);
+        text_x += text.node().getBBox().width + 3;
+    }
+    const width = Math.max(20, text_x + 4);
+    box.attr('width', width);
+    withTooltip(chip, tooltip);
+    return width;
+}
+
+// ---- Favicon of the final page in large (same dialog as the pivot pages,
+// .lk-zoom-dialog, css/components/pivot.css), with buttons to the side panel ----
+function showFavicon(src, tone) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'lk-zoom-dialog lk-favicon-dialog';
+    dialog.setAttribute('aria-label', 'Favicon of the page');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'btn-close';
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', () => dialog.close());
+    const title = document.createElement('h2');
+    title.className = 'lk-favicon-dialog-title';
+    title.textContent = 'Favicon of the page';
+    const image = document.createElement('img');
+    image.src = src;
+    image.alt = 'Favicon of the page, in large';
+    if (tone) image.classList.add(`lk-favicon-${tone}`);
+    const actions = document.createElement('div');
+    actions.className = 'lk-favicon-dialog-actions';
+    // A button that closes the dialog, then opens a panel on the right
+    const action = (icon, label, title_text, run) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-sm btn-outline-primary';
+        button.title = title_text;
+        const use = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        use.setAttribute('class', 'bi');
+        use.setAttribute('width', '14'); use.setAttribute('height', '14');
+        use.setAttribute('fill', 'currentColor');
+        use.setAttribute('aria-hidden', 'true');
+        const ref = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        ref.setAttribute('href', `${ICON_SPRITE}#${icon}`);
+        use.appendChild(ref);
+        const text = document.createElement('span');
+        text.textContent = label;
+        button.append(use, text);
+        button.addEventListener('click', () => { dialog.close(); run(); });
+        actions.appendChild(button);
+    };
+    if (favicon_detail_url && window.lkSidePanel) {
+        action('collection', 'Other captures with it', 'The other captures with this favicon, in the side panel',
+               () => window.lkSidePanel.openRemote('faviconDetailsModal', favicon_detail_url, 'Favicon: other captures'));
+    }
+    action('star', 'All the favicons of the page', 'The favicons found on the page, in the side panel',
+           () => document.querySelector('a.dropdown-item[data-bs-target="#faviconsModal"]')?.click());
+    const download = document.createElement('a');
+    download.className = 'btn btn-sm btn-outline-secondary';
+    download.href = src;
+    download.download = `${treeUUID}_favicon`;
+    download.title = 'Download the favicon';
+    download.textContent = 'Download';
+    actions.appendChild(download);
+    dialog.append(close, title, image, actions);
+    // A click on the backdrop closes it, not a click inside
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', () => dialog.remove());
+    document.body.appendChild(dialog);
+    dialog.showModal();
+}
+
+// ---- The tree as a PNG (Download > Tree as an image): the SVG is copied with the
+// styles the page gives it (classes, theme tokens), its icons (sprite) and images
+// inlined, drawn on a canvas, downloaded. What is shown: the folded branches stay folded.
+const EXPORT_STYLES = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray',
+                       'stroke-linecap', 'opacity', 'filter', 'font-family', 'font-size', 'font-weight',
+                       'letter-spacing', 'text-transform', 'visibility', 'display'];
+const toDataURL = (url) => fetch(url).then(r => r.blob()).then(blob => new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.readAsDataURL(blob);
+}));
+async function exportTreePNG() {
+    const source = main_svg.node();
+    const copy = source.cloneNode(true);
+    // Styles: the computed ones, element by element (same order in both trees)
+    const originals = [source, ...source.querySelectorAll('*')];
+    const copies = [copy, ...copy.querySelectorAll('*')];
+    originals.forEach((element, index) => {
+        const style = getComputedStyle(element);
+        copies[index].setAttribute('style', EXPORT_STYLES.map(name => `${name}:${style.getPropertyValue(name)}`).join(';'));
+    });
+    // Icons of the sprite: their shapes in place of the <use>
+    const sprite_text = await fetch(ICON_SPRITE).then(r => r.text()).catch(() => '');
+    const sprite = new DOMParser().parseFromString(sprite_text, 'image/svg+xml');
+    copy.querySelectorAll('use').forEach(use => {
+        const id = (use.getAttribute('href') || use.getAttribute('xlink:href') || '').split('#')[1];
+        const symbol = id && sprite.getElementById(id);
+        if (!symbol) { use.remove(); return; }
+        const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        [...symbol.childNodes].forEach(child => group.appendChild(document.importNode(child, true)));
+        use.replaceWith(group);
+    });
+    // Images (icons of the content): as data: URIs, an SVG drawn as an image loads nothing
+    const cache = new Map();
+    for (const image of copy.querySelectorAll('image')) {
+        const href = image.getAttribute('href');
+        if (!href || href.startsWith('data:')) continue;
+        if (!cache.has(href)) cache.set(href, await toDataURL(href).catch(() => ''));
+        image.setAttribute('href', cache.get(href));
+    }
+    // Only the tree, with a margin, on the background of the page
+    const box = node_container.node().getBBox();
+    const pad = 24;
+    const view = {x: box.x + margin.left - pad, y: box.y + margin.top - pad, width: box.width + pad * 2, height: box.height + pad * 2};
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    copy.setAttribute('viewBox', `${view.x} ${view.y} ${view.width} ${view.height}`);
+    copy.querySelector('#tree-background-rect')?.remove();
+    const background = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    background.setAttribute('x', view.x); background.setAttribute('y', view.y);
+    background.setAttribute('width', view.width); background.setAttribute('height', view.height);
+    background.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+    copy.insertBefore(background, copy.firstChild);
+    // Twice the size, within what a canvas can hold
+    const scale = Math.min(2, 16000 / Math.max(view.width, view.height));
+    const width = Math.round(view.width * scale), height = Math.round(view.height * scale);
+    copy.setAttribute('width', width);
+    copy.setAttribute('height', height);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], {type: 'image/svg+xml'}));
+    try {
+        const img = new Image();
+        await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = url; });
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(png);
+        link.download = `${treeUUID}_tree.png`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+window.lkTree.exportPNG = exportTreePNG;
+document.getElementById('download-tree-png')?.addEventListener('click', async (event) => {
+    event.preventDefault();
+    const item = event.currentTarget;
+    if (item.getAttribute('aria-disabled') === 'true') return;
+    item.setAttribute('aria-disabled', 'true');
+    const label = item.querySelector('span');
+    const text = label?.textContent;
+    if (label) label.textContent = 'Drawing the tree…';
+    try {
+        await exportTreePNG();
+    } catch (error) {
+        console.error(`Unable to draw the tree as an image: ${error}`);
+    } finally {
+        item.removeAttribute('aria-disabled');
+        if (label) label.textContent = text;
+    }
+});
+
+// ---- Path to a node: on hover or focus, the nodes and links from the first page
+// to it are highlighted, the others dimmed (css/tree.css, .is-tracing / .is-path) ----
+function tracePath(d) {
+    const path = new Set(d.ancestors().map(node => node.data.uuid));
+    node_container.classed('is-tracing', true);
+    node_container.selectAll('g.node').classed('is-path', node => path.has(node.data.uuid));
+    node_container.selectAll('path.link').classed('is-path', node => path.has(node.data.uuid));
+}
+function clearPath() {
+    node_container.classed('is-tracing', false);
+    node_container.selectAll('.is-path').classed('is-path', false);
+}
+// Path on hover: an option of the Display menu (#tree-path-hover), off by default,
+// remembered in this browser
+const PATH_HOVER_KEY = 'lk-tree-path-hover';
+let path_hover = false;
+try { path_hover = localStorage.getItem(PATH_HOVER_KEY) === '1'; } catch (e) { /* default */ }
+function setPathHover(on) {
+    path_hover = on;
+    if (!on) clearPath();
+    try { localStorage.setItem(PATH_HOVER_KEY, on ? '1' : '0'); } catch (e) { /* not remembered */ }
+}
+const path_switch = document.getElementById('tree-path-hover');
+if (path_switch) {
+    path_switch.checked = path_hover;
+    path_switch.addEventListener('change', () => setPathHover(path_switch.checked));
+}
+
 // Draw the card of a node (once, when it enters the tree). toggle: folds / unfolds its children
 function drawNode(group, d, toggle) {
     const card = group.append('svg')
@@ -573,7 +847,7 @@ function drawNode(group, d, toggle) {
     // First child of .node_data: the legend filter and the selection outline it (css/tree.css)
     const rect = card.append('rect')
         .attr('class', 'lk-node-card')
-        .attr('rx', 8).attr('ry', 8)
+        .attr('rx', 12).attr('ry', 12)
         .attr('x', 1).attr('y', 1)
         .attr('height', CARD_HEIGHT - 2)
         .attr('width', 10);
@@ -583,22 +857,42 @@ function drawNode(group, d, toggle) {
     card.attr('tabindex', 0)
         .attr('role', 'button')
         .attr('aria-label', `Details of ${d.data.idna || d.data.name}`)
-        .on('click', (event) => { if (!event.target.closest('.lk-node-control')) open(); })
+        .on('click', (event) => {
+            if (event.target.closest('.lk-node-control')) return;
+            // Ctrl, ⌘ or Shift + click: select the node (several at once), see setupSelection
+            if (event.ctrlKey || event.metaKey || event.shiftKey) {
+                event.preventDefault();
+                toggleSelected(d.data.uuid);
+                return;
+            }
+            open();
+        })
         .on('keydown', (event) => {
             if ((event.key === 'Enter' || event.key === ' ') && event.target === card.node()) {
                 event.preventDefault();
                 open();
             }
         });
-    withTooltip(rect, 'Open the details of this node');
+    withTooltip(rect, 'Open the details of this node (Ctrl, ⌘ or Shift + click: select it)');
+    // The path taken from the first page to this node, the rest dimmed
+    // (option of the Display menu, off by default: setPathHover)
+    group.on('mouseenter.path focusin.path', () => { if (path_hover) tracePath(d); })
+         .on('mouseleave.path focusout.path', clearPath);
+
+    // Round host mark at the start of the card (a lock when every request is HTTPS)
+    const mark = card.append('g')
+        .attr('class', `lk-node-mark${d.data.http_content ? ' is-insecure' : ''}`)
+        .attr('transform', `translate(${NODE_PAD}, ${(CARD_HEIGHT - 26) / 2})`);
+    mark.append('circle').attr('cx', 13).attr('cy', 13).attr('r', 13);
+    appendIcon(mark, d.data.http_content ? 'globe2' : 'lock-fill', 14, 6, 6);
 
     // Hostname, number of URLs, punycode
     const name = card.append('text')
         .attr('class', 'lk-node-name')
-        .attr('x', NODE_PAD).attr('y', 20)
+        .attr('x', NODE_PAD + NODE_LEAD).attr('y', 20)
         .text(nodeLabel(d));
     withTooltip(name, `${d.data.name}: open the details`);
-    let right = NODE_PAD + name.node().getBBox().width;
+    let right = NODE_PAD + NODE_LEAD + name.node().getBBox().width;
     if (d.data.urls_count > 1) {
         const pill = card.append('g').attr('class', 'lk-node-count').attr('transform', `translate(${right + 8}, 7)`);
         const label = pill.append('text').attr('x', 7).attr('y', 12).text(d.data.urls_count);
@@ -610,49 +904,48 @@ function drawNode(group, d, toggle) {
     if (d.data.idna) {
         const sub = card.append('text')
             .attr('class', 'lk-node-sub')
-            .attr('x', NODE_PAD).attr('y', 33)
+            .attr('x', NODE_PAD + NODE_LEAD).attr('y', 33)
             .text(d.data.name);
-        right = Math.max(right, NODE_PAD + sub.node().getBBox().width);
+        right = Math.max(right, NODE_PAD + NODE_LEAD + sub.node().getBBox().width);
     }
 
-    // Kinds of content, with their count
-    let x = NODE_PAD;
-    const icons_y = d.data.idna ? 39 : 32;
+    // One row of chips (drawChip): first the signals, what is worth a look, each with
+    // its icon, a word and its colour (nodeSignals); then the kinds of content with
+    // their icon and count (NODE_ICONS, the keys of the legend)
+    let x = NODE_PAD + NODE_LEAD;
+    const chips_y = (d.data.idna ? 39 : 32) - 1;
+    nodeSignals(d).forEach(signal => {
+        x += drawChip(card, x, chips_y, signal) + 4;
+    });
     NODE_ICONS.forEach((info, key) => {
+        if (key in NODE_SIGNAL_KEYS) return;   // shown as a signal
         const {has, count} = nodeValue(d, key);
         if (!has) return;
-        const icon = card.append('g')
-            .attr('class', 'lk-node-icon')
-            .attr('id', `icons_${key}`)
-            .attr('transform', `translate(${x}, ${icons_y})`);
-        icon.append('image')
-            .attr('width', NODE_ICON).attr('height', NODE_ICON)
-            .attr('href', info.path);
-        if (count > 0) {
-            icon.append('text').attr('class', 'lk-node-icon-count').attr('x', NODE_ICON + 2).attr('y', 12).text(count);
-        }
-        withTooltip(icon, count ? `${count} ${info.tooltip}` : info.tooltip);
-        x += icon.node().getBBox().width + 6;
+        x += drawChip(card, x, chips_y, {
+            id: `icons_${key}`, image: info.path, count,
+            tooltip: count ? `${count} ${info.tooltip}` : info.tooltip,
+        }) + 4;
     });
-    right = Math.max(right, x - 6);
-
-    // Badges: what needs attention, after the content
-    const badges = [];
-    if (d.data.http_content) badges.push({id: 'insecure_image', name: 'unlock-fill', kind: 'is-warning', text: 'This node contains insecure (HTTP) requests'});
-    if (d.data.malicious) badges.push({id: 'malicious_image', name: 'radioactive', kind: 'is-danger', text: 'This node contains known malicious content'});
-    else if (d.data.legitimate) badges.push({id: 'known_image', name: 'check-lg', kind: 'is-success', text: 'This node has only known content'});
-    else if (d.data.all_empty && !d.data.contains_rendered_urlnode) badges.push({id: 'empty_image', name: 'dash-circle', kind: 'is-muted', text: 'This node has only empty content'});
+    right = Math.max(right, x - 4);
     let badge_x = right + 12;
-    badges.forEach(info => {
-        const badge = card.append('g')
-            .attr('class', `lk-node-badge ${info.kind}`)
-            .attr('id', info.id)
+
+    // View the tree from this node: only it and what it loaded (a node with children,
+    // not the first node of the view)
+    if ((d.children || d._children) && d.parent) {
+        const view = card.append('g')
+            .attr('class', 'lk-node-view lk-node-control')
+            .attr('role', 'link')
+            .attr('tabindex', 0)
+            .attr('aria-label', 'View the tree from this node')
             .attr('transform', `translate(${badge_x}, ${(CARD_HEIGHT - 24) / 2})`);
-        badge.append('rect').attr('width', 24).attr('height', 24).attr('rx', 12);
-        appendIcon(badge, info.name, 14, 5, 5);
-        withTooltip(badge, info.text);
+        view.append('rect').attr('width', 24).attr('height', 24).attr('rx', 6);
+        appendIcon(view, 'diagram-3', 14, 5, 5);
+        const go = () => { location.href = viewURL(d.data.uuid); };
+        view.on('click', go)
+            .on('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); go(); } });
+        withTooltip(view, 'View the tree from this node: only it and what it loaded');
         badge_x += 28;
-    });
+    }
 
     // Bookmark (instance setting enable_bookmark)
     if (enable_bookmark) {
@@ -673,7 +966,7 @@ function drawNode(group, d, toggle) {
     }
 
     // Width of the card: the layout of the tree uses the widest one
-    const width = (badges.length || enable_bookmark ? badge_x - 4 : right) + NODE_PAD;
+    const width = (badge_x > right + 12 ? badge_x - 4 : right) + NODE_PAD;
     rect.attr('width', width - 2);
     d.node_width = width;
     node_width = Math.max(node_width, width);
@@ -682,31 +975,76 @@ function drawNode(group, d, toggle) {
     if (d.data.contains_rendered_urlnode) {
         center_node = d.data.uuid;
         group.classed('is-final-page', true);
+        // Under the card (same size as the others), a small attached panel: the
+        // thumbnail of the screenshot, the favicon and "Final page", joined to the
+        // card by a short line
+        const PANEL_TOP = CARD_HEIGHT + 12;
+        const panel_w = 8 + THUMBNAIL_SIZE + 10 + 84;
+        card.append('line')
+            .attr('class', 'lk-node-attach')
+            .attr('x1', NODE_PAD + 20).attr('x2', NODE_PAD + 20)
+            .attr('y1', CARD_HEIGHT - 1).attr('y2', PANEL_TOP);
+        card.append('circle').attr('class', 'lk-node-attach-dot')
+            .attr('cx', NODE_PAD + 20).attr('cy', CARD_HEIGHT - 1).attr('r', 3);
+        card.append('rect')
+            .attr('class', 'lk-node-final-panel')
+            .attr('x', NODE_PAD - 8).attr('y', PANEL_TOP)
+            .attr('width', panel_w).attr('height', THUMBNAIL_SIZE + 16)
+            .attr('rx', 12);
+        const caption = card.append('text')
+            .attr('class', 'lk-node-final-label')
+            .attr('x', NODE_PAD + THUMBNAIL_SIZE + 10)
+            .attr('y', PANEL_TOP + 8 + THUMBNAIL_SIZE - 6)
+            .text('Final page');
+        withTooltip(caption, 'The page shown in the browser at the end of the capture');
         const shot = card.append('g')
             .attr('class', 'lk-node-thumbnail lk-node-control')
-            .attr('transform', `translate(${NODE_PAD}, ${CARD_HEIGHT + 6})`);
-        shot.append('rect').attr('width', THUMBNAIL_SIZE).attr('height', THUMBNAIL_SIZE).attr('rx', 6);
+            .attr('transform', `translate(${NODE_PAD}, ${CARD_HEIGHT + 20})`);
+        shot.append('rect').attr('width', THUMBNAIL_SIZE).attr('height', THUMBNAIL_SIZE).attr('rx', 10);
+        // Rounded like its frame
+        const clip = `lk-thumb-clip-${d.data.uuid}`;
+        shot.append('clipPath').attr('id', clip)
+            .append('rect').attr('x', 2).attr('y', 2).attr('rx', 8)
+            .attr('width', THUMBNAIL_SIZE - 4).attr('height', THUMBNAIL_SIZE - 4);
         shot.append('image')
+            .attr('clip-path', `url(#${clip})`)
+            .attr('x', 2).attr('y', 2)
             .attr('id', 'screenshot_thumbnail')
             // Blurred like the screenshot (js/tree_modals.js): 3 px at 100 %
             .style('filter', (() => {
                 const level = Number(document.getElementById('blurLevel')?.value ?? 100);
                 return level ? `blur(${3 * level / 100}px)` : 'none';
             })())
-            .attr('width', THUMBNAIL_SIZE).attr('height', THUMBNAIL_SIZE)
+            .attr('width', THUMBNAIL_SIZE - 4).attr('height', THUMBNAIL_SIZE - 4)
+            .attr('preserveAspectRatio', 'xMidYMin slice')
             .attr('href', `data:image/png;base64,${screenshot_thumbnail}`)
             .on('click', () => new bootstrap.Modal('#screenshotModal').show(document.getElementById('screenshotModal')));
         withTooltip(shot, d.data.downloaded_filename
             ? 'Final page: the page shown in the browser at the end of the capture. It also downloaded a file. Click for the screenshot.'
             : 'Final page: the page shown in the browser at the end of the capture. Click for the screenshot.');
         if (favicon) {
-            const icon = card.append('image')
+            // The favicon on a small tile; a dark one behind an (almost) white favicon,
+            // a light one behind a black one in dark mode (window.lkFaviconTone,
+            // js/components/favicon_contrast.js)
+            const src = `data:${mime_favicon};base64,${favicon}`;
+            const tile = card.append('g')
+                .attr('class', 'lk-node-favicon lk-node-control')
+                .attr('role', 'button')
+                .attr('tabindex', 0)
+                .attr('aria-label', 'Favicons of the page')
+                .attr('transform', `translate(${NODE_PAD + THUMBNAIL_SIZE + 10}, ${CARD_HEIGHT + 20})`);
+            tile.append('rect').attr('width', 32).attr('height', 32).attr('rx', 8);
+            tile.append('image')
                 .attr('id', 'favicon')
-                .attr('class', 'lk-node-favicon')
-                .attr('x', NODE_PAD + THUMBNAIL_SIZE + 8).attr('y', CARD_HEIGHT + 6)
-                .attr('width', 24).attr('height', 24)
-                .attr('href', `data:${mime_favicon};base64,${favicon}`);
-            withTooltip(icon, 'Potential favicon of the page');
+                .attr('x', 6).attr('y', 6)
+                .attr('width', 20).attr('height', 20)
+                .attr('href', src);
+            window.lkFaviconTone?.(src).then(tone => { if (tone) tile.classed(`is-${tone}`, true); });
+            // A click opens the favicon in large, with links to the panels (showFavicon)
+            const show = () => showFavicon(src, tile.classed('is-light') ? 'light' : tile.classed('is-dark') ? 'dark' : null);
+            tile.on('click', show)
+                .on('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); show(); } });
+            withTooltip(tile, 'Favicon of the page: click to see it in large');
         }
     }
 
@@ -871,8 +1209,233 @@ function update(root, computed_node_width=0) {
   if (computed_node_width === 0) {
     update(root, node_width)
   }
-  // Nodes shown again after an expand keep the legend filter
+  // Nodes shown again after an expand keep the legend filter, the search and the selection
   if (active_filters.size > 0) applyLegendFilter();
+  applyMarks();
+}
+
+
+// ****************** View from a node, depth, search, selection ******************
+// Doc: doc/ui/tree.md, "Exploring the tree"
+
+// Link to the tree seen from a node (route tree, /tree/<capture>/node/<node>), seed kept
+function viewURL(hostnode_uuid=null) {
+    const seed = new URLSearchParams(location.search).get('seed');
+    const path = hostnode_uuid ? `/tree/${treeUUID}/node/${hostnode_uuid}` : `/tree/${treeUUID}`;
+    return `${path}${seed ? `?seed=${encodeURIComponent(seed)}` : ''}`;
+}
+
+// Raw nodes of the tree dump from the first page to the node (null when absent)
+function findPath(node, uuid) {
+    const stack = [[node, [node]]];
+    while (stack.length) {
+        const [current, path] = stack.pop();
+        if (current.uuid === uuid) return path;
+        (current.children || []).forEach(child => stack.push([child, [...path, child]]));
+    }
+    return null;
+}
+
+// Every node of the drawn tree, folded ones included
+function everyNode() {
+    const out = [];
+    const walk = d => { out.push(d); (d.children || d._children || []).forEach(walk); };
+    if (tree_root) walk(tree_root);
+    return out;
+}
+const nodeName = d => d.data.idna || d.data.name;
+
+// Unfold the branches hiding these nodes, then draw again
+function reveal(nodes) {
+    let changed = false;
+    nodes.forEach(d => d.ancestors().slice(1).forEach(a => {
+        if (a._children) { a.children = a._children; a._children = null; changed = true; }
+    }));
+    if (changed) update(tree_root);
+}
+
+// Crumbs of a view from a node: All the tree › … › the node shown
+function setupViewCrumbs(path) {
+    const nav = document.getElementById('tree-crumbs');
+    if (!nav || path.length <= 1) return;
+    const list = document.getElementById('tree-crumbs-list');
+    const item = (label, href, title) => {
+        const li = document.createElement('li');
+        const step = document.createElement(href ? 'a' : 'span');
+        if (href) step.href = href; else step.setAttribute('aria-current', 'page');
+        step.textContent = label;
+        step.title = title;
+        li.appendChild(step);
+        list.appendChild(li);
+    };
+    item('Whole tree', viewURL(), 'Back to the whole tree');
+    path.slice(0, -1).forEach((node, index) => {
+        if (index === 0) return;   // the first page: "Whole tree"
+        item(node.idna || node.name, viewURL(node.uuid), `View the tree from ${node.idna || node.name}`);
+    });
+    const shown = path[path.length - 1];
+    item(shown.idna || shown.name, null, `The tree from ${shown.idna || shown.name}`);
+    nav.hidden = false;
+}
+
+// Levels shown: the nodes at that depth are folded (0: every level)
+function setDepth(levels) {
+    const walk = d => {
+        const kids = d.children || d._children;
+        if (kids) {
+            if (levels && d.depth >= levels - 1) { d._children = kids; d.children = null; }
+            else { d.children = kids; d._children = null; }
+            kids.forEach(walk);
+        }
+    };
+    walk(tree_root);
+    update(tree_root);
+    document.querySelectorAll('#tree-depth [data-depth]').forEach(button => {
+        button.setAttribute('aria-pressed', Number(button.dataset.depth) === levels ? 'true' : 'false');
+    });
+}
+function setupDepth() {
+    document.querySelectorAll('#tree-depth [data-depth]').forEach(button => {
+        button.addEventListener('click', () => setDepth(Number(button.dataset.depth)));
+    });
+}
+
+// ---- Search: hostname (or punycode), IPs, name servers ----
+function nodeMatches(d, query) {
+    const data = d.data;
+    const values = [data.name, data.idna, ...(data.ns || [])];
+    Object.values(data.resolved_ips || {}).forEach(ips => { if (Array.isArray(ips)) values.push(...ips); });
+    return values.some(value => typeof value === 'string' && value.toLowerCase().includes(query));
+}
+function runSearch(query) {
+    query = query.trim().toLowerCase();
+    search_matches = query ? everyNode().filter(d => nodeMatches(d, query)) : [];
+    search_index = -1;
+    reveal(search_matches);
+    applyMarks();
+    const count = document.getElementById('tree-search-count');
+    count.textContent = query ? `${search_matches.length} node${search_matches.length === 1 ? '' : 's'}` : '';
+    ['tree-search-prev', 'tree-search-next', 'tree-search-select'].forEach(id => {
+        document.getElementById(id).hidden = search_matches.length === 0;
+    });
+    if (search_matches.length) stepSearch(1);
+}
+function stepSearch(step) {
+    if (!search_matches.length) return;
+    search_index = (search_index + step + search_matches.length) % search_matches.length;
+    const node = document.getElementById(`node_${search_matches[search_index].data.uuid}`);
+    document.getElementById('tree-search-count').textContent = `${search_index + 1} / ${search_matches.length}`;
+    if (!node) return;
+    document.querySelectorAll('g.node.is-search-current').forEach(n => n.classList.remove('is-search-current'));
+    node.classList.add('is-search-current');
+    scrollToNode(node);
+}
+function setupTreeSearch() {
+    const form = document.getElementById('tree-search');
+    const input = document.getElementById('tree-search-input');
+    if (!form || !input) return;
+    let timer = null;
+    const clear = document.getElementById('tree-search-clear');
+    input.addEventListener('input', () => {
+        clear.hidden = !input.value;
+        clearTimeout(timer);
+        timer = setTimeout(() => runSearch(input.value), 200);
+    });
+    // The cross: empty the field, every node shown again
+    clear.addEventListener('click', () => {
+        input.value = '';
+        clear.hidden = true;
+        clearTimeout(timer);
+        runSearch('');
+        document.querySelectorAll('g.node.is-search-current').forEach(n => n.classList.remove('is-search-current'));
+        input.focus();
+    });
+    input.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && input.value) { event.preventDefault(); clear.click(); }
+    });
+    form.addEventListener('submit', (event) => { event.preventDefault(); stepSearch(1); });
+    input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && event.shiftKey) { event.preventDefault(); stepSearch(-1); }
+    });
+    document.getElementById('tree-search-prev').addEventListener('click', () => stepSearch(-1));
+    document.getElementById('tree-search-next').addEventListener('click', () => stepSearch(1));
+    document.getElementById('tree-search-select').addEventListener('click', () => {
+        search_matches.forEach(d => selected_nodes.add(d.data.uuid));
+        applyMarks();
+    });
+}
+
+// ---- Selection of several nodes, and what to do with them ----
+function toggleSelected(uuid) {
+    if (selected_nodes.has(uuid)) selected_nodes.delete(uuid);
+    else selected_nodes.add(uuid);
+    applyMarks();
+}
+function selectedData() {
+    return everyNode().filter(d => selected_nodes.has(d.data.uuid));
+}
+// Classes of the search and the selection on the drawn nodes, and the selection bar
+function applyMarks() {
+    const searching = search_matches.length > 0;
+    const matches = new Set(search_matches.map(d => d.data.uuid));
+    node_container.selectAll('g.node')
+        .classed('is-search-match', d => matches.has(d.data.uuid))
+        .classed('is-search-dimmed', d => searching && !matches.has(d.data.uuid))
+        .classed('is-multi-selected', d => selected_nodes.has(d.data.uuid));
+    const bar = document.getElementById('tree-selection');
+    if (!bar) return;
+    bar.hidden = selected_nodes.size === 0;
+    document.getElementById('tree-selection-count').textContent =
+        `${selected_nodes.size} node${selected_nodes.size === 1 ? '' : 's'} selected`;
+    const view = bar.querySelector('[data-action="view"]');
+    view.disabled = selected_nodes.size !== 1;
+    view.title = selected_nodes.size === 1 ? 'Show the tree from this node only' : 'Select one node to view the tree from it';
+}
+const PANEL_MAX = 8;   // tabs opened at once in the side panel
+function selectionAction(action) {
+    const nodes = selectedData();
+    if (action === 'clear') {
+        selected_nodes.clear();
+        applyMarks();
+    } else if (action === 'view' && nodes.length === 1) {
+        location.href = viewURL(nodes[0].data.uuid);
+    } else if (action === 'open') {
+        nodes.slice(0, PANEL_MAX).forEach(d => open_hostnode_popup(d.data.uuid, nodeName(d)));
+    } else if (action === 'pivot') {
+        [...new Set(nodes.map(d => d.data.name))].slice(0, PANEL_MAX).forEach(name => {
+            const url = `/hostnames/${encodeURIComponent(name)}?from_popup=True`;
+            if (window.lkSidePanel) window.lkSidePanel.openPage(url, `Hostname: ${name}`, 'hostname');
+            else window.open(url, '_blank', 'noopener');
+        });
+    } else if (action === 'copy') {
+        const text = [...new Set(nodes.map(d => d.data.name))].join('\n');
+        navigator.clipboard?.writeText(text);
+    } else if (action === 'export') {
+        // The data of each node as in the tree dump, without its children
+        const rows = nodes.map(d => {
+            const {children, ...data} = d.data;   // eslint-disable-line no-unused-vars
+            return data;
+        });
+        const blob = new Blob([JSON.stringify(rows, null, 2)], {type: 'application/json'});
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `${treeUUID}_nodes.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+}
+function setupSelection() {
+    const bar = document.getElementById('tree-selection');
+    if (!bar) return;
+    bar.querySelectorAll('[data-action]').forEach(button => {
+        button.addEventListener('click', () => selectionAction(button.dataset.action));
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && selected_nodes.size && !event.target.closest('input, textarea, .modal')) {
+            selected_nodes.clear();
+            applyMarks();
+        }
+    });
 }
 
 // ---- Tutorial (js/components/tour.js, the steps at the end of tree/tree.html) ----

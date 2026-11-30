@@ -90,8 +90,8 @@ it explains (`data-key`: the keys of `icon_list()` in `js/tree.js`).
   centred, the tree going right), unless the link points to a node: then that
   node is shown. Both glide smoothly to the node (instant when the system
   asks for reduced motion).
-- **Background** (`#tree-background`, `setBackground`): a button next to
-  Center opens the list:
+- **Background** (`#tree-background`, `setBackground`): in the Display menu
+  next to Center:
   columns (default, one stripe per depth), dots or plain. Remembered in
   `localStorage` (`lk-tree-background`). Both are CSS backgrounds of the
   `body` (`lk-bg-columns`, `lk-bg-dots`), so they fill the whole page, not
@@ -117,23 +117,43 @@ Each host node is a card drawn by `drawNode()` (`js/tree.js`), styled in
 `css/tree.css` with the `--lk-*` tokens only: the same code for light and dark
 mode, no colour set by JavaScript.
 
-- **Card** (`.node_data > rect.lk-node-card`): the hostname (Unicode; the
-  punycode under it, in small), the number of URLs in a pill, then one icon per
-  kind of content with its count (`NODE_ICONS`, the keys of the legend).
+- **Card** (`.node_data > rect.lk-node-card`): rounded, a light shadow that
+  deepens on hover and keyboard focus (the card rises). A round mark before
+  the hostname (`.lk-node-mark`): a lock when every request is HTTPS, an
+  orange globe when HTTP is used. Then the hostname (Unicode; the
+  punycode under it, in small), the number of URLs in a pill, then one row of
+  chips (`drawChip()`, `.lk-node-icon`).
   The card is a button: a click or Enter opens the details of the node
   ([node-panel.md](node-panel.md)); it is outlined on hover and on keyboard focus.
-- **Badges** after the content (`.lk-node-badge`, Bootstrap icons of the
-  sprite of `render_icon`): unencrypted requests (`#insecure_image`), known
-  malicious (`#malicious_image`, red), only known content (`#known_image`),
-  only empty responses (`#empty_image`).
+- **Chips**: first the **signals** (`nodeSignals()`, `.is-signal`), what is worth
+  a look, all in one style, an icon (Bootstrap icons of the sprite of
+  `render_icon`), a word and a count, the colour by kind, the most serious
+  first: *Malicious* (`#malicious_image`), *EXE*, *Download* (red, filled);
+  *POST*, *Unknown* (type), *Lost redirect*, *HTTP* (`#insecure_image`)
+  (orange); *WebSocket* (blue); *Known*, only known content (`#known_image`,
+  green). Then the kinds of content, neutral: their icon and count
+  (`NODE_ICONS`, the keys of the legend, `#icons_<key>`; those that are signals,
+  `NODE_SIGNAL_KEYS`, only once). The former badge *only empty responses* is gone
+  (the *Empty* chip says it).
+- **View from here** (`.lk-node-view`, on a node with children that is not the
+  first one of the view): opens the tree seen from this node, see below.
 - **Bookmark** (instance setting `enable_bookmark`): a flag button; a
   bookmarked card is tinted with the accent colour (`g.node.is-bookmarked`,
   `setBookmark()`; `NodeHighlight()`, `UnbookmarkHostNode()`,
   `UnbookmarkAllNodes()` are kept).
 - **Final page** (the node holding the page shown at the end of the capture):
-  accent border, the thumbnail of the screenshot under the card
-  (`#screenshot_thumbnail`, blurred like the screenshot, a click opens it) and
-  the favicon.
+  its card keeps the size of the others; under it, a small panel joined to it by
+  a short accent line (`.lk-node-attach`, `.lk-node-final-panel`): the
+  thumbnail of the screenshot (`#screenshot_thumbnail`, blurred like the
+  screenshot, rounded, a click opens it), the favicon on a small tile
+  (`.lk-node-favicon`: a dark one behind an (almost) white favicon, a light one
+  behind a black favicon in dark mode, `window.lkFaviconTone`,
+  [favicons.md](favicons.md)) and *Final page*. A click or Enter on the favicon
+  opens it in large (`showFavicon()`, the `.lk-zoom-dialog` of the pivot pages,
+  on its checkerboard) with buttons to the side panel: *Other captures with it*
+  (`faviconDetailsModal`, by its SHA-512 computed by the route `tree`,
+  `favicon_sha512`), *All the favicons of the page* (`faviconsModal`) and
+  *Download*.
 - **Fold button** on the right edge (`.lk-node-toggle`): `−` when the children
   are shown; filled, with `+<number of children>`, when they are folded.
   Keyboard: Tab then Enter.
@@ -142,10 +162,57 @@ mode, no colour set by JavaScript.
 - **Locate in tree** (`LocateNode()`, `js/tree_modals.js`): the node is
   scrolled into view and its card pulses three times (`g.node.is-located`;
   a thicker border only with reduced motion). It used to draw a blinking arrow.
-- Links between the nodes (`path.link`) and the box *triggered from a previous
+- **Path to a node** (`tracePath()`, `clearPath()`), **off by default**: when
+  *Show the path to the node* is on in the Display menu (`#tree-path-hover`,
+  `setPathHover()`, remembered in this browser, `lk-tree-path-hover`), on hover
+  or keyboard focus of a node, the nodes and links from the first page to it
+  are in the accent colour, the rest of the tree dimmed (`.is-tracing`, `.is-path`).
+- Links between the nodes (`path.link`, thin, round ends) and the box *triggered from a previous
   capture* (`.lk-tree-parent`) are themed too.
 
 The IDs and classes other code relies on are kept: `#node_<uuid>`, `g.node`,
 `.node_data > rect` (legend filter, selection of the node of the side panel),
 `#screenshot_thumbnail`, `#icons_<key>`.
 
+
+
+## Exploring the tree
+
+Everything uses the data of the tree dump only (`GenericAPI_tree_dump`), nothing
+guessed. Code at the end of `js/tree.js`, styles at the end of `css/tree.css`.
+
+The controls at the top right are few: *Find a node*, the zoom, *Center*, and one
+**Display** menu (`#tree-background`, stays open while used) grouping the levels
+shown, the path on hover and the background.
+
+- **View from a node**: `/tree/<capture>/node/<node>` (route `tree`,
+  `view_uuid`; a URL node is shown from its host node, an unknown one shows
+  the whole tree with a warning). The page is the usual capture page; the tree
+  starts at this node (`data-view` on `#tree_js`, `findPath()`). Crumbs top
+  left (`#tree-crumbs`): *Whole tree* › the host nodes on the way › the node
+  shown, each one a link to the view from it, so the browser Back button goes
+  up the levels. Opened from the button on a card or from the selection.
+- **Levels** (`#tree-depth` in the Display menu, `setDepth()`): 1, 2, 3 or All levels shown (on a phone, below 768 px, the tree opens with 2 levels, unless the page asks for a node, and the legend folded), the
+  deeper nodes folded with their count on their fold button.
+- **Find a node** (`#tree-search`, `runSearch()`): hostname (or punycode), IP
+  or name server, as typed. The matching nodes are outlined, the others
+  dimmed; their folded branches are unfolded. Enter / ↓ goes to the next match,
+  Shift + Enter / ↑ to the previous one, ✓✓ selects every match, the cross (or Escape) clears the search.
+- **Selection** (`selected_nodes`, `.is-multi-selected`): Ctrl, ⌘ or Shift +
+  click on a card adds or removes it (a plain click still opens its details).
+  The bar at the bottom (`#tree-selection`) says how many and offers: *View
+  from here* (one node), *Details* and *Other captures* (side panel tabs, at
+  most 8, `PANEL_MAX`), *Copy hostnames* (one per line), *Export* (JSON, the
+  data of each node without its children, `<capture>_nodes.json`) and *Clear*
+  (or Escape).
+- The search, the selection and the legend filter stay on the nodes that are
+  folded and unfolded again (`applyMarks()` after each `update()`).
+- **Picture of this tree** (Download menu, `#download-tree-png`, `exportTreePNG()`):
+  the tree as it is shown (folded branches stay folded, current theme) as a PNG,
+  `<capture>_tree.png`, twice the size of the layout (at most 16 000 px wide or
+  high). Drawn in the browser, no request to the server: the SVG is copied with
+  the styles the page gives it (`EXPORT_STYLES`), the icons of the sprite and the
+  images inlined, cropped to the tree, on the background of the page.
+- **Select all matches** of the legend filter (`#legend-select`, shown while a
+  filter is on): every node having one of the icons chosen, folded ones
+  included (their branches are unfolded), is added to the selection.

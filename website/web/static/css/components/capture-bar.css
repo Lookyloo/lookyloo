@@ -238,3 +238,7 @@ body.lk-capture-page .lk-header { position: static; }
   color: var(--lk-color-muted);
 }
 .lk-capture-url .lk-copy:hover { color: var(--lk-color-accent); }
+
+/* Download menu: its entries say what is downloaded, on one line each */
+.lk-download-menu { min-width: 21rem; }
+.lk-download-menu .dropdown-item { white-space: nowrap; }

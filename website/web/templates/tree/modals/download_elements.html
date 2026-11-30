@@ -44,7 +44,7 @@
   {% call panel_section('Other exports', 'box-arrow-down') %}
     <ul class="lk-exports">
       {{ export('Rendered page, as Markdown', 'markdown', url_for('html_as_markdown', tree_uuid=tree_uuid, seed=seed)) }}
-      {{ export('Tree as a PNG image', 'diagram-3', id='dlTreeAsSVG') }}
+      {{ export('Picture of this tree (PNG)', 'diagram-3', id='dlTreeAsSVG', text='The tree as it is shown, folded branches included') }}
       {{ export('Cookie jar', 'cookie', url_for('cookies', tree_uuid=tree_uuid, seed=seed)) }}
       {{ export('Hashes of all the resources', 'hash', url_for('hashes_tree', tree_uuid=tree_uuid, seed=seed)) }}
       {{ export('Full capture', 'file-earmark-zip', url_for('export', tree_uuid=tree_uuid, seed=seed), text='To import it in another Lookyloo') }}
