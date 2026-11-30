@@ -41,33 +41,9 @@ function showNote(container, text) {
 
 // ---- Copy buttons: next to every element with data-lk-copy="<value>" ----
 
+// The copy button of every value: js/components/actions.js (one look on every panel)
 function copyButton(value, label) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'lk-copy-button';
-    button.title = label || 'Copy';
-    button.setAttribute('aria-label', button.title);
-    const icon = document.getElementById('lk-copy-icon')?.content.cloneNode(true);
-    if (icon) button.append(icon);
-    button.addEventListener('click', async (event) => {
-        // In the summary of a URL card: copy, do not open / close the card
-        event.preventDefault();
-        event.stopPropagation();
-        let ok = false;
-        try {
-            await navigator.clipboard.writeText(value);
-            ok = true;
-        } catch { /* no clipboard (insecure context, refused) */ }
-        button.classList.toggle('is-copied', ok);
-        button.classList.toggle('is-copy-failed', !ok);
-        button.title = ok ? 'Copied' : 'Copy failed';
-        clearTimeout(button.lkTimer);
-        button.lkTimer = setTimeout(() => {
-            button.classList.remove('is-copied', 'is-copy-failed');
-            button.title = label || 'Copy';
-        }, 1500);
-    });
-    return button;
+    return window.lkActions.copy(value, label || 'Copy');
 }
 
 function setupCopyButtons(root) {
@@ -467,43 +443,12 @@ const RESOURCE_COLUMNS = [
 
 // The table of the IP addresses (<vt-table>, IPs & DNS tab): the IP with its buttons
 // under it, where it was seen, its AS with its buttons under it
-// Buttons as everywhere in Lookyloo (btn-sm, an icon, outline): "primary" in the accent
-// colour (More info), "secondary" grey (Whois, BGP Ranking); in the shadow DOM of the
-// table, styled through CSSOM with the Lookyloo tokens, icons from the Bootstrap sprite
-const SPRITE = (document.querySelector('svg.bi use')?.getAttribute('href')
-                || document.querySelector('svg.bi use')?.getAttribute('xlink:href') || '').split('#')[0];
-const biIcon = (name) => {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('width', '13'); svg.setAttribute('height', '13');
-    svg.setAttribute('fill', 'currentColor'); svg.setAttribute('aria-hidden', 'true');
-    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    use.setAttribute('href', `${SPRITE}#${name}`);
-    svg.appendChild(use);
-    return svg;
-};
-const button = (text, title, onClick, href, icon = null, kind = 'secondary') => {
-    const node = el(href ? 'a' : 'button');
-    const color = kind === 'primary' ? 'var(--lk-color-accent, #1d4ed8)' : 'var(--lk-color-muted, #6c757d)';
-    style(node, { display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px 8px',
-                  border: `1px solid ${color}`, borderRadius: '6px', background: 'transparent', color,
-                  font: 'inherit', fontSize: '0.8rem', lineHeight: '1.5', textDecoration: 'none',
-                  cursor: 'pointer', whiteSpace: 'nowrap' });
-    node.addEventListener('mouseenter', () => { node.style.background = color; node.style.color = 'var(--lk-color-on-accent, #fff)'; });
-    node.addEventListener('mouseleave', () => { node.style.background = 'transparent'; node.style.color = color; });
-    if (icon) node.append(biIcon(icon));
-    node.append(document.createTextNode(text));
-    node.title = title;
-    if (href) { node.href = href; } else { node.type = 'button'; }
-    if (onClick) node.addEventListener('click', onClick);
-    return node;
-};
-const smallCopy = (value, label) => {
-    const copy = style(copyButton(value, label), { marginLeft: '4px', padding: '2px 4px', border: '0',
-        background: 'none', color: 'var(--vt-fg-muted)', cursor: 'pointer', verticalAlign: 'middle' });
-    copy.querySelector('svg')?.setAttribute('width', '14');
-    copy.querySelector('svg')?.setAttribute('height', '14');
-    return copy;
-};
+// Buttons as everywhere on the capture page: js/components/actions.js (doc/ui/actions.md).
+// Icons by role: info (More info), whois, bgp, download, open
+const ICON_ROLES = { 'info-circle': 'info', 'card-text': 'whois', 'bar-chart-line': 'bgp', download: 'download', 'box-arrow-in-down-right': 'open' };
+const button = (text, title, onClick, href, icon = null, kind = 'secondary') =>
+    window.lkActions.button({ label: text, title, onClick, href, icon: ICON_ROLES[icon] || icon, primary: kind === 'primary' });
+const smallCopy = (value, label) => window.lkActions.copy(value, label);
 const under = (top, buttons) => {
     const cell = el('div');
     const line = style(el('div'), { marginBottom: '6px' });

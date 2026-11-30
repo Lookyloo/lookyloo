@@ -8,6 +8,7 @@
 #}
 {% from 'bootstrap5/utils.html' import render_icon %}
 {% from 'macros/misp.html' import misp_tag %}
+{% from 'macros/actions.html' import copy_action %}
 
 {% macro menu_item(target, label, icon_name, remote=None, title=None, id=None) -%}
 <li><a href="#{{ target }}" class="dropdown-item" role="button" data-bs-toggle="modal" data-bs-target="#{{ target }}"
@@ -38,8 +39,7 @@
       </h1>
       <p class="lk-capture-url">
         <span title="{{ info.url }}">{{ info.url }}</span>
-        <button type="button" class="lk-copy js-copy" data-bs-toggle="tooltip" data-copy="{{ info.url }}"
-                title="Copy the URL" data-bs-original-title="Copy the URL" aria-label="Copy the URL">{{ render_icon('copy') }}</button>
+        {{ copy_action(info.url, 'Copy the URL') }}
       </p>
       <ul class="lk-capture-meta">
         {% if info.timestamp %}

@@ -57,8 +57,7 @@
 
   {% call panel_header('Node', hostnode.idna or hostnode.name,
                        description=('Punycode: ' ~ hostnode.name) if hostnode.idna else None,
-                       icon_name='hdd-network') %}
-    <span class="lk-node-copy-only" data-lk-copy="{{ hostnode.name }}" data-lk-copy-label="Copy the hostname"></span>
+                       icon_name='hdd-network', copy=hostnode.name, copy_label='Copy the hostname') %}
     <button type="button" class="btn btn-primary btn-sm locateInTree" data-hostnode="{{ hostnode_uuid }}"
             title="Show this node in the tree">{{ render_icon('crosshair') }} Locate in tree</button>
     {% if summary.resources|selectattr('type', 'equalto', 'image')|list %}
@@ -66,8 +65,11 @@
     <button type="button" class="btn btn-outline-secondary btn-sm" id="lk-node-blur" aria-pressed="true"
             title="The images of this node are blurred: click to show them">{{ render_icon('eye') }} <span>Unblur images</span></button>
     {% endif %}
-    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('hostname_details', hostname=hostnode.name, from_popup=True) }}"
-       title="The other captures that contacted this hostname">{{ render_icon('collection') }} Other captures</a>
+    {# The other captures with this hostname: a tab of the side panel, like every More info #}
+    <a class="lk-action is-primary" href="{{ url_for('hostname_details', hostname=hostnode.name, from_popup=True) }}" target="_blank" rel="noopener"
+       title="The other captures that contacted this hostname"
+       data-lk-panel="hostnameDetailsModal" data-lk-panel-remote="{{ url_for('hostname_details', hostname=hostnode.name) }}"
+       data-lk-panel-title="Hostname: {{ hostnode.name }}">{{ render_icon('search') }} View all captures</a>
     <div class="dropdown">
       <button title="Download the URLs, the hashes or the requests of this node" class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown"
               aria-expanded="false">{{ render_icon('download') }} Download</button>
@@ -201,8 +203,10 @@
                   {% if u.ip_address.is_loopback %}
                   <span class="lk-mono">{{ u.ip_address }}</span> <span class="lk-node-muted">(loopback: capture through a proxy)</span>
                   {% else %}
-                  <a class="lk-mono" href="{{ url_for('ip_details', ip=u.ip_address, from_popup=True) }}"
-                     title="Other captures with this IP" data-lk-ip="{{ u.ip_address }}">{{ u.ip_address }}</a>
+                  <a class="lk-mono" href="{{ url_for('ip_details', ip=u.ip_address, from_popup=True) }}" target="_blank" rel="noopener"
+                     title="Other captures with this IP" data-lk-ip="{{ u.ip_address }}"
+                     data-lk-panel="ipDetailsModal" data-lk-panel-remote="{{ url_for('ip_details', ip=u.ip_address) }}"
+                     data-lk-panel-title="IP: {{ u.ip_address }}">{{ u.ip_address }}</a>
                   <span data-lk-copy="{{ u.ip_address }}"></span>
                   {{ more_info_button(url_for('ip_details', ip=u.ip_address, from_popup=True), 'Other captures with the IP ' ~ u.ip_address,
                                       'ipDetailsModal', url_for('ip_details', ip=u.ip_address), 'IP: ' ~ u.ip_address) }}
@@ -213,10 +217,13 @@
                 {% endif %}
                 {% if u.hhhash %}
                 <dt>Headers hash</dt>
-                <dd><a class="lk-mono" href="{{ url_for('hhh_detail', hhh=u.hhhash, from_popup=True) }}"
-                       title="Other captures whose responses have the same HTTP headers">{{ u.hhhash }}</a>
+                <dd><a class="lk-mono" href="{{ url_for('hhh_detail', hhh=u.hhhash, from_popup=True) }}" target="_blank" rel="noopener"
+                       title="Other captures whose responses have the same HTTP headers"
+                       data-lk-panel="hhhDetailsModal" data-lk-panel-remote="{{ url_for('hhh_detail', hhh=u.hhhash) }}"
+                       data-lk-panel-title="Headers hash: {{ u.hhhash[:16] }}…">{{ u.hhhash }}</a>
                     <span data-lk-copy="{{ u.hhhash }}"></span>
-                    {{ more_info_button(url_for('hhh_detail', hhh=u.hhhash, from_popup=True), 'Other captures whose responses have the same HTTP headers') }}</dd>
+                    {{ more_info_button(url_for('hhh_detail', hhh=u.hhhash, from_popup=True), 'Other captures whose responses have the same HTTP headers',
+                                        'hhhDetailsModal', url_for('hhh_detail', hhh=u.hhhash), 'Headers hash: ' ~ u.hhhash[:16] ~ '…') }}</dd>
                 {% endif %}
               </dl>
               {% endif %}

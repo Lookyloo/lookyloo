@@ -129,58 +129,15 @@ const panelLink = (text, target, remote) => {
 
 // ---- Copy buttons next to the values (every panel of the side panel) ----
 
-// "Copied" over the button for a moment
-const copiedBubble = (doc, x, y, ok) => {
-    const bubble = doc.createElement('div');
-    bubble.className = `lk-copied-bubble${ok ? '' : ' is-failed'}`;
-    bubble.textContent = ok ? 'Copied' : 'Copy failed';
-    bubble.setAttribute('role', 'status');
-    bubble.style.left = `${x}px`;
-    bubble.style.top = `${y}px`;
-    doc.body.appendChild(bubble);
-    setTimeout(() => bubble.remove(), 1200);
-};
 
 const cleanValue = (value) => String(value ?? '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
 
 // A small copy button (Bootstrap Icons "copy"). Styled inline as well: inside the
 // vitrine tables it is in a shadow DOM that our stylesheets do not reach.
-function copyButton(value, doc = document) {
-    const NS = 'http://www.w3.org/2000/svg';
-    const button = doc.createElement('button');
-    button.type = 'button';
-    button.className = 'lk-copy-btn';
-    button.title = 'Copy';
-    button.setAttribute('aria-label', 'Copy');
-    Object.assign(button.style, {
-        display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle', flex: 'none',
-        marginLeft: '0.3rem', padding: '2px', border: '0', borderRadius: '4px',
-        background: 'transparent', color: 'inherit', opacity: '0.5', cursor: 'pointer', lineHeight: '0',
-    });
-    button.addEventListener('mouseenter', () => { button.style.opacity = '1'; });
-    button.addEventListener('mouseleave', () => { button.style.opacity = '0.5'; });
-    const svg = doc.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('width', '13');
-    svg.setAttribute('height', '13');
-    svg.setAttribute('fill', 'currentColor');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = doc.createElementNS(NS, 'path');
-    path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('d', 'M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z');
-    svg.appendChild(path);
-    button.appendChild(svg);
-    button.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const box = button.getBoundingClientRect();
-        const win = button.ownerDocument.defaultView || window;
-        const text = cleanValue(typeof value === 'function' ? value() : value);
-        const done = (ok) => copiedBubble(button.ownerDocument, box.left + box.width / 2, box.top, ok);
-        if (!win.navigator.clipboard || !text) { done(false); return; }
-        win.navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
-    });
-    return button;
+// The copy button of every value: js/components/actions.js (one look on every panel:
+// an icon, a green check once clicked). value: a string or a function giving it
+function copyButton(value, doc = document) {   // eslint-disable-line no-unused-vars
+    return window.lkActions.copy(() => cleanValue(typeof value === 'function' ? value() : value));
 }
 window.copyButton = copyButton;
 
@@ -213,51 +170,22 @@ const setupCopyButtons = (root) => {
 // the --lk-* tokens cross it, so it follows the light / dark theme
 // Bootstrap Icons list-ul
 const LIST_ICON = 'M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2';
-const BGP_ICON = 'M11 2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12h.5a.5.5 0 0 1 0 1H.5a.5.5 0 0 1 0-1H1v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h1V7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7h1zm1 12h2V2h-2zm-3 0V7H7v7zm-5 0v-3H2v3z';
-const WHOIS_ICON = 'M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2z M3 5.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3 8a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 8m0 2.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5';
 const DOWNLOAD_ICON = 'M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z';
-const tableButton = (label, title, onClick, iconPath = DOWNLOAD_ICON) => {
-    const NS = 'http://www.w3.org/2000/svg';
-    const button = el('button', 'lk-table-button');
-    button.type = 'button';
-    button.title = title;
-    Object.assign(button.style, {
-        display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.2rem 0.6rem',
-        border: '1px solid var(--lk-color-rule-strong)', borderRadius: 'var(--lk-radius-md, 6px)',
-        background: 'var(--lk-color-surface)', color: 'var(--lk-color-ink)',
-        font: 'inherit', fontSize: '0.8125rem', fontWeight: '500', lineHeight: '1.4', cursor: 'pointer',
-        whiteSpace: 'nowrap',
-    });
-    const hover = (on) => {
-        button.style.borderColor = on ? 'var(--lk-color-accent)' : 'var(--lk-color-rule-strong)';
-        button.style.color = on ? 'var(--lk-color-accent)' : 'var(--lk-color-ink)';
-    };
-    button.addEventListener('mouseenter', () => hover(true));
-    button.addEventListener('mouseleave', () => hover(false));
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('width', '13');
-    svg.setAttribute('height', '13');
-    svg.setAttribute('fill', 'currentColor');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS(NS, 'path');
-    path.setAttribute('d', iconPath);
-    svg.appendChild(path);
-    button.append(svg, label);
-    button.addEventListener('click', onClick);
-    return button;
-};
+// A button in a table cell: js/components/actions.js (doc/ui/actions.md), grey with its icon
+const ICON_OF = new Map([[LIST_ICON, 'list'], [DOWNLOAD_ICON, 'download']]);
+const tableButton = (label, title, onClick, iconPath = DOWNLOAD_ICON) =>
+    window.lkActions.button({ label, title, onClick, icon: ICON_OF.get(iconPath) || 'download' });
 
 // "View all captures": the details panel of a value (every capture with it), a
 // panel link drawn like the table buttons. Rows without a detail page: nothing.
 const viewCapturesButton = (target, remote, title) => {
     if (!remote) return '';
-    const view = tableButton('View all captures', title, () => {}, LIST_ICON);
-    const link = panelLink('', target, remote);
-    link.title = title;
-    link.style.cssText = view.style.cssText;
-    link.style.textDecoration = 'none';
-    link.append(...view.childNodes);
+    // Blue, like More info: the other captures with the value, as a panel
+    const link = window.lkActions.viewAll(`#${target}`, title);
+    link.setAttribute('role', 'button');
+    link.dataset.bsToggle = 'modal';
+    link.dataset.bsTarget = `#${target}`;
+    link.dataset.remote = remote;
     return link;
 };
 // The same, as a small icon next to a value (the URLs of a cell, js nodesCell)
@@ -500,14 +428,9 @@ const TABLES = {
               const wrap = el('span');
               Object.assign(wrap.style, { display: 'inline-flex', flexWrap: 'wrap', gap: '0.35rem' });
               wrap.append(viewCapturesButton('ipDetailsModal', value, 'Every capture with this IP'));
-              if (row.whois && window.lkWhois) {
-                  wrap.append(tableButton('Whois', `Whois of ${row.ip}`, () => window.lkWhois.open(row.ip, row.whois), WHOIS_ICON));
-              }
-              // BGP Ranking of its AS (module BGPRanking): only when enabled (row.bgp is null otherwise)
-              if (row.bgp) {
-                  wrap.append(tableButton('BGP Ranking', `BGP Ranking of ${row.ip} (CIRCL): its AS and prefix over time, and their ranking`,
-                                          () => window.open(row.bgp, '_blank', 'noopener,noreferrer'), BGP_ICON));
-              }
+              if (row.whois) wrap.append(window.lkActions.whois(row.ip, row.whois));
+              // BGP Ranking of the IP (module BGPRanking): only when enabled (row.bgp is null otherwise)
+              if (row.bgp) wrap.append(window.lkActions.bgp(row.bgp, `BGP Ranking of ${row.ip} (CIRCL): its AS and prefix over time, and their ranking`));
               return wrap;
           } },
     ],
