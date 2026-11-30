@@ -244,12 +244,23 @@ try {
     history.scrollRestoration = "manual";
     // Once the layout is settled: the SVG still shrinks right after the first
     // draw, and the node ended up under the left edge
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      centerOnRoot('left');
+    // In a tab opened in the background ("open in a new tab"), nothing can be
+    // placed while it is hidden (the page stayed at the top left): once it is shown
+    const place = (smooth) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      centerOnRoot('left', smooth);
       // The tabs of the side panel kept in the URL (#panels=..., js/side_panel.js), once
       // the tree is drawn and placed: the node of a node tab is then selected (scrolled to)
       window.lkSidePanel?.restore();
     }));
+    if (document.visibilityState === 'visible') {
+      place(true);
+    } else {
+      document.addEventListener('visibilitychange', function shown() {
+        if (document.visibilityState !== 'visible') return;
+        document.removeEventListener('visibilitychange', shown);
+        place(false);
+      });
+    }
   }
 
   if (parent_uuid != null) {
