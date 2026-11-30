@@ -1328,7 +1328,7 @@ class Lookyloo():
         misp = ''
         if hasattr(capture, 'url'):
             if email_config['defang_urls']:
-                initial_url = defang(capture, colon=True, all_dots=True)
+                initial_url = defang(capture.url, colon=True, all_dots=True)
             else:
                 initial_url = capture.url
         else:
