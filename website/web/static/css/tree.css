@@ -656,3 +656,12 @@ g.node.is-multi-selected .lk-node-card {
 @media (max-width: 767.98px) {
   #tree-loading { align-items: flex-start; padding-top: 72px; }
 }
+
+/* Legend filter: any (or) / all (and) of the icons chosen, shown from 2 icons */
+.lk-legend-mode { display: flex; align-items: center; gap: var(--lk-space-1); margin: 0 var(--lk-space-1) var(--lk-space-2);
+  font-size: var(--lk-font-size-xs); color: var(--lk-color-muted); }
+.lk-legend-mode[hidden] { display: none; }
+.lk-legend-mode button { padding: 0.1rem 0.55rem; border: 1px solid var(--lk-color-rule); border-radius: var(--lk-radius-pill);
+  background: none; color: var(--lk-color-ink); font-size: var(--lk-font-size-xs); }
+.lk-legend-mode button[aria-pressed="true"] { border-color: var(--lk-color-accent); background: var(--lk-color-accent-soft);
+  color: var(--lk-color-accent); font-weight: var(--lk-font-weight-semibold); }
