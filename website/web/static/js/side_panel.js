@@ -49,12 +49,17 @@
     // css/tree.css moves the tree controls and the legend)
     // The legend of the tree (bottom right, left of the panel) is folded when the panel
     // opens or changes width: it would hide the tree in the room left
+    // (and each time a tab is opened, even when the panel is already shown)
     let shown_width = 0;
+    let shown_tabs = 0;
     const applyWidth = () => {
         const docked = tabs.filter(tab => !tab.win);
         const width = current && !current.win ? panel_width : 0;
-        if (width && width !== shown_width) document.getElementById('legend')?.removeAttribute('open');
+        if (width && (width !== shown_width || docked.length > shown_tabs)) {
+            document.getElementById('legend')?.removeAttribute('open');
+        }
         shown_width = width;
+        shown_tabs = docked.length;
         panel.style.width = `${width}px`;
         root.style.setProperty('--lk-side-panel-space', docked.length ? `${width}px` : '0px');
         panel.hidden = docked.length === 0;
