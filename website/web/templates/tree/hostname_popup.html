@@ -34,6 +34,11 @@
           {{get_sri('static', 'js/components/back_to_top.js')}}
           nonce="{{ csp_nonce() }}"
           crossorigin="anonymous"></script>
+  {# The eyes of Lookyloo while an exchange loads (lkLoader) #}
+  <script src='{{ url_for('static', filename='js/components/loader.js') }}'
+          {{get_sri('static', 'js/components/loader.js')}}
+          nonce="{{ csp_nonce() }}"
+          crossorigin="anonymous"></script>
   <script src='{{ url_for('static', filename='js/node_panel.js') }}'
           {{get_sri('static', 'js/node_panel.js')}}
           nonce="{{ csp_nonce() }}"
