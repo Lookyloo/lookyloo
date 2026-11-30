@@ -73,10 +73,14 @@ it explains (`data-key`: the keys of `icon_list()` in `js/tree.js`).
   in place; `100 %` resets. The SVG keeps the coordinates of the layout in its
   `viewBox` and is drawn at its size times the zoom, so nodes, links, tooltips
   and the legend filter are not affected.
-- **Free room**: half the window of empty space above, on the right and below
-  the tree (`#tree_svg` padding `50vh 50vw 50vh 0`, `css/tree.css`), so the
-  tree can be moved far past its edges. None on the left: the page does not
-  scroll left past the start of the tree.
+- **Free room**: half the window of empty space on the right and below the tree
+  (`#tree_svg` padding `0 50vw 50vh 0`, `css/tree.css`), so the tree can be
+  moved far past its edges. None on the left and above: the page does not
+  scroll past the start of the tree.
+- **Opening in a background tab** ("open in a new tab"): the first placement
+  waits until the tab is shown (`visibilitychange`), it is done instantly
+  then; a hidden tab has no layout to scroll to, and the page stayed at the top
+  left until a reload.
 - **Center** (`#tree-center`, `centerOnRoot`): brings the node of the URL
   rendered in the browser (`center_node`, the node with
   `contains_rendered_urlnode`) to the middle of the window, under the capture
