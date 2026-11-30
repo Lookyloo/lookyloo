@@ -1,0 +1,238 @@
+/*
+ * Details of a node of the tree (tree/hostname_popup.html, js/node_panel.js):
+ * the cards of the URLs of the node and the pieces around the vitrine
+ * components. Builds on the panels (capture-panels.css) and the pivot cards
+ * (pivot.css). Doc: doc/ui/node-panel.md
+ */
+
+body.lk-node-page {
+  margin: 0;
+  padding: var(--lk-space-5);
+  background: var(--lk-color-page);
+  color: var(--lk-color-ink);
+}
+@media (max-width: 480px) { body.lk-node-page { padding: var(--lk-space-2); } }
+/* The whole width of the panel / window, not the centred .container of layouts/main.html */
+body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
+
+.lk-node-muted { color: var(--lk-color-muted); }
+.lk-node-small { font-size: var(--lk-font-size-xs); }
+.lk-node .lk-mono { font-family: var(--lk-font-mono); overflow-wrap: anywhere; }
+
+/* Header: the buttons may wrap in a narrow panel */
+.lk-node .lk-pivot-actions { flex-wrap: wrap; }
+
+/* Flags (<vt-tags>): the colour says the kind, the words say it too */
+.lk-node-flags::part(tag) { border-radius: var(--lk-radius-pill); }
+.lk-node-flags::part(tag-kind-danger) { border-color: var(--lk-color-danger); color: var(--lk-color-danger); }
+.lk-node-flags::part(tag-kind-warning) { border-color: var(--lk-color-warning); color: var(--lk-color-warning); }
+.lk-node-flags::part(tag-kind-success) { border-color: var(--lk-color-success); color: var(--lk-color-success); }
+.lk-node-flags::part(tag-kind-accent) { border-color: var(--lk-color-accent); color: var(--lk-color-accent); }
+.lk-node-flags::part(tag-kind-info) { border-color: var(--lk-color-info); color: var(--lk-color-info); }
+
+/* ---- Cards of the URLs ---- */
+
+.lk-node-url-list { display: flex; flex-direction: column; gap: var(--lk-space-3); }
+.lk-node-url {
+  border: 1px solid var(--lk-color-rule);
+  border-radius: var(--lk-radius-lg);
+  background: var(--lk-color-surface);
+  container-type: inline-size;
+}
+.lk-node-url[open] { border-color: var(--lk-color-rule-strong); box-shadow: var(--lk-shadow-sm); }
+
+.lk-node-url-summary {
+  display: grid;
+  /* scheme, method, status, path, marks, size / time, copy */
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--lk-space-3);
+  padding: var(--lk-space-3) var(--lk-space-4);
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--lk-font-size-sm);
+}
+.lk-node-url-summary::-webkit-details-marker { display: none; }
+.lk-node-url-summary:hover { background: var(--lk-color-surface-2); border-radius: var(--lk-radius-lg); }
+.lk-node-url-summary:focus-visible { outline: 2px solid var(--lk-focus-border); outline-offset: -2px; border-radius: var(--lk-radius-lg); }
+/* Narrow panel: the path on its own line */
+@container (max-width: 520px) {
+  .lk-node-url-summary { grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; }
+  .lk-node-path { grid-column: 1 / -1; grid-row: 2; }
+  .lk-node-url-meta { grid-column: 4; grid-row: 1; justify-self: end; }
+  .lk-node-url-marks { grid-column: 5; grid-row: 1; }
+  .lk-node-url-summary > .lk-node-copy-only { grid-column: 6; grid-row: 1; }
+}
+
+.lk-node-scheme { display: inline-flex; }
+.lk-node-scheme.is-https { color: var(--lk-color-success); }
+.lk-node-scheme.is-http { color: var(--lk-color-warning); }
+
+.lk-node-method,
+.lk-node-status {
+  padding: 0 var(--lk-space-2);
+  border-radius: var(--lk-radius-sm);
+  font-family: var(--lk-font-mono);
+  font-size: var(--lk-font-size-xs);
+  font-weight: var(--lk-font-weight-semibold);
+  line-height: 1.6;
+}
+.lk-node-method { background: var(--lk-color-surface-3); color: var(--lk-color-ink); }
+.lk-node-status { border: 1px solid currentColor; color: var(--lk-color-muted); }
+.lk-node-status.is-2xx { color: var(--lk-color-success); }
+.lk-node-status.is-3xx { color: var(--lk-color-info); }
+.lk-node-status.is-4xx { color: var(--lk-color-warning); }
+.lk-node-status.is-5xx { color: var(--lk-color-danger); }
+
+.lk-node-path {
+  overflow: hidden;
+  font-family: var(--lk-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lk-node-url-marks { display: inline-flex; gap: var(--lk-space-1); color: var(--lk-color-muted); }
+.lk-node-mark.is-accent { color: var(--lk-color-accent); }
+.lk-node-mark.is-warning { color: var(--lk-color-warning); }
+.lk-node-url-meta {
+  display: inline-flex;
+  gap: var(--lk-space-2);
+  color: var(--lk-color-muted);
+  font-size: var(--lk-font-size-xs);
+  white-space: nowrap;
+}
+.lk-node-url-meta > span + span::before { content: "·"; margin-right: var(--lk-space-2); }
+
+.lk-node-url-body {
+  padding: var(--lk-space-2) var(--lk-space-4) var(--lk-space-4);
+  border-top: 1px solid var(--lk-color-rule);
+}
+.lk-node-url-tabs { flex-wrap: wrap; }
+
+/* ---- Pieces in the tabs of a URL ---- */
+
+.lk-node-connection { margin-bottom: var(--lk-space-4); }
+.lk-node .lk-panel-tab-content { padding-top: var(--lk-space-4); }
+.lk-node .lk-panel-facts { row-gap: var(--lk-space-3); }
+.lk-node .lk-panel-tabs { margin-top: var(--lk-space-2); }
+.lk-node-subtitle {
+  display: flex;
+  align-items: center;
+  gap: var(--lk-space-2);
+  margin: var(--lk-space-5) 0 var(--lk-space-3);
+  font-size: 0.95rem;
+  font-weight: var(--lk-font-weight-semibold);
+}
+.lk-node-subtitle:first-child { margin-top: 0; }
+.lk-node-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lk-space-2); margin-top: var(--lk-space-3); }
+/* The Pandora button of macros/macros.html comes in a grid column */
+.lk-node-actions > .col-sm-8 { width: auto; padding: 0; }
+.lk-node-redirect { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lk-space-2); margin: 0; }
+.lk-node-resource img { vertical-align: middle; }
+.lk-node-known.is-malicious { color: var(--lk-color-danger); }
+.lk-node-embedded + .lk-node-embedded { margin-top: var(--lk-space-2); }
+.lk-node-embedded .lk-panel-facts { margin-top: var(--lk-space-2); }
+
+.lk-node-callout {
+  margin-bottom: var(--lk-space-4);
+  padding: var(--lk-space-3);
+  border: 1px solid var(--lk-color-warning-border);
+  border-radius: var(--lk-radius-md);
+  background: var(--lk-color-warning-soft);
+}
+.lk-node-callout p { margin: 0 0 var(--lk-space-2); font-size: var(--lk-font-size-sm); }
+
+.lk-node-note {
+  margin: var(--lk-space-2) 0;
+  color: var(--lk-color-muted);
+  font-size: var(--lk-font-size-sm);
+}
+
+.lk-node-chip {
+  display: inline-block;
+  margin-right: var(--lk-space-1);
+  padding: 0 var(--lk-space-2);
+  border: 1px solid var(--lk-color-rule-strong);
+  border-radius: var(--lk-radius-pill);
+  font-size: var(--lk-font-size-xs);
+}
+.lk-node-chip.is-accent { border-color: var(--lk-color-accent); color: var(--lk-color-accent); }
+
+.lk-node-modal-download { margin-bottom: var(--lk-space-3); }
+
+/* The panes of the tabs of the node (URLs, Network, DNS) */
+.lk-node > .tab-content { padding-top: var(--lk-space-4); }
+.lk-node > .tab-content > .tab-pane > * + * { margin-top: var(--lk-space-4); }
+
+/* Filter of the URLs */
+.lk-node-url-filter { position: relative; display: flex; align-items: center; gap: var(--lk-space-3); }
+.lk-node-url-filter .form-control { padding-left: 2rem; }
+.lk-node-url-filter-icon { position: absolute; left: var(--lk-space-3); display: inline-flex; color: var(--lk-color-muted); pointer-events: none; }
+.lk-node-url-filter > .lk-node-small { flex: none; }
+
+/* Copy buttons (data-lk-copy, js/node_panel.js) */
+.lk-copy-button {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--lk-space-1);
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--lk-radius-sm);
+  background: none;
+  color: var(--lk-color-muted);
+  font-size: 0.85em;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.lk-copy-button:hover { border-color: var(--lk-color-rule-strong); color: var(--lk-color-ink); }
+.lk-copy-button:focus-visible { outline: 2px solid var(--lk-focus-border); outline-offset: 1px; }
+.lk-copy-button.is-copied { color: var(--lk-color-success); }
+.lk-copy-button.is-copy-failed { color: var(--lk-color-danger); }
+.lk-node-copy-only .lk-copy-button { margin-left: 0; }
+.lk-node-body { margin-top: var(--lk-space-3); }
+
+/* More room between the parts of the panel (header, figures, flags, tabs) */
+.lk-node.lk-panel { gap: var(--lk-space-5); }
+
+/* <vt-http>: each body scrolls on its own (a minified script is one very long
+   line), instead of the whole exchange; long bodies get a height limit */
+.lk-node vt-http::part(message-body) {
+  max-height: 32rem;
+  overflow: auto;
+}
+.lk-node vt-http::part(headers) { overflow-wrap: anywhere; }
+
+/* Image of a body (macros/node.html, body_facts): on a checkerboard, so transparent parts show */
+.lk-node-image {
+  display: inline-block;
+  margin: var(--lk-space-3) 0 0;
+  padding: var(--lk-space-2);
+  border: 1px solid var(--lk-color-rule);
+  border-radius: var(--lk-radius-md);
+  background: repeating-conic-gradient(var(--lk-color-surface-2) 0 25%, var(--lk-color-surface) 0 50%) 0 0 / 16px 16px;
+}
+.lk-node-image img { display: block; max-width: 100%; max-height: 20rem; height: auto; }
+
+/* Resources tab */
+/* Gallery of the images: small thumbnails (mostly icons and logos), in a <details> folded when there are many */
+.lk-node-gallery > summary { cursor: pointer; list-style-position: inside; }
+.lk-node-gallery vt-gallery::part(grid) { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: var(--lk-space-2); }
+.lk-node-gallery vt-gallery::part(caption) { display: none; }
+.lk-node-type-filter { display: flex; flex-wrap: wrap; gap: var(--lk-space-2); }
+.lk-node-chip.is-filter { background: none; cursor: pointer; font-size: var(--lk-font-size-sm); padding: 2px var(--lk-space-3); }
+.lk-node-chip.is-filter span { margin-left: var(--lk-space-1); color: var(--lk-color-muted); }
+.lk-node-chip.is-filter[aria-pressed="true"] { border-color: var(--lk-color-accent); background: var(--lk-color-accent-soft); color: var(--lk-color-accent); }
+.lk-node-chip.is-danger { border-color: var(--lk-color-danger); color: var(--lk-color-danger); }
+.lk-node-chip.is-success { border-color: var(--lk-color-success); color: var(--lk-color-success); }
+.lk-node-resources td { vertical-align: middle; }
+.lk-node-resource-name { max-width: 18rem; overflow-wrap: anywhere; }
+.lk-node-resource-actions { white-space: nowrap; }
+.lk-node-resource-actions > * { display: inline-block; margin-left: var(--lk-space-1); }
+.lk-node-resource-actions form { display: inline; }
+
+/* Images blurred at first (#lk-node-blur, js/node_panel.js, like the screenshot):
+   Content tab and image bodies of the exchange; not the Resources gallery (icons, logos) */
+.lk-node.is-images-blurred .lk-node-image:not(.is-revealed) img { filter: blur(14px); }
+.lk-node.is-images-blurred .lk-node-image:not(.is-revealed) { cursor: zoom-in; overflow: hidden; }
+.lk-node.is-images-blurred vt-http::part(body-image) { filter: blur(14px); }
+.lk-node-image img { transition: filter var(--lk-transition-fast); }

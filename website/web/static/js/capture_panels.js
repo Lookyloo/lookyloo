@@ -5,7 +5,8 @@
 // Loaded as a module by the capture page and by the "Open as a page" versions of
 // the panels. The content of a panel is set up by setupCapturePanels(root), called
 // when it is shown (js/side_panel.js) or when the page loads. Doc: doc/ui/capture-panels.md
-import { configure } from '../vendor/vitrine/esm/api.js';
+// Paths of vitrine and theme of the site (js/components/vitrine.js)
+import { configure } from './components/vitrine.js';
 import '../vendor/vitrine/esm/vt-json.js';
 import '../vendor/vitrine/esm/vt-table.js';
 import '../vendor/vitrine/esm/vt-stats.js';
@@ -13,18 +14,9 @@ import '../vendor/vitrine/esm/vt-log.js';
 import '../vendor/vitrine/esm/vt-tags.js';
 import '../vendor/vitrine/esm/vt-terminal.js';
 
-const base = new URL('../vendor/vitrine/', import.meta.url).href;
-// Light / dark like the rest of Lookyloo (data-bs-theme on <html>, js/theme_toggle.js)
-const lookylooTheme = () => (document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light');
 // MISP exports embed the resources of the capture: vitrine's maximum (50 MiB)
 const MAX_JSON = 52428800;
-configure({
-    languagesUrl: `${base}languages/`,
-    theme: lookylooTheme(),
-    maxSize: MAX_JSON,
-});
-new MutationObserver(() => configure({ theme: lookylooTheme() }))
-    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
+configure({ maxSize: MAX_JSON });
 
 // ---- Helpers ----
 

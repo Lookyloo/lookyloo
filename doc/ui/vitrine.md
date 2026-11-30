@@ -18,12 +18,19 @@ SHA-256, run the script, regenerate the SRI hashes (`tools/generate_sri.py`).
 
 ## Loading
 
-`static/js/capture_panels.js` is a module (SRI on the `<script type="module">`
+A page that uses vitrine loads a module (SRI on the `<script type="module">`
 tag; the chunks it imports come from the same origin, allowed by the CSP with
-`strict-dynamic`). It imports `api.js` and the components it uses
-(`vt-json`, `vt-table`, `vt-stats`, `vt-log`), tells vitrine where its files are
-and follows the theme of the site: `theme` is set from `data-bs-theme` on
-`<html>` and updated when it changes (`js/theme_toggle.js`).
+`strict-dynamic`). The module first imports `js/components/vitrine.js`, which
+tells vitrine where its files are and follows the theme of the site (`theme` is
+set from `data-bs-theme` on `<html>` and updated when it changes,
+`js/theme_toggle.js`), then the components it uses:
+
+- `js/capture_panels.js`: panels of the capture page (`vt-json`, `vt-table`,
+  `vt-stats`, `vt-log`, `vt-tags`, `vt-terminal`); it raises the size limit for
+  the MISP exports.
+- `js/node_panel.js`: details of a node, see [node-panel.md](node-panel.md)
+  (`vt-stats`, `vt-tags`, `vt-http`, `vt-headers`, `vt-url`, `vt-cookies`,
+  `vt-log`, `vt-waterfall`, `vt-dns`, `vt-diff`, `vt-json`, `vt-code`).
 
 ## Theme
 
@@ -37,3 +44,10 @@ Vitrine inserts every value as text (never HTML). Data is given to the
 components as JSON: in the element (`<vt-json>…</vt-json>`, `<vt-stats>`) or
 in a `<script type="application/json">` next to it (`<vt-table>`, `<vt-log>`),
 always through Jinja's `tojson`, which escapes `<`, `>` and `&`.
+
+## Strings
+
+`js/components/vitrine.js` replaces the placeholder of the search of the tables
+(vitrine's demo `team:Core, score:>50…`) with an example on Lookyloo columns
+(`registerLocale('en', { tableQueryPlaceholder })`), once `vt-table` is loaded:
+vitrine only keeps the keys it knows, and the strings of the table exist then.

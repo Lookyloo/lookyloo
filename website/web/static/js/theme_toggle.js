@@ -64,6 +64,17 @@
     }
   })
 
+  // Lookyloo: the theme was changed in another page of the site, or in the page
+  // around this one (the details of a node and the pages opened in the side panel
+  // of the capture page are frames): follow it. The event is sent to every other
+  // document of the same origin when localStorage changes.
+  window.addEventListener('storage', event => {
+    if (event.key === null || event.key === 'theme') {
+      setTheme(getPreferredTheme())
+      showActiveTheme(getPreferredTheme())
+    }
+  })
+
   window.addEventListener('DOMContentLoaded', () => {
     showActiveTheme(getPreferredTheme())
 

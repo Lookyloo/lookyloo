@@ -1193,6 +1193,174 @@ def urls_hostnode(tree_uuid: str, node_uuid: str) -> Response:
                      mimetype='test/plain', as_attachment=True, download_name=f'{tree_uuid}_urls.{node_uuid}.txt')
 
 
+@app.route('/tree/<uuid:tree_uuid>/host/<uuid:node_uuid>/har', methods=['GET'])
+def har_hostnode(tree_uuid: str, node_uuid: str) -> Response:
+    '''The HAR entries of the URLs of a host node, without the bodies: the
+    network waterfall of the details of a node (tree/hostname_popup.html, <vt-waterfall>).'''
+    cache = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+    hostnode = lookyloo.get_hostnode_from_tree(cache.tree, node_uuid)
+    return jsonify({'log': lookyloo.get_har_entries(cache, hostnode.urls)})
+
+
+# Bodies given with an exchange (url/<node_uuid>/exchange): at most 1 MiB each,
+# under the size vitrine reads by default (2 MB); larger ones are downloaded.
+EXCHANGE_BODY_MAX = 1024 * 1024
+
+
+def _is_text_mimetype(mimetype: str) -> bool:
+    return (mimetype_to_generic(mimetype) in ('js', 'css', 'json', 'html')
+            or mimetype.startswith('text/') or 'xml' in mimetype or 'x-www-form-urlencoded' in mimetype)
+
+
+@app.route('/tree/<uuid:tree_uuid>/url/<uuid:node_uuid>/exchange', methods=['GET'])
+def urlnode_exchange(tree_uuid: str, node_uuid: str) -> Response:
+    '''The HAR entry of a URL (headers, timings, TLS details), with the bodies when they
+    are text or an image of at most EXCHANGE_BODY_MAX bytes: the request and the response
+    of a URL in the details of a node (tree/hostname_popup.html, <vt-http>).
+    "lookyloo" says why a body is missing: "empty", "too_large" or "binary".'''
+    cache = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+    urlnode = lookyloo.get_urlnode_from_tree(cache.tree, node_uuid)
+    entries = lookyloo.get_har_entries(cache, [urlnode])['entries']
+    if not entries:
+        return make_response(jsonify({'error': 'This URL is not in the HAR file of the capture.'}), 404)
+    entry = entries[0]
+    about: dict[str, str] = {}
+
+    # Body of the request (POST): the text kept in the tree
+    post_data = urlnode.request.get('postData')
+    if post_data and post_data.get('text'):
+        if len(post_data['text']) <= EXCHANGE_BODY_MAX:
+            entry['request'].setdefault('postData', {})['text'] = post_data['text']
+        else:
+            about['request_body'] = 'too_large'
+
+    # Body of the response: the body kept in the tree (decoded)
+    mimetype = urlnode.mimetype if 'mimetype' in urlnode.features else ''
+    body = urlnode.body.getvalue() if 'body' in urlnode.features else b''
+    content = entry['response'].setdefault('content', {})
+    if not body:
+        about['response_body'] = 'empty'
+    elif len(body) > EXCHANGE_BODY_MAX:
+        about['response_body'] = 'too_large'
+    elif _is_text_mimetype(mimetype):
+        content['text'] = body.decode(errors='replace')
+        content.pop('encoding', None)
+    elif mimetype_to_generic(mimetype) == 'image':
+        content['text'] = base64.b64encode(body).decode()
+        content['encoding'] = 'base64'
+    else:
+        about['response_body'] = 'binary'
+    return jsonify({'entry': entry, 'lookyloo': about})
+
+
+def hostnode_dns_records(hostnode: HostNode) -> list[dict[str, str]]:
+    '''The DNS answers Lookyloo got for a hostname (standalone queries made when the
+    tree is built: CNAME chain, A / AAAA, SOA, MX, NS), as records for <vt-dns>
+    ({name, type, data}; the TTLs are not kept).'''
+    records: list[dict[str, str]] = []
+    name = hostnode.name
+    for cname in getattr(hostnode, 'cname', None) or []:
+        records.append({'name': name, 'type': 'CNAME', 'data': cname})
+        name = cname
+    resolved = getattr(hostnode, 'resolved_ips', None) or {}
+    if isinstance(resolved, dict):
+        ips = [('A', ip) for ip in resolved.get('v4') or []] + [('AAAA', ip) for ip in resolved.get('v6') or []]
+    else:
+        ips = [('AAAA' if ':' in str(ip) else 'A', ip) for ip in resolved]
+    records += [{'name': name, 'type': rtype, 'data': str(ip)} for rtype, ip in ips]
+    if (soa := getattr(hostnode, 'soa', None)) and soa[1]:
+        records.append({'name': soa[0], 'type': 'SOA', 'data': soa[1]})
+    for rtype in ('mx', 'ns'):
+        if (answer := getattr(hostnode, rtype, None)) and answer[1]:
+            records += [{'name': answer[0], 'type': rtype.upper(), 'data': str(value)} for value in answer[1]]
+    return records
+
+
+# Flags of a host node shown at the top of its details (<vt-tags>): (feature of the
+# node, label, kind of the tag (css/components/node-panel.css), description).
+# The same features as the icons of the nodes in the tree (js/tree.js, NODE_FLAGS).
+HOSTNODE_FLAGS: list[tuple[str, str, str, str]] = [
+    ('malicious', 'Known malicious', 'danger', 'Content of this node is known as malicious'),
+    ('legitimate', 'Known content only', 'success', 'All the content of this node is known'),
+    ('contains_rendered_urlnode', 'Final page', 'accent', 'Holds the page the browser showed at the end of the capture (after the redirects)'),
+    ('http_content', 'Unencrypted', 'warning', 'At least one request in plain HTTP'),
+    ('mixed_content', 'Mixed content', 'warning', 'HTTP requests from an HTTPS page'),
+    ('third_party_cookies_received', 'Third-party cookies', 'warning', 'Cookies set for another domain'),
+    ('downloaded_filename', 'Downloaded a file', 'warning', 'The capture downloaded a file from this node'),
+    ('posted_data', 'Sends data (POST)', 'info', 'At least one request posts content'),
+    ('redirect', 'Redirects', 'info', 'At least one response redirects'),
+    ('redirect_to_nothing', 'Redirect to nowhere', 'info', 'A redirect to a URL missing in the capture'),
+    ('iframe', 'iFrame', 'info', 'Resources loaded from an iFrame'),
+    ('websocket_session', 'WebSocket', 'info', 'A WebSocket session'),
+    ('all_empty', 'Only empty responses', 'neutral', 'Every response of this node is empty'),
+]
+
+
+def hostnode_summary(hostnode: HostNode, urls: list[dict[str, Any]]) -> dict[str, Any]:
+    '''What the top of the details of a node shows, from the tree only: figures for
+    <vt-stats>, flags for <vt-tags>, and per URL the data of the vitrine components
+    that need no request (response headers, Set-Cookie headers, WebSocket messages).'''
+    sizes = [url['url_object'].body.getbuffer().nbytes for url in urls if 'body' in url['url_object'].features]
+    times = [url['url_object'].time.total_seconds() for url in urls if 'time' in url['url_object'].features]
+    # A URL without answer has no server IP (no serverIPAddress in the HAR)
+    ips = {str(ip) for url in urls if (ip := getattr(url['url_object'], 'ip_address', None))}
+    cookies_sent = sum(len(url.get('cookies_sent') or {}) for url in urls)
+    cookies_received = sum(len(cookies) for url in urls for cookies in (url.get('cookies_received') or {}).values())
+    stats = [
+        {'label': 'URLs', 'value': len(urls)},
+        {'label': 'Bodies', 'value': sum(sizes), 'format': 'bytes'},
+        {'label': 'Longest load', 'value': max(times) if times else 0, 'format': 'duration', 'digits': 2},
+        {'label': 'IP addresses', 'value': len(ips)},
+        {'label': 'Cookies sent', 'value': cookies_sent},
+        {'label': 'Cookies received', 'value': cookies_received},
+    ]
+
+    def _has(feature: str) -> bool:
+        value = getattr(hostnode, feature, None)
+        if isinstance(value, (list, tuple, set, dict)):
+            return len(value) > 0
+        return bool(value)
+
+    flags = [{'value': feature, 'label': label, 'kind': kind, 'description': description}
+             for feature, label, kind, description in HOSTNODE_FLAGS if _has(feature)]
+
+    per_url: dict[str, dict[str, Any]] = {}
+    for url in urls:
+        urlnode = url['url_object']
+        response_headers = urlnode.response.get('headers', [])
+        per_url[urlnode.uuid] = {
+            'url': urlnode.name,
+            'status': urlnode.response.get('status'),
+            'http_version': urlnode.response.get('httpVersion'),
+            'headers': [{'name': h['name'], 'value': h['value']} for h in response_headers],
+            'set_cookie': [h['value'] for h in response_headers if h['name'].lower() == 'set-cookie'],
+            'websocket': [{'time': message.get('time'), 'type': message.get('type'), 'data': message.get('data')}
+                          for message in (getattr(urlnode, 'websocket_messages', None) or [])],
+        }
+    # Everything the node loaded, in one list (Resources tab): the body of each URL,
+    # then the resources embedded in it (data: URIs, inline images...)
+    resources: list[dict[str, Any]] = []
+    for url in urls:
+        urlnode = url['url_object']
+        if not urlnode.empty_response:
+            resources.append({'urlnode': urlnode.uuid, 'url': urlnode.name, 'embedded': False,
+                              'name': urlnode.name.rstrip('/').rsplit('/', 1)[-1].split('?')[0] or urlnode.hostname,
+                              'mimetype': urlnode.mimetype, 'type': mimetype_to_generic(urlnode.mimetype),
+                              'size': urlnode.body.getbuffer().nbytes, 'hash': urlnode.body_hash,
+                              'occurrences': url.get('body_hash_freq', 0),
+                              'malicious': bool(url.get('legitimacy') and url['legitimacy'][0] is False),
+                              'known': bool(url.get('known_content') or (url.get('legitimacy') and url['legitimacy'][0]))})
+        for h, details in (url.get('embedded_ressources') or {}).items():
+            resources.append({'urlnode': urlnode.uuid, 'url': urlnode.name, 'embedded': True,
+                              'name': f'Embedded in {urlnode.name.rsplit("/", 1)[-1].split("?")[0] or urlnode.hostname}',
+                              'mimetype': details['type'], 'type': mimetype_to_generic(details['type']),
+                              'size': details['body_size'], 'hash': h,
+                              'occurrences': details.get('hash_freq', 0),
+                              'malicious': bool(details.get('legitimacy') and details['legitimacy'][0] is False),
+                              'known': bool(details.get('known_content') or (details.get('legitimacy') and details['legitimacy'][0]))})
+    return {'stats': stats, 'flags': flags, 'urls': per_url, 'resources': resources}
+
+
 @app.route('/tree/<uuid:tree_uuid>/host/<uuid:node_uuid>', methods=['GET'])
 def hostnode_popup(tree_uuid: str, node_uuid: str) -> str | WerkzeugResponse | Response:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
@@ -1217,6 +1385,8 @@ def hostnode_popup(tree_uuid: str, node_uuid: str) -> str | WerkzeugResponse | R
                            last_url_in_address_bar=url_in_address_bar,
                            last_url_diff=diff,
                            urls=urls,
+                           dns_records=hostnode_dns_records(hostnode),
+                           summary=hostnode_summary(hostnode, urls),
                            has_pandora=lookyloo.pandora.available,
                            circl_pdns_available=lookyloo.circl_pdns.available,
                            enable_context_by_users=enable_context_by_users,
@@ -3448,8 +3618,15 @@ def body_hash_details(body_hash: str) -> str:
     if uuids := get_indexing(flask_login.current_user).get_hash_uuids(body_hash):
         # got UUIDs for this hash
         capture_uuid, urlnode_uuid = uuids
-        capture = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
-        if ressource := lookyloo.get_ressource(capture, urlnode_uuid, body_hash):
+        try:
+            capture = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
+            ressource = lookyloo.get_ressource(capture, urlnode_uuid, body_hash)
+        except (UUIDMissingInCache, UnknownUUID):
+            # The capture the index gives as sample is not available (not in the cache yet,
+            # removed...): the page is shown without the file, the list of the captures works
+            ressource = None
+            capture_uuid = urlnode_uuid = ''
+        if ressource:
             filename, body, mimetype = ressource
             ressource_size = body.getbuffer().nbytes
             if mimetype_to_generic(mimetype) == 'image':
