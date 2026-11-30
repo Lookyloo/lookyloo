@@ -5,6 +5,7 @@
 {% from "macros/panel.html" import panel_header, panel_section %}
 {% from 'macros/misp.html' import misp_tag %}
 {% from 'macros/loader.html' import loader %}
+{% from 'macros/tour.html' import tour %}
 {% from "macros/macros.html" import monitoring_form %}
 {% from "macros/macros.html" import boat_form %}
 
@@ -32,6 +33,12 @@
 
 {% block scripts %}
   {{ super() }}
+  {# Tutorial of the capture page (js/components/tour.js, doc/ui/tour.md): the steps are
+     the data block #lk-tour at the end of the page #}
+  <script src="{{ url_for('static', filename='js/components/tour.js') }}"
+          {{get_sri('static', 'js/components/tour.js')}}
+          nonce="{{ csp_nonce() }}"
+          crossorigin="anonymous"></script>
   {# Captures rows of the pivot pages shown in the side panel (lkPivotColumns), with the
      eyes of the logo while they load (loader.js, DataTables defaults of datatables.js),
      like on the pages of layouts/page.html #}
@@ -116,6 +123,9 @@
 
 {% block styles %}
   {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/tour.css') }}"
+        {{get_sri('static', 'css/components/tour.css')}}
+        crossorigin="anonymous">
   {% for stylesheet in ['css/components/header.css', 'css/components/capture-bar.css', 'css/components/side-panel.css',
                         'css/components/capture-panels.css', 'css/components/vitrine.css',
                         'css/components/loader.css'] %}
@@ -246,6 +256,28 @@
   <button type="button" class="lk-tree-chip" data-action="export" title="Download the selected nodes (JSON)">{{ render_icon('download') }}<span>Export</span></button>
   <button type="button" class="lk-tree-chip" data-action="clear" title="Unselect every node (Escape)">{{ render_icon('x-lg') }}<span>Clear</span></button>
 </div>
+
+{# Tutorial of the capture page (js/components/tour.js): steps whose element is missing or
+   hidden (a menu entry this instance does not have, no final page...) are skipped #}
+{{ tour([
+  (None, "The capture of a page", "Everything the browser loaded for the captured URL, as a tree: each card is a host (a domain), each line goes from the host that loaded it. The first page is on the left."),
+  (".lk-capture-identity", "What was captured", "The title and URL of the page (copy it with the icon next to it), when it was captured, its redirects and its visibility."),
+  (".lk-capture-thumb", "Screenshot", "The page as the browser rendered it: click to see it in full."),
+  ("#capture-menu-btn", "Capture", "What was recorded: details and statistics, cookies and storage, console, downloads, video, screenshot. Each entry opens a panel on the right; the tree stays usable."),
+  ("#tools-menu-btn", "Analysis", "The capture from other angles: third party reports, MISP, history, and the lists of its resources, IPs, hostnames, URLs, favicons and identifiers, each with the other captures where it was seen."),
+  ("#actions-menu-btn", "Actions", "Capture again, monitor, change the visibility, push to MISP or another Lookyloo, manage the categories."),
+  ("#download-menu-btn", "Download", "The screenshot, a picture of this tree, the requests and responses (HAR), the whole capture to import elsewhere, and the forensic acquisition."),
+  ("#tree-search", "Find a node", "Type a hostname, an IP or a name server: the matches are outlined, the others fade. Enter and the arrows go from one to the next; the cross clears the search."),
+  ("#tree-zoom .lk-zoom-pill", "Zoom", "Zoom in and out (Ctrl + wheel works too); click the percentage to go back to 100 %. Drag the background to move around."),
+  ("#tree-center", "Center", "Back to the node of the final page."),
+  ("#tree-background-btn", "Display", "How the tree is shown: the levels (1, 2, 3 or all), the path to the node under the pointer, and the background."),
+  ("#legend", "Legend & filter", "What the icons mean. Click one to highlight the nodes that have it; Select all matches selects them."),
+  ("g.node .node_data", "A node", "A host: its name, and chips for what it loaded (scripts, images…) and what is worth a look (POST, unknown types, downloads, HTTP, known or malicious content). Click it for its details; Ctrl, Cmd or Shift + click selects it."),
+  (".lk-node-final-panel", "The final page", "The node of the page shown at the end of the capture, with its screenshot and favicon (click the favicon to see it in large)."),
+  (".lk-node-view", "View from here", "Show the tree from this node only; the crumbs at the top left go back up."),
+  (".lk-node-toggle", "Fold a branch", "Hide what this node loaded, or show it again with the number of nodes folded."),
+  ("#lk-side-panel", "The side panel", "The panels you open stay in tabs here: drag its edge to resize it, Esc closes it. In the details of a node, More info opens the other captures with a value, Whois and BGP Ranking tell who is behind an IP or a domain.")
+]) }}
 
 {# Panels of the menus, as tabs (js/side_panel.js) #}
 {% include 'tree/side_panel.html' %}
