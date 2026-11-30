@@ -493,8 +493,16 @@ const TABLES = {
               img.alt = 'Favicon';
               img.width = 32;
               img.height = 32;
-              // In the shadow DOM of the table: checked here (js/components/favicon_contrast.js)
-              window.lkFaviconContrast?.(img);
+              // Tone found before the table is filled (setupTables): the cell
+              // gets its backdrop class at once (js/components/favicon_contrast.js)
+              // In the shadow DOM of the table, css/components/favicon.css does not
+              // apply: the same backdrop inline (the tokens go through the shadow DOM)
+              if (row.favicon_tone) {
+                  img.classList.add(`lk-favicon-${row.favicon_tone}`);
+                  Object.assign(img.style, {
+                      backgroundColor: `var(--lk-favicon-${row.favicon_tone}-backdrop)`,
+                      borderRadius: '4px', padding: '2px', boxSizing: 'content-box'});
+              }
               link.appendChild(img);
               return link;
           } },
@@ -586,7 +594,13 @@ const setupTables = (root) => {
         const rows = readData(table);
         if (!columns || !rows) return;
         table.dataset.lkReady = '';
-        customElements.whenDefined('vt-table').then(() => {
+        // Favicons too light / too dark to be seen: their tone first (row.favicon_tone)
+        const tones = table.dataset.lkTable === 'favicons' && window.lkFaviconTone
+            ? Promise.all(rows.map(async row => {
+                row.favicon_tone = await window.lkFaviconTone(`data:${row.mimetype};base64,${row.favicon}`);
+            }))
+            : Promise.resolve();
+        Promise.all([customElements.whenDefined('vt-table'), tones]).then(() => {
             // Columns shown as they are: true / false / null styled (literal)
             table.columns = columns.map(column => (column.render || column.format ? column : { ...column, render: literalOr }));
             table.data = rows;
