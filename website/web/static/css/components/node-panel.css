@@ -236,3 +236,12 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node.is-images-blurred .lk-node-image:not(.is-revealed) { cursor: zoom-in; overflow: hidden; }
 .lk-node.is-images-blurred vt-http::part(body-image) { filter: blur(14px); }
 .lk-node-image img { transition: filter var(--lk-transition-fast); }
+
+/* Resources > images: hidden at first, "N images hidden" and a Show button; open,
+   the gallery and a Hide button (tree/hostname_popup.html, .lk-node-gallery) */
+.lk-node-gallery-toggle { display: flex; align-items: center; gap: var(--lk-space-2); flex-wrap: wrap; cursor: pointer; list-style: none; }
+.lk-node-gallery-toggle::-webkit-details-marker { display: none; }
+.lk-node-gallery-toggle .btn { margin-left: auto; }
+.lk-node-gallery:not([open]) .lk-when-open,
+.lk-node-gallery[open] .lk-when-closed { display: none; }
+.lk-node-gallery:not([open]) > .lk-node-gallery-toggle { color: var(--lk-color-muted); }
