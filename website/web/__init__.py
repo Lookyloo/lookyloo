@@ -2593,7 +2593,9 @@ def _analysis_nodes(nodes: Iterable[Any]) -> list[dict[str, Any]]:
     to_return = []
     for entry in nodes:
         node, embedded = entry if isinstance(entry, tuple) else (entry, False)
-        to_return.append({'url': node.name, 'hostnode': node.hostnode_uuid, 'embedded': embedded})
+        # detail: the panel of the URL (every capture with it), one per URL of the cell
+        to_return.append({'url': node.name, 'hostnode': node.hostnode_uuid, 'embedded': embedded,
+                          'detail': url_for('url_details', url=base64.urlsafe_b64encode(node.name.encode()).decode())})
     return to_return
 
 

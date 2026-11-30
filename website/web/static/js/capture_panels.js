@@ -256,6 +256,33 @@ const tableButton = (label, title, onClick, iconPath = DOWNLOAD_ICON) => {
     return button;
 };
 
+// "View all captures": the details panel of a value (every capture with it), a
+// panel link drawn like the table buttons. Rows without a detail page: nothing.
+const viewCapturesButton = (target, remote, title) => {
+    if (!remote) return '';
+    const view = tableButton('View all captures', title, () => {}, LIST_ICON);
+    const link = panelLink('', target, remote);
+    link.title = title;
+    link.style.cssText = view.style.cssText;
+    link.style.textDecoration = 'none';
+    link.append(...view.childNodes);
+    return link;
+};
+// The same, as a small icon next to a value (the URLs of a cell, js nodesCell)
+const viewCapturesIcon = (target, remote, title) => {
+    const link = viewCapturesButton(target, remote, title);
+    if (!link) return '';
+    link.lastChild.remove();    // the label: the icon only
+    link.setAttribute('aria-label', title);
+    Object.assign(link.style, { padding: '0.05rem 0.35rem', fontSize: '0.75rem', verticalAlign: 'middle' });
+    return link;
+};
+// The last column of the tables of the Analysis panels: that button
+const viewCapturesColumn = (target, title) => ({
+    key: 'detail', label: 'Actions', width: 190, sortable: false, filterable: false,
+    format: () => '', render: (value) => viewCapturesButton(target, value, title),
+});
+
 // ---- MISP tags, drawn like MISP 3 (its events index): the tag split by
 // misp_tag_view() / _misp_tag() of website/web/__init__.py ({name, namespace,
 // value, lane, colour, clear}). Inline styles on the --lk-* tokens: the same in
@@ -378,6 +405,8 @@ const nodesCell = (nodes) => {
         button.title = 'Show the node in the tree';
         button.addEventListener('click', (event) => { event.preventDefault(); locateNode(node.hostnode); });
         item.append(button, copyButton(node.url));
+        // Several URLs in one cell: each one its own "other captures" (#urlDetailsModal)
+        if (node.detail) item.append(' ', viewCapturesIcon('urlDetailsModal', node.detail, 'Every capture with this URL'));
         if (node.embedded) item.append(' ', el('em', null, '(embedded)'));
         list.appendChild(item);
     });
@@ -457,18 +486,21 @@ const TABLES = {
     urls: [
         capturesColumn,
         { key: 'url', label: 'URL', render: (value, row) => withCopy(panelLink(value, 'urlDetailsModal', row.detail), value) },
+        viewCapturesColumn('urlDetailsModal', 'Every capture with this URL'),
     ],
     hostnames: [
         capturesColumn,
         { key: 'hostname', label: 'Hostname', width: 220, render: (value, row) => withCopy(panelLink(value, 'hostnameDetailsModal', row.detail), value) },
         { key: 'ip', label: 'IP', width: 180, render: (value, row) => (row.ip_detail ? geoIp(withCopy(panelLink(value, 'ipDetailsModal', row.ip_detail), value), value) : value) },
         { key: 'nodes', label: 'URLs in the capture', width: 380, sortable: false, format: nodesText, render: nodesCell },
+        viewCapturesColumn('hostnameDetailsModal', 'Every capture with this hostname'),
     ],
     ips: [
         capturesColumn,
         { key: 'ip', label: 'IP', width: 180, render: (value, row) => geoIp(withCopy(panelLink(value, 'ipDetailsModal', row.detail), value), value) },
         { key: 'hostname', label: 'Hostname', width: 220, render: (value, row) => withCopy(panelLink(value, 'hostnameDetailsModal', row.hostname_detail), value) },
         { key: 'nodes', label: 'URLs with the IP in the capture', width: 380, sortable: false, format: nodesText, render: nodesCell },
+        viewCapturesColumn('ipDetailsModal', 'Every capture with this IP'),
     ],
     body_hashes: [
         capturesColumn,
@@ -483,6 +515,7 @@ const TABLES = {
           } },
         { key: 'nodes', label: 'URLs in the capture', width: 380, sortable: false, format: nodesText, render: nodesCell },
         { key: 'sha512', label: 'SHA-512', width: 260, render: (value, row) => withCopy(panelLink(value, 'bodyHashDetailsModal', row.detail), value) },
+        viewCapturesColumn('bodyHashDetailsModal', 'Every capture with this resource'),
     ],
     favicons: [
         capturesColumn,
@@ -514,15 +547,8 @@ const TABLES = {
           render: (value, row) => {
               const wrap = el('span');
               Object.assign(wrap.style, { display: 'inline-flex', gap: '0.4rem', flexWrap: 'wrap' });
-              // Every capture with this favicon: its details panel (#faviconDetailsModal),
-              // a panel link drawn like the table buttons
-              const view = tableButton('View all captures', 'Every capture whose page used this favicon', () => {}, LIST_ICON);
-              const link = panelLink('', 'faviconDetailsModal', row.detail);
-              link.title = view.title;
-              link.style.cssText = view.style.cssText;
-              link.style.textDecoration = 'none';
-              link.append(...view.childNodes);
-              wrap.append(link,
+              // Every capture with this favicon (#faviconDetailsModal), then its download
+              wrap.append(viewCapturesButton('faviconDetailsModal', row.detail, 'Every capture whose page used this favicon'),
                           tableButton('Download', 'Download the favicon', () => downloadBase64File(value, row.favicon, 'favicon.ico')));
               return wrap;
           } },
@@ -531,11 +557,13 @@ const TABLES = {
         capturesColumn,
         { key: 'type', label: 'Hash type', width: 160 },
         { key: 'hash', label: 'Hash', render: (value, row) => withCopy(panelLink(value, 'captureHashesTypesDetailsModal', row.detail), value) },
+        viewCapturesColumn('captureHashesTypesDetailsModal', 'Every capture with this hash'),
     ],
     identifiers: [
         capturesColumn,
         { key: 'type', label: 'Type', width: 160 },
         { key: 'identifier', label: 'Identifier', render: (value, row) => withCopy(panelLink(value, 'identifierDetailsModal', row.detail), value) },
+        viewCapturesColumn('identifierDetailsModal', 'Every capture with this identifier'),
     ],
     cloudflare_ns: [
         capturesColumn,
@@ -554,6 +582,7 @@ const TABLES = {
               details.append(summary, list);
               return details;
           } },
+        viewCapturesColumn('cloudflareNSDetailsModal', 'Every capture with these name servers'),
     ],
     cookies: [
         { key: 'frequency', label: 'Captures', type: 'number', width: 150 },
@@ -568,6 +597,7 @@ const TABLES = {
         { key: 'httpOnly', label: 'HTTP only', ...yesNo },
         { key: 'secure', label: 'Secure', ...yesNo },
         { key: 'sameSite', label: 'Same site', width: 100 },
+        viewCapturesColumn('cookieNameModal', 'Every capture with a cookie of this name'),
     ],
     local_storage: [
         { key: 'name', label: 'Name', width: 220, render: copyText },

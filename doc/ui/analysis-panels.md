@@ -107,3 +107,17 @@ header links to the CIRCL Passive DNS service. Instead of a blank panel:
 configured (it needs an account), "Unable to run the historical lookup" with
 the error of the module (said in the panel, no longer flashed on the next page),
 "No historical data" when the redirect chain has no hostname.
+
+## View all captures
+
+The tables of the Analysis panels end with an **Actions** column: **View all
+captures** opens, in the side panel, the details of the value of the row (every
+capture with it): URLs, hostnames, IPs, resources (body hashes), hashes types,
+identifiers, Cloudflare name servers, cookies, favicons (next to Download).
+`viewCapturesColumn()` / `viewCapturesButton()` in `js/capture_panels.js`: a panel
+link (`data-remote` = the `detail` of the row) drawn like the table buttons.
+
+A cell can list several URLs (hostnames, IPs, resources: the URLs of the capture
+with the value): each URL has its own small button (`viewCapturesIcon()`, the
+`detail` of each node, added by `_analysis_nodes()` in `website/web/__init__.py`),
+so the button of the row is never mistaken for the one of a URL.
