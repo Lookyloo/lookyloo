@@ -57,7 +57,7 @@
                   title="{{ vis[3] }}. Click to change it.">{{ render_icon(vis[1]) }} {{ vis[2] }}</button>
         </li>
         {# The categories as MISP tags, with the colour of their type (macros/misp.html, doc/ui/misp-tags.md) #}
-        {% for c in info.categories|sort %}<li><a class="lk-category-tag" href="{{ url_for('index', category=c) }}" title="The other captures in {{ c }}">{{ misp_tag(misp_tag_view(c, category_colour(c))) }}</a></li>{% endfor %}
+        {% for c in info.categories|sort %}<li><a class="lk-category-tag" href="{{ url_for('index', category=c) }}" data-bs-toggle="tooltip" data-bs-placement="bottom" title="See other captures with {{ c }}">{{ misp_tag(misp_tag_view(c, category_colour(c)), with_title=False) }}</a></li>{% endfor %}
       </ul>
     </div>
   </div>

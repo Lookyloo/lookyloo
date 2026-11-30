@@ -273,7 +273,7 @@
         {# A click lists the captures in this category (index page) #}
         <div class="lk-panel-tags">
           {% for c in info.categories|sort %}
-          <a class="lk-category-tag" href="{{ url_for('index', category=c) }}" title="See the captures in this category: {{ c }}">{{ misp_tag(misp_tag_view(c, category_colour(c))) }}</a>
+          <a class="lk-category-tag" href="{{ url_for('index', category=c) }}" data-bs-toggle="tooltip" title="See other captures with {{ c }}">{{ misp_tag(misp_tag_view(c, category_colour(c)), with_title=False) }}</a>
           {% endfor %}
         </div>
         {% endcall %}
