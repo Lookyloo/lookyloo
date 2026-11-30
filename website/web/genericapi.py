@@ -1199,13 +1199,12 @@ class Comparables(Resource):  # type: ignore[misc]
 
     @api.marshal_with(comparables_model)  # type: ignore[untyped-decorator]
     @api.param('seed', '[Private Capture] The seed allowing to access the capture')  # type: ignore[untyped-decorator]
-    def get(self, capture_uuid: str) -> Response:
-        try:
-            capture = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
-            return make_response(comparator.get_comparables_capture(capture))
-        except LookylooPrivateCapture as e:
-            return make_response({'error': str(e),
-                                  'details': 'Private capture, cannot load it.'}, 400)
+    def get(self, capture_uuid: str) -> dict[str, Any]:
+        # A dict, marshalled by marshal_with (a Response is serialised before, and
+        # the sets of the comparables are not JSON: 500). A private capture raises
+        # LookylooPrivateCapture, answered by the error handler of the namespace.
+        capture = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
+        return comparator.get_comparables_capture(capture)
 
 
 # Get information for takedown
@@ -1228,10 +1227,14 @@ class Takedown(Resource):  # type: ignore[misc]
         if not capture_uuid:
             return make_response({'error': f'Invalid request: {parameters}'}, 400)
         try:
+            # The capture, not its UUID (lookyloo.contacts takes a CaptureCache)
+            capture = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
             if parameters.get('filter'):
-                return make_response(list(lookyloo.contacts_filtered(capture_uuid)))
+                return make_response(list(lookyloo.contacts_filtered(capture)))
             else:
-                return make_response(lookyloo.contacts(capture_uuid))
+                return make_response(lookyloo.contacts(capture))
+        except LookylooPrivateCapture:
+            raise
         except UUIDMissingInCache:
             return make_response({'error': 'Unable to get contacts, the UUID not in the cache yet.'}, 400)
         except Exception as e:
