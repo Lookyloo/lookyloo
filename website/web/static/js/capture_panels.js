@@ -632,12 +632,51 @@ const readData = (element) => {
     }
 };
 
+// A small "top of the table" button in each vitrine table: it sticks to the bottom
+// of the view while the table is scrolled, shown once the top of the table is out
+// of view (css/components/capture-panels.css, .lk-table-top)
+const ARROW_UP_ICON = 'M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5';
+const addTableTop = (table) => {
+    if (table.parentElement?.classList.contains('lk-table-wrap')) return;
+    const wrap = el('div', 'lk-table-wrap');
+    const sentinel = el('div', 'lk-table-top-sentinel');
+    const button = el('button', 'lk-table-top');
+    button.type = 'button';
+    button.title = 'Back to the top of the table';
+    button.setAttribute('aria-label', 'Back to the top of the table');
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('fill', 'currentColor');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', ARROW_UP_ICON);
+    svg.appendChild(path);
+    button.appendChild(svg);
+    table.before(wrap);
+    wrap.append(sentinel, table, button);
+    button.addEventListener('click', () => sentinel.scrollIntoView({behavior: 'smooth', block: 'start'}));
+    // Shown while the top of the table is above the view and the table still in it
+    let top_out = false, in_view = false;
+    const update = () => button.classList.toggle('is-shown', top_out && in_view);
+    new IntersectionObserver(([entry]) => {
+        // The sentinel is the top of the table: hidden while the table is still seen
+        // means scrolled above (by the page or by the side panel that scrolls)
+        top_out = !entry.isIntersecting;
+        update();
+    }).observe(sentinel);
+    new IntersectionObserver(([entry]) => { in_view = entry.isIntersecting; update(); }).observe(wrap);
+};
+
 const setupTables = (root) => {
     root.querySelectorAll('vt-table[data-lk-table]:not([data-lk-ready])').forEach(table => {
         const columns = TABLES[table.dataset.lkTable];
         const rows = readData(table);
         if (!columns || !rows) return;
         table.dataset.lkReady = '';
+        addTableTop(table);
         // Favicons too light / too dark to be seen: their tone first (row.favicon_tone)
         const tones = table.dataset.lkTable === 'favicons' && window.lkFaviconTone
             ? Promise.all(rows.map(async row => {

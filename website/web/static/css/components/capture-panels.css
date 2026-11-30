@@ -446,3 +446,31 @@ form:not(:has(#private:checked)) .lk-seed-expire { opacity: 0.55; }
 .lk-export-text { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: var(--lk-font-size-sm); }
 .lk-export-text span { color: var(--lk-color-muted); font-size: var(--lk-font-size-xs); }
 .lk-export .btn { flex: none; }
+
+/* "Top of the table" button of the vitrine tables (js/capture_panels.js, addTableTop):
+   sticks to the bottom right of the view while the table is scrolled */
+.lk-table-wrap { position: relative; display: flex; flex-direction: column; }
+.lk-table-top-sentinel { height: 0; scroll-margin-top: var(--lk-space-4); }
+.lk-table-top {
+  position: sticky;
+  bottom: var(--lk-space-3);
+  align-self: flex-end;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  /* Above the footer of the table (rows count, per page), never over it */
+  margin: calc(-32px - 60px) var(--lk-space-3) 60px 0;
+  border: 1px solid var(--lk-color-rule-strong);
+  border-radius: 50%;
+  background: var(--lk-color-surface);
+  color: var(--lk-color-ink);
+  box-shadow: var(--lk-shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.lk-table-top.is-shown { opacity: 1; pointer-events: auto; }
+.lk-table-top:hover { border-color: var(--lk-color-accent); color: var(--lk-color-accent); }
