@@ -313,3 +313,60 @@ body.lk-page, .lk-header-cta {
   --bs-nav-link-color: var(--lk-color-accent);
   --bs-nav-link-hover-color: var(--bs-link-hover-color);
 }
+
+/* Bootstrap "primary" (#0d6efd) replaced by the blue of the site (--lk-color-accent):
+   text-primary, links, primary and outline primary buttons, the same blue everywhere,
+   in light and dark (the RGB values follow the two tokens of the themes) */
+:root, [data-bs-theme="light"] {
+  --bs-primary: var(--lk-color-accent);
+  --bs-primary-rgb: 29, 78, 216;
+  --bs-primary-text-emphasis: #1E3A8A;
+  --bs-primary-bg-subtle: var(--lk-color-accent-soft);
+  --bs-primary-border-subtle: #BFCBFA;
+  --bs-link-color: var(--lk-color-accent);
+  --bs-link-color-rgb: 29, 78, 216;
+  --bs-link-hover-color: #1E40AF;
+  --bs-link-hover-color-rgb: 30, 64, 175;
+}
+[data-bs-theme="dark"] {
+  --bs-primary: var(--lk-color-accent);
+  --bs-primary-rgb: 123, 147, 245;
+  --bs-primary-text-emphasis: #B7C4FA;
+  --bs-primary-bg-subtle: var(--lk-color-accent-soft);
+  --bs-primary-border-subtle: #3B4A8C;
+  --bs-link-color: var(--lk-color-accent);
+  --bs-link-color-rgb: 123, 147, 245;
+  --bs-link-hover-color: #A5B6F8;
+  --bs-link-hover-color-rgb: 165, 182, 248;
+}
+.text-primary { color: var(--lk-color-accent) !important; }
+.btn-primary {
+  --bs-btn-bg: var(--lk-color-accent);
+  --bs-btn-border-color: var(--lk-color-accent);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--lk-color-accent) 85%, #000);
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--lk-color-accent) 85%, #000);
+  --bs-btn-active-bg: color-mix(in srgb, var(--lk-color-accent) 75%, #000);
+  --bs-btn-active-border-color: color-mix(in srgb, var(--lk-color-accent) 75%, #000);
+  --bs-btn-disabled-bg: var(--lk-color-accent);
+  --bs-btn-disabled-border-color: var(--lk-color-accent);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--lk-color-accent);
+  --bs-btn-border-color: var(--lk-color-accent);
+  --bs-btn-hover-bg: var(--lk-color-accent);
+  --bs-btn-hover-border-color: var(--lk-color-accent);
+  --bs-btn-active-bg: var(--lk-color-accent);
+  --bs-btn-active-border-color: var(--lk-color-accent);
+  --bs-btn-disabled-color: var(--lk-color-accent);
+  --bs-btn-disabled-border-color: var(--lk-color-accent);
+}
+/* Dark: the accent is a light blue, dark text on it reads better than white */
+[data-bs-theme="dark"] .btn-primary {
+  --bs-btn-color: #0F1626;
+  --bs-btn-hover-color: #0F1626;
+  --bs-btn-active-color: #0F1626;
+  --bs-btn-disabled-color: #0F1626;
+  --bs-btn-hover-bg: color-mix(in srgb, var(--lk-color-accent) 85%, #fff);
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--lk-color-accent) 85%, #fff);
+}
+[data-bs-theme="dark"] .btn-outline-primary { --bs-btn-hover-color: #0F1626; --bs-btn-active-color: #0F1626; }
