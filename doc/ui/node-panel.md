@@ -62,7 +62,9 @@ The components of a card are filled **the first time it opens**
   timings nor all the TLS details), with the bodies kept in the tree when they
   are text or an image of at most 1 MiB (`EXCHANGE_BODY_MAX`). `lookyloo` in the
   answer says why a body is missing (`empty`, `too_large`, `binary`); the panel
-  says it under the exchange.
+  says it under the exchange. While it loads, the eyes of Lookyloo
+  (`lkLoader`, js/components/loader.js) and the shape of an exchange
+  (`<vt-skeleton>`) are shown where it will be.
 - `GET /tree/<capture>/host/<node>/har` (`har_hostnode`): the HAR entries of all
   the URLs of the node, without bodies.
 

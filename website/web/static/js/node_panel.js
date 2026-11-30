@@ -18,6 +18,7 @@ import '../vendor/vitrine/esm/vt-cookies.js';
 import '../vendor/vitrine/esm/vt-log.js';
 import '../vendor/vitrine/esm/vt-waterfall.js';
 import '../vendor/vitrine/esm/vt-dns.js';
+import '../vendor/vitrine/esm/vt-skeleton.js';
 import '../vendor/vitrine/esm/vt-diff.js';
 import '../vendor/vitrine/esm/vt-json.js';
 import '../vendor/vitrine/esm/vt-code.js';
@@ -122,7 +123,8 @@ async function loadExchange(card) {
     if (!http) return;
     // Hidden until it has its content (empty, it says "Nothing to display")
     http.hidden = true;
-    showNote(pane, 'Loading the request and the response…');
+    const waiting = exchangeLoading();
+    http.after(waiting);
     try {
         const { entry, lookyloo } = await fetchJSON(card.dataset.exchange);
         http.content = JSON.stringify(entry);
@@ -133,7 +135,38 @@ async function loadExchange(card) {
         showNote(pane, notes.filter(Boolean).join(' '));
     } catch (error) {
         showNote(pane, `Unable to load the request and the response: ${error.message}`);
+    } finally {
+        waiting.remove();
     }
+}
+
+// While an exchange loads: the eyes of Lookyloo (js/components/loader.js) and the
+// shape of a request and a response (<vt-skeleton>)
+function exchangeLoading() {
+    const wrap = document.createElement('div');
+    wrap.className = 'lk-exchange-loading';
+    if (window.lkLoader) {
+        const eyes = document.createElement('template');
+        eyes.innerHTML = window.lkLoader('Loading the request and the response', 'md', true);
+        wrap.appendChild(eyes.content);
+    } else {
+        wrap.textContent = 'Loading the request and the response…';
+    }
+    // Request line, a few headers, response line, a few headers
+    const bones = document.createElement('div');
+    bones.className = 'lk-exchange-skeleton';
+    bones.setAttribute('aria-hidden', 'true');
+    ['55%', '80%', '70%', '60%', '45%', '75%', '65%', '85%'].forEach((width, index) => {
+        const bone = document.createElement('vt-skeleton');
+        bone.setAttribute('shape', index % 4 === 0 ? 'heading' : 'text');
+        bone.setAttribute('lines', '1');
+        bone.setAttribute('width', width);
+        bone.setAttribute('active', '');
+        if (index === 4) bone.classList.add('lk-exchange-skeleton-gap');
+        bones.appendChild(bone);
+    });
+    wrap.appendChild(bones);
+    return wrap;
 }
 
 // Body of the response in the Content tab: its source with colours, never rendered
