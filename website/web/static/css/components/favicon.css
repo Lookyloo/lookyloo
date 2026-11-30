@@ -6,5 +6,6 @@ img.lk-favicon-dark {
   padding: 2px;
   box-sizing: content-box;
 }
-img.lk-favicon-light { background-color: var(--lk-favicon-light-backdrop); }
-img.lk-favicon-dark { background-color: var(--lk-favicon-dark-backdrop); }
+/* Also over the checkerboard of the zoomable favicons (.lk-pivot-zoom img, css/components/pivot.css) */
+img.lk-favicon-light, .lk-pivot-zoom img.lk-favicon-light { background: var(--lk-favicon-light-backdrop); }
+img.lk-favicon-dark, .lk-pivot-zoom img.lk-favicon-dark { background: var(--lk-favicon-dark-backdrop); }
