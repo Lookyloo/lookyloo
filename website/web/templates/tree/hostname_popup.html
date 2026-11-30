@@ -367,9 +367,16 @@
       {% endfor %}
       {% if images %}
       {# The images of the node: a grid, a viewer on top of the page (<vt-gallery>), images of this site only #}
-      {# Small thumbnails, never blurred (mostly icons, logos, emojis); folded when there are many #}
-      <details class="lk-node-gallery" data-lk-type-block="image"{% if images|length <= 12 %} open{% endif %}>
-        <summary class="lk-node-subtitle">{{ render_icon('images') }} Images <span class="lk-panel-count">{{ images|length }}</span></summary>
+      {# Small thumbnails, never blurred (mostly icons, logos, emojis); hidden at first: a message
+         says how many, a button shows them (css/components/node-panel.css, .lk-node-gallery) #}
+      <details class="lk-node-gallery" data-lk-type-block="image">
+        <summary class="lk-node-subtitle lk-node-gallery-toggle">
+          {{ render_icon('images') }}
+          <span class="lk-when-closed">{{ images|length }} image{{ 's' if images|length > 1 }} hidden</span>
+          <span class="lk-when-open">Images <span class="lk-panel-count">{{ images|length }}</span></span>
+          <span class="btn btn-sm btn-outline-primary lk-when-closed">{{ render_icon('eye') }} Show image{{ 's' if images|length > 1 }}</span>
+          <span class="btn btn-sm btn-outline-secondary lk-when-open">{{ render_icon('eye-slash') }} Hide</span>
+        </summary>
         <vt-gallery class="lk-vitrine" aspect="square" images="same-origin">
           <script type="application/json" data-json>{{ images|tojson }}</script>
         </vt-gallery>

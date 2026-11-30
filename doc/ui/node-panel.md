@@ -77,11 +77,13 @@ Everything the node loaded in one list (`summary.resources`, built by
 `hostnode_summary()`): the body of each URL, then the resources embedded in it.
 
 - Buttons to show one type only (`html`, `js`, `css`, `image`, `json`…), with
-  their counts (`setupResources()`).
+  their counts (`setupResources()`); `image` also opens the images.
 - **Images** in a `<vt-gallery>`: a grid of small square thumbnails (56px
   minimum, `::part(grid)`, captions hidden in the grid), never blurred since
-  they are mostly icons, logos and emojis; inside a `<details>`, open up to 12
-  images and folded above; a viewer on top of the page when one is pressed; served by the route
+  they are mostly icons, logos and emojis; inside a `<details>`, hidden at first
+  whatever their number: closed, it says how many (*5 images hidden*) with a
+  **Show images** button; open, a **Hide** button folds them again
+  (`.lk-node-gallery-toggle`, `css/components/node-panel.css`); a viewer on top of the page when one is pressed; served by the route
   `get_ressource_preview` (by hash), `images="same-origin"`.
 - A **`<vt-table>`** (same set-up as the tables of the capture panels: sort,
   search with `type:image` / `size:>1000` filters, column chooser, CSV export,
@@ -89,7 +91,7 @@ Everything the node loaded in one list (`summary.resources`, built by
   `RESOURCE_COLUMNS` (`js/node_panel.js`) as DOM nodes, values as text: type
   (badge), name (the full URL in its title) and mimetype, *Known* / *Known
   malicious*, size, number of other captures (opens the resource page), SHA-512
-  with a copy button, and the actions **More info** (resource page in a tab of
+  in full (wrapped on several lines, never cut) with a copy button, and the actions **More info** (resource page in a tab of
   the side panel), **Open** (the URLs tab, the card of the URL that loaded it, on
   its Content tab) and **Download** (a GET for a body, a POST of the hash for an
   embedded resource, route `get_ressource`). The type buttons filter the table

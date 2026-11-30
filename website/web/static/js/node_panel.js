@@ -317,15 +317,15 @@ const RESOURCE_COLUMNS = [
         link.addEventListener('click', (event) => openResourcePanel(event, row));
         return link;
       } },
-    { key: 'hash', label: 'SHA-512', width: 210, render: (value) => {
+    { key: 'hash', label: 'SHA-512', width: 300, render: (value) => {
         const cell = el('span');
-        cell.title = value;
         // In the shadow DOM of the table: the button styled through CSSOM
         const copy = style(copyButton(value, 'Copy the SHA-512'), { marginLeft: '4px', padding: '2px 4px', border: '0',
             background: 'none', color: 'var(--vt-fg-muted)', cursor: 'pointer', verticalAlign: 'middle' });
         copy.querySelector('svg')?.setAttribute('width', '14');
         copy.querySelector('svg')?.setAttribute('height', '14');
-        cell.append(style(el('span', '', `${value.slice(0, 10)}…${value.slice(-6)}`), mono), copy);
+        // The whole hash, wrapped on several lines (never cut with an ellipsis)
+        cell.append(style(el('span', '', value), { ...mono, wordBreak: 'break-all', overflowWrap: 'anywhere' }), copy);
         return cell;
     } },
     { key: 'urlnode', label: 'Actions', width: 250, sortable: false, render: (value, row) => {
@@ -381,6 +381,8 @@ function setupResources() {
         filters.forEach(other => other.setAttribute('aria-pressed', other === button ? 'true' : 'false'));
         if (table) table.data = type ? rows.filter(row => row.type === type) : rows;
         pane.querySelectorAll('[data-lk-type-block]').forEach(block => { block.hidden = Boolean(type) && block.dataset.lkTypeBlock !== type; });
+        // Only the images asked: the gallery (hidden at first) is opened
+        if (type === 'image') pane.querySelector('details.lk-node-gallery')?.setAttribute('open', '');
     }));
 }
 
