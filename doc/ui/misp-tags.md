@@ -45,3 +45,11 @@ attached categories).
 
 Every tag has its full name as title (`lkMispTag`, `misp_tag`, the labels of
 `<vt-tags>`), so a tag cut by the width of its column can still be read.
+
+## Categories of the capture: "See other captures with…"
+
+The categories of the capture bar (`tree/capture_bar.html`) and of Capture details
+(`tree/tree.html`) are links to the captures with that category. On hover, a
+Bootstrap tooltip says **See other captures with <category>**. The tag inside
+is drawn with `misp_tag(tag, with_title=False)`: its own `title` (the name of the
+tag) would show instead of the tooltip of the link.

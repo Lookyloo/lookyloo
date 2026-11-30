@@ -6,15 +6,15 @@
   Doc: doc/ui/misp-tags.md
 #}
 {% from 'bootstrap5/utils.html' import render_icon %}
-{% macro misp_tag(tag) -%}
+{% macro misp_tag(tag, with_title=True) -%}
 {%- if tag['lane'] == 'markings' -%}
-<span class="lk-misp-mk{{ ' is-clear' if tag['clear'] }}"{% if tag['colour'] and not tag['clear'] %} style="--c: {{ tag['colour'] }}"{% endif %} title="{{ tag['name'] }}"><small>{{ tag['namespace'] }}</small><b>{{ tag['value'] }}</b></span>
+<span class="lk-misp-mk{{ ' is-clear' if tag['clear'] }}"{% if tag['colour'] and not tag['clear'] %} style="--c: {{ tag['colour'] }}"{% endif %} {% if with_title %}title="{{ tag['name'] }}"{% endif %}><small>{{ tag['namespace'] }}</small><b>{{ tag['value'] }}</b></span>
 {%- elif tag['lane'] == 'attribution' -%}
-<span class="lk-misp-chip is-gx is-strong" title="{{ tag['name'] }}">{{ render_icon('incognito' if tag['namespace'] == 'actor' else 'shield-shaded') }}<span>{{ tag['value'] }}</span></span>
+<span class="lk-misp-chip is-gx is-strong" {% if with_title %}title="{{ tag['name'] }}"{% endif %}>{{ render_icon('incognito' if tag['namespace'] == 'actor' else 'shield-shaded') }}<span>{{ tag['value'] }}</span></span>
 {%- elif tag['lane'] == 'behaviour' -%}
-<span class="lk-misp-chip is-gx is-tid" title="{{ tag['value'] }}  {{ tag['namespace'] }}"><span>{{ tag['value'] }}</span></span>
+<span class="lk-misp-chip is-gx is-tid" {% if with_title %}title="{{ tag['value'] }}  {{ tag['namespace'] }}"{% endif %}><span>{{ tag['value'] }}</span></span>
 {%- else -%}
-<span class="lk-misp-chip is-tag"{% if tag['colour'] %} style="--tc: {{ tag['colour'] }}"{% endif %} title="{{ tag['name'] }}"><span>{% if tag['namespace'] %}<small>{{ tag['namespace'] }}</small> {% endif %}{{ tag['value'] }}</span></span>
+<span class="lk-misp-chip is-tag"{% if tag['colour'] %} style="--tc: {{ tag['colour'] }}"{% endif %} {% if with_title %}title="{{ tag['name'] }}"{% endif %}><span>{% if tag['namespace'] %}<small>{{ tag['namespace'] }}</small> {% endif %}{{ tag['value'] }}</span></span>
 {%- endif -%}
 {%- endmacro %}
 
