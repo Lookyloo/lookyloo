@@ -657,10 +657,27 @@ const addTableTop = (table) => {
     button.appendChild(svg);
     table.before(wrap);
     wrap.append(sentinel, table, button);
-    button.addEventListener('click', () => sentinel.scrollIntoView({behavior: 'smooth', block: 'start'}));
-    // Shown while the top of the table is above the view and the table still in it
+    // The table can also scroll inside itself (sticky header of vitrine: its body has
+    // its own scroll bar, in its shadow DOM): the element scrolled, seen on its scroll
+    // events (they do not bubble, caught in the capture phase)
+    let inner = null;
+    const listenInner = () => {
+        if (!table.shadowRoot || table.dataset.lkTopInner !== undefined) return;
+        table.dataset.lkTopInner = '';
+        table.shadowRoot.addEventListener('scroll', (event) => {
+            if (event.target instanceof Element) inner = event.target;
+            update();
+        }, true);
+    };
+    customElements.whenDefined('vt-table').then(listenInner);
+    button.addEventListener('click', () => {
+        inner?.scrollTo({top: 0, behavior: 'smooth'});
+        if (top_out) sentinel.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+    // Shown while the top of the table is above the view (the page or the side panel
+    // scrolled) or the table scrolled inside itself, and the table still in view
     let top_out = false, in_view = false;
-    const update = () => button.classList.toggle('is-shown', top_out && in_view);
+    const update = () => button.classList.toggle('is-shown', in_view && (top_out || (inner?.scrollTop ?? 0) > 40));
     new IntersectionObserver(([entry]) => {
         // The sentinel is the top of the table: hidden while the table is still seen
         // means scrolled above (by the page or by the side panel that scrolls)

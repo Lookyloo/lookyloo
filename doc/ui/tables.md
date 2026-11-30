@@ -26,8 +26,11 @@ wrapped (`.lk-table-wrap`) with a small round ↑ button (`.lk-table-top`, style
 `css/components/capture-panels.css`). It sticks to the bottom right of the view
 while the table is scrolled (the page or the side panel), above the footer of the
 table, and shows once the top of the table is out of view (an IntersectionObserver
-on a sentinel at the top of the table, another on the table). A click scrolls back
-to the top of the table.
+on a sentinel at the top of the table, another on the table). The table can also
+scroll inside itself (the sticky header of `variant="full"`: its body has its own
+scroll bar, in its shadow DOM): its scroll events are caught in the capture phase
+on the shadow root, and the button shows once that body is scrolled. A click
+scrolls both back to the top of the table.
 
 ## No "All" per page above 500 rows
 
