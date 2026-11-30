@@ -1245,7 +1245,7 @@ def historical_lookups(tree_uuid: str) -> str | WerkzeugResponse | Response:
     # Said in the panel (tree/modals/historical_lookups.html), not flashed on the next page
     error = triggered.get('error') if isinstance(triggered, dict) else None
     if not error:
-        circl_pdns_queries = {urlparse(url).hostname for url in cache.redirects if urlparse(url).scheme in ['http', 'https'] and urlparse(url).hostname is not None}
+        circl_pdns_queries = {urlparse(url).hostname for url in capture.redirects if urlparse(url).scheme in ['http', 'https'] and urlparse(url).hostname is not None}
     return render_template('tree/modals/historical_lookups.html', circl_pdns_queries=sorted(q for q in circl_pdns_queries if q),
                            error=error, available=lookyloo.circl_pdns.available)
 
@@ -1281,7 +1281,7 @@ def categories_capture(tree_uuid: str) -> str | WerkzeugResponse | Response:
                              'type': predicate.expanded or predicate.predicate,
                              'description': entry.description or entry.expanded or '',
                              'attached': tag in current_categories})
-        return render_template('tree/modals/categories_view.html', tree_uuid=tree_uuid, seed=request.args.get('seed'),
+        return render_template('tree/modals/categories_view.html', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid),
                                current_categories=current_categories,
                                current_chips=[misp_tag_view(c, category_colour(c)) for c in current_categories],
                                can_categorize=can_categorize, rows=rows,
@@ -1302,7 +1302,8 @@ def categories_capture(tree_uuid: str) -> str | WerkzeugResponse | Response:
 
 @app.route('/tree/<uuid:tree_uuid>/stats', methods=['GET'])
 def stats(tree_uuid: str) -> str:
-    stats = lookyloo.get_statistics(tree_uuid)
+    capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+    stats = lookyloo.get_statistics(capture)
     # The sum of the load times is a timedelta as text ("0:00:05.123456", maybe
     # "1 day, ..."): in seconds for the duration tile (tree/modals/statistics.html)
     load_seconds: float | None = None
@@ -1351,11 +1352,11 @@ def download_elements(tree_uuid: str) -> str:
     else:
         error = None
         tt_entries, cert = tts
-    cache = lookyloo.capture_cache(tree_uuid)
-    parent_uuid = True if cache.parent else False
-    has_downloads, _, _ = lookyloo.get_data(tree_uuid)
-    has_video, _, _ = lookyloo.get_video(tree_uuid)
-    seed = request.args.get('seed')
+    capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+    parent_uuid = True if capture.parent else False
+    has_downloads, _, _ = lookyloo.get_data(capture)
+    has_video, _, _ = lookyloo.get_video(capture)
+    seed = session['known_private'].get(tree_uuid)
 
     # One row per element with a trusted timestamp (RFC 3161), for the vitrine table of
     # the panel (TABLES.forensic in js/capture_panels.js): its download, the time, the
@@ -1403,7 +1404,7 @@ def downloads(tree_uuid: str) -> str:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     success, filename, file = lookyloo.get_data(capture)
     if not success:
-        return render_template('tree/modals/downloads.html', tree_uuid=tree_uuid, files=None, seed=request.args.get('seed'),
+        return render_template('tree/modals/downloads.html', tree_uuid=tree_uuid, files=None, seed=session['known_private'].get(tree_uuid),
                                from_popup=from_popup)
     if filename and file:
         if filename.strip() == f'{tree_uuid}_multiple_downloads.zip':
@@ -1444,7 +1445,7 @@ def videos(tree_uuid: str) -> str:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     success, filename, file = lookyloo.get_video(capture)
     if not success:
-        return render_template('tree/modals/video.html', tree_uuid=tree_uuid, files=None, seed=request.args.get('seed'),
+        return render_template('tree/modals/video.html', tree_uuid=tree_uuid, files=None, seed=session['known_private'].get(tree_uuid),
                                from_popup=from_popup)
     if filename and file:
         if filename.strip() == f'{tree_uuid}_multiple_videos.zip':
@@ -1508,7 +1509,7 @@ def storage_state(tree_uuid: str) -> str:
             'secure': bool(cookie.get('secure')),
             'sameSite': cookie.get('sameSite', ''),
         })
-    return render_template('tree/modals/storage.html', tree_uuid=tree_uuid, seed=request.args.get('seed'),
+    return render_template('tree/modals/storage.html', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid),
                            storage=storage, cookie_rows=cookie_rows, from_popup=from_popup)
 
 
@@ -1534,7 +1535,7 @@ def console_messages(tree_uuid: str) -> str:
             if message.get(key) not in (None, ''):
                 line[key] = message[key]
         log_lines.append(line)
-    return render_template('tree/modals/console_messages.html', tree_uuid=tree_uuid, seed=request.args.get('seed'),
+    return render_template('tree/modals/console_messages.html', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid),
                            messages=messages, log_lines=log_lines, from_popup=from_popup)
 
 
@@ -1685,7 +1686,7 @@ def _misp_events(instance: Any, hits: dict[int, set[tuple[str, datetime]]], root
     # Values looked up by get_misp_occurrences (the nodes up to the rendered page) -> host node
     where: dict[str, str] = {}
     try:
-        hartree = lookyloo.capture_cache(tree_uuid).tree.root_hartree
+        hartree = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid)).tree.root_hartree
         for node in hartree.rendered_node.get_ancestors() + [hartree.rendered_node]:
             hostnode = hartree.get_host_node_by_uuid(node.hostnode_uuid)
             looked_up = [node.name, hostnode.name, getattr(hostnode, 'domain', None),
@@ -1745,7 +1746,8 @@ def web_lookyloo_push_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
         return make_response(redirect(url_for('tree', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid))), 405)
 
     if remote_lookyloo_url := request.form.get('remote_lookyloo_url'):
-        success, to_push = lookyloo.get_capture(tree_uuid)
+        capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+        success, to_push = lookyloo.get_capture(capture)
         if success:
             # PyLookyloo only, with the global proxy of this instance (no direct request)
             pylookyloo = PyLookyloo(remote_lookyloo_url, useragent=get_useragent_for_requests(),
@@ -1766,7 +1768,7 @@ def web_lookyloo_push_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
             except Exception as e:
                 flash(Markup('Unable to push capture: {}').format(e), 'error')
         else:
-            flash('Remote Lookyloo URL invalid or instance not up.', 'error')
+            flash(f'Capture {tree_uuid} does not exist ?!', 'error')
     else:
         flash('Remote Lookyloo URL missing.', 'error')
     return redirect(url_for('tree', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid)))
@@ -1776,17 +1778,17 @@ def web_lookyloo_push_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
 def web_misp_push_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
     # The reasons are said in the panel (tree/modals/misp_push_view.html), not flashed
     if not lookyloo.misps.available:
-        return render_template('tree/modals/misp_push_view.html', nothing_to_see='No MISP instance is configured on this Lookyloo.', seed=request.args.get('seed'))
+        return render_template('tree/modals/misp_push_view.html', nothing_to_see='No MISP instance is configured on this Lookyloo.', seed=session['known_private'].get(tree_uuid))
 
     as_admin = flask_login.current_user.is_authenticated
     if not as_admin and not lookyloo.misps.has_public_misp:
-        return render_template('tree/modals/misp_push_view.html', nothing_to_see='You need to be logged in to push to MISP.', seed=request.args.get('seed'))
+        return render_template('tree/modals/misp_push_view.html', nothing_to_see='You need to be logged in to push to MISP.', seed=session['known_private'].get(tree_uuid))
 
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     event = lookyloo.misp_export(capture, session_known_private=session['known_private'],
                                  session_is_admin=flask_login.current_user.is_authenticated)
     if isinstance(event, dict):
-        return render_template('tree/modals/misp_push_view.html', nothing_to_see=f'Unable to generate the MISP export: {event}', seed=request.args.get('seed'))
+        return render_template('tree/modals/misp_push_view.html', nothing_to_see=f'Unable to generate the MISP export: {event}', seed=session['known_private'].get(tree_uuid))
 
     if request.method == 'GET':
         # Initialize settings that will be displayed on the template
@@ -2128,8 +2130,9 @@ def export(tree_uuid: str) -> Response:
 @app.route('/tree/<uuid:tree_uuid>/urls_rendered_page', methods=['GET'])
 def urls_rendered_page(tree_uuid: str) -> WerkzeugResponse | str | Response:
     try:
-        urls = lookyloo.get_urls_rendered_page(tree_uuid)
-        guessed_urls = lookyloo.get_guessed_urls(tree_uuid)
+        capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+        urls = lookyloo.get_urls_rendered_page(capture)
+        guessed_urls = lookyloo.get_guessed_urls(capture)
         # One row per URL for the vitrine table of the panel; field / value are the
         # fields bulk_captures() reads (the index of the URL in its list, from 1)
         rows = [{'key': f'g{index}', 'field': 'guessed_url', 'value': index, 'url': url, 'source': 'Guessed during the redirects'}
@@ -2137,20 +2140,21 @@ def urls_rendered_page(tree_uuid: str) -> WerkzeugResponse | str | Response:
         rows += [{'key': f'u{index}', 'field': 'url', 'value': index, 'url': url, 'source': 'In the rendered page'}
                  for index, url in enumerate(urls, start=1)]
         return render_template('tree/modals/urls_rendered.html', base_tree_uuid=tree_uuid,
-                               seed=request.args.get('seed'), rows=rows,
+                               seed=session['known_private'].get(tree_uuid), rows=rows,
                                urls=urls, guessed_urls=guessed_urls)
     except LookylooException:
         # Said in the panel, not flashed on the next page
-        return render_template('tree/modals/urls_rendered.html', error='Unable to find the rendered node in this capture, cannot get the URLs.', seed=request.args.get('seed'))
+        return render_template('tree/modals/urls_rendered.html', error='Unable to find the rendered node in this capture, cannot get the URLs.', seed=session['known_private'].get(tree_uuid))
     except Exception as e:
         app.logger.warning(f'Unable to get URLs: {e}')
-        return render_template('tree/modals/urls_rendered.html', error='Unable to find the rendered node in this capture.', seed=request.args.get('seed'))
+        return render_template('tree/modals/urls_rendered.html', error='Unable to find the rendered node in this capture.', seed=session['known_private'].get(tree_uuid))
 
 
 @app.route('/tree/<uuid:tree_uuid>/hashlookup', methods=['GET'])
 def hashlookup(tree_uuid: str) -> str | WerkzeugResponse | Response:
     try:
-        merged, total_ressources = lookyloo.merge_hashlookup_tree(tree_uuid, as_admin=flask_login.current_user.is_authenticated)
+        capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+        merged, total_ressources = lookyloo.merge_hashlookup_tree(capture, as_admin=flask_login.current_user.is_authenticated)
         enabled = True
     except Exception:  # error or module not enabled
         merged, total_ressources, enabled = {}, 0, False
@@ -2619,7 +2623,8 @@ def analysis_rows(kind: str, tree_uuid: str) -> list[dict[str, Any]]:
                          'hash': h, 'type': hash_type,
                          'detail': url_for('capture_hash_details', hash_type=hash_type, h=h)})
     elif kind == 'favicons':
-        success, favicons_zip = lookyloo.get_potential_favicons(tree_uuid, all_favicons=True, for_datauri=False)
+        capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+        success, favicons_zip = lookyloo.get_potential_favicons(capture, all_favicons=True, for_datauri=False)
         if success:
             with ZipFile(favicons_zip, 'r') as myzip:
                 for name in myzip.namelist():
@@ -3929,25 +3934,22 @@ def post_table(table_name: str, value: str='') -> Response:
         categories: dict[str, set[str]] = {}
         if enable_categorization and flask_login.current_user.is_authenticated and captures:
             categories = get_indexing(flask_login.current_user).get_captures_categories([c[0] for c in captures])
-        prepared_captures = []
+        prepared_captures: list[Any] = []
         for capture_uuid, title, redirects, capture_time in captures:
-            to_append = {
-                'page': {'display': render_template(index_link_template,
-                                                    title=title,
-                                                    url=redirects[0],
-                                                    capture_uuid=capture_uuid),
-                         'filter': escape(title)},
-                'capture_time': capture_time.isoformat(),
-            }
-            to_append['redirects'] = {'display': Markup('No redirect'), 'filter': escape('')}
-            if redirects:
-                to_append['redirects'] = {'display': render_template(redir_chain_template,
-                                                                     redirects=redirects,
-                                                                     uuid=capture_uuid),
-                                          'filter': escape(' '.join(redirects))}
+            prepared_captures.append({
+                'page': {'display': {'title': title,
+                                     'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                                     'submitted_url': redirects[0],
+                                     'redirects': redirects[1:] if len(redirects) > 1 else [],
+                                     'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
+                                     'capture_time': capture_time.isoformat()
+                                     },
+                         'filter': f"{escape(title)} {escape(' '.join(redirects))}"
+                         },
+                'capture_time': capture_time.isoformat()
+            })
             if capture_uuid in categories:
-                to_append['categories'] = sorted(categories[capture_uuid])
-            prepared_captures.append(to_append)
+                prepared_captures[-1]['categories'] = sorted(categories[capture_uuid])
         return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
 
     if table_name == 'categoriesTable':

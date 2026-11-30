@@ -38,12 +38,12 @@ function lkElement(tag, className, text) {
 // One row of the indexTable JSON -> plain values
 function lkParseIndexRow(row) {
     return {
-        title: titleElement ? titleElement.getAttribute('title') : '',
-        href: link ? link.getAttribute('href') : null,
-        url,
-        hops: hops.length ? hops : (url ? [url] : []),
-        redirectsHref: download ? download.getAttribute('href') : null,
-        time: row.capture_time,
+        title: row.page.display.title,
+        href: row.page.display.capture_url,
+        url: row.page.display.submitted_url,
+        hops: row.page.display.redirects,
+        redirectsHref: row.page.display.download_redirects,
+        time: row.page.display.capture_time,
         // Plain strings, only for the logged in users (post_table, indexTable)
         categories: Array.isArray(row.categories) ? row.categories : [],
     };

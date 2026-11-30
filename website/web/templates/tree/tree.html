@@ -181,8 +181,8 @@
     <button type="button" id="tree-background-btn" class="lk-tree-chip dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"
             title="Background of the tree">{{ render_icon('palette') }}<span>Background</span></button>
     <ul class="dropdown-menu dropdown-menu-end lk-tool-menu" aria-labelledby="tree-background-btn">
-      <li><button type="button" class="dropdown-item" data-background="dots" aria-pressed="false">{{ render_icon('grid-3x3-gap') }}<span>Dots</span></button></li>
       <li><button type="button" class="dropdown-item" data-background="columns" aria-pressed="true">{{ render_icon('layout-three-columns') }}<span>Columns (one per depth)</span></button></li>
+      <li><button type="button" class="dropdown-item" data-background="dots" aria-pressed="false">{{ render_icon('grid-3x3-gap') }}<span>Dots</span></button></li>
       <li><button type="button" class="dropdown-item" data-background="plain" aria-pressed="false">{{ render_icon('square') }}<span>Plain</span></button></li>
     </ul>
   </div>
@@ -1075,7 +1075,7 @@
             {# The form inside the body, like #monitoringModal (side panel) #}
             <form role="form" action="{{ url_for('send_mail', tree_uuid=tree_uuid, seed=seed) }}" method="post" enctype="multipart/form-data">
               <p>A notification of this capture will be sent to the owners of this Lookyloo instance. They may or may not act on it.</p>
-              {{notify_form(confirm_message)}}
+              {{notify_form(confirm_message, notification_require_reply_to)}}
               <div class="lk-panel-submit">
                 <span></span>
                 <button type="submit" class="btn btn-success" id="btn-notification-report">Send email</button>
