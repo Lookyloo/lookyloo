@@ -221,6 +221,8 @@ const setupCopyButtons = (root) => {
 // A small button in a table cell, in the look of the site buttons (.btn-sm
 // outline): styled inline, the cells are in the shadow DOM of the component;
 // the --lk-* tokens cross it, so it follows the light / dark theme
+// Bootstrap Icons list-ul
+const LIST_ICON = 'M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2';
 const DOWNLOAD_ICON = 'M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z';
 const tableButton = (label, title, onClick, iconPath = DOWNLOAD_ICON) => {
     const NS = 'http://www.w3.org/2000/svg';
@@ -508,9 +510,21 @@ const TABLES = {
           } },
         { key: 'mmh3', label: 'Shodan MMH3', width: 160, render: (value) => withCopy(String(value), String(value)) },
         { key: 'sha512', label: 'SHA-512', render: (value, row) => withCopy(panelLink(value, 'faviconDetailsModal', row.detail), value) },
-        { key: 'mimetype', label: 'Download', width: 120, sortable: false, filterable: false,
+        { key: 'mimetype', label: 'Actions', width: 300, sortable: false, filterable: false,
           render: (value, row) => {
-              return tableButton('Download', 'Download the favicon', () => downloadBase64File(value, row.favicon, 'favicon.ico'));
+              const wrap = el('span');
+              Object.assign(wrap.style, { display: 'inline-flex', gap: '0.4rem', flexWrap: 'wrap' });
+              // Every capture with this favicon: its details panel (#faviconDetailsModal),
+              // a panel link drawn like the table buttons
+              const view = tableButton('View all captures', 'Every capture whose page used this favicon', () => {}, LIST_ICON);
+              const link = panelLink('', 'faviconDetailsModal', row.detail);
+              link.title = view.title;
+              link.style.cssText = view.style.cssText;
+              link.style.textDecoration = 'none';
+              link.append(...view.childNodes);
+              wrap.append(link,
+                          tableButton('Download', 'Download the favicon', () => downloadBase64File(value, row.favicon, 'favicon.ico')));
+              return wrap;
           } },
     ],
     hashes_types: [
