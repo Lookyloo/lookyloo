@@ -27,6 +27,14 @@ gets the tone of each favicon (`window.lkFaviconTone(src)`, a promise), then
 fills the table, and the cell gets the backdrop inline (the `--lk-favicon-*`
 tokens go through the shadow DOM).
 
+The favicon of a favicon page (`investigate/favicon_details.html`, also the
+result of the search by favicon) is in its header card (`data-lk-favicon`); shown
+in large (`js/components/pivot.js`), the image keeps its backdrop class.
+
+In the favicons panel of the capture, the last column (Actions) has **View all
+captures** (the details of the favicon, `#faviconDetailsModal`, in the side
+panel: every capture whose page used it) next to **Download**.
+
 Only `data:image/...` URIs are read: the favicons are embedded by Lookyloo, so
 there is no request and the canvas is never tainted. An image that cannot be
 decoded is left as it is.
