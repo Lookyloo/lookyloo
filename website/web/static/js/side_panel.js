@@ -326,6 +326,13 @@
         return DETAIL_PATHS.some(prefix => parsed.pathname.startsWith(prefix));
     };
     const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    // The page of a node, built from its UUID (checked) and the seed of the capture
+    // only: never a URL taken from the hash or the address bar (CodeQL: open redirect)
+    const hostPageURL = (node) => {
+        if (typeof node !== 'string' || !UUID.test(node)) return null;
+        const seed = new URLSearchParams(location.search).get('seed');
+        return `/tree/${treeUUID}/host/${node}${seed ? `?seed=${encodeURIComponent(seed)}` : ''}`;
+    };
 
     let restoring = false;
     function restore() {
@@ -345,9 +352,8 @@
                 const [kind, value, title] = entry;
                 const label = typeof title === 'string' ? title.slice(0, 200) : 'Panel';
                 if (kind === 'node') {
-                    if (typeof value === 'string' && UUID.test(value)) {
-                        openPage(`/tree/${treeUUID}/host/${value}${location.search}`, label, 'hostnode', value);
-                    }
+                    const url = hostPageURL(value);
+                    if (url) openPage(url, label, 'hostnode', value);
                     return;
                 }
                 const modal = typeof kind === 'string' && /^[A-Za-z][\w-]*$/.test(kind) && document.getElementById(kind);
@@ -362,7 +368,8 @@
             restoring = false;
         }
         const docked = tabs.filter(tab => !tab.win);
-        const active = docked[Number.isInteger(state.a) ? state.a : 0];
+        // No property read with a value of the hash (CodeQL: prototype pollution)
+        const active = docked.find((tab, index) => index === state.a) || docked[0];
         if (active) activate(active);
         saveState();
     }
@@ -509,7 +516,9 @@
         }
         if (tab.page) {
             // The page itself in a window, like the former pop-up (window.opener works)
-            const popup = window.open(tab.url, '_blank', `width=${Math.max(1024, Math.round(panel_width))},height=768`);
+            const url = hostPageURL(tab.node);
+            if (!url) return;
+            const popup = window.open(url, '_blank', `width=${Math.max(1024, Math.round(panel_width))},height=768`);
             if (popup) {
                 popup.focus();
                 closeTab(tab);
