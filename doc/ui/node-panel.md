@@ -183,3 +183,12 @@ A long node page has the site's **back to the top** button
 (`js/components/back_to_top.js`, `css/components/back-to-top.css`), shown after
 scrolling down a bit. The header keeps room for the hostname: the buttons go
 under it when the panel is narrow.
+
+## Sources shown after being filled hidden
+
+A `<vt-code>` filled while its tab or its folded section was hidden (the body of a
+URL, filled when the exchange arrives) stayed blank once shown: vitrine puts the
+lines in chunks with `content-visibility: auto`, and Chrome does not paint them
+again when the part shows. `repaintVitrine()` in `js/node_panel.js`, called when a
+tab is shown (`shown.bs.tab`) or a `<details>` opens, scrolls the scroll areas of
+the vitrine components inside by one pixel and back, which makes Chrome check again.

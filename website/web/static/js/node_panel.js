@@ -517,7 +517,35 @@ function setupContentModal() {
     });
 }
 
+// ---- vitrine components shown after they were filled in a hidden part ----
+// A source filled while its tab (or folded section) was hidden stayed blank once shown:
+// its lines are in chunks with content-visibility: auto, and Chrome does not paint them
+// again when the part shows. A scroll of one pixel of their scroll areas, once shown,
+// makes it check again (the rulezet.org body was blank until scrolled).
+function repaintVitrine(root) {
+    requestAnimationFrame(() => {
+        root.querySelectorAll('.lk-vitrine').forEach(component => {
+            component.shadowRoot?.querySelectorAll('.body').forEach(area => {
+                const top = area.scrollTop;
+                area.scrollTop = top + 1;
+                area.scrollTop = top;
+            });
+        });
+    });
+}
+function setupRepaint() {
+    // A tab of a URL card or of the node shown (Bootstrap), a folded section opened
+    document.addEventListener('shown.bs.tab', (event) => {
+        const pane = document.querySelector(event.target.dataset.bsTarget || event.target.getAttribute('href') || '');
+        if (pane) repaintVitrine(pane);
+    });
+    document.addEventListener('toggle', (event) => {
+        if (event.target instanceof HTMLDetailsElement && event.target.open) repaintVitrine(event.target);
+    }, true);
+}
+
 if (panel) {
+    setupRepaint();
     setupCopyButtons(document);
     setupDownloads(document);
     setupSummary();
