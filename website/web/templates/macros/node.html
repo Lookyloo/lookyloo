@@ -1,0 +1,101 @@
+{#
+  Pieces of the details of a node (tree/hostname_popup.html) that only Lookyloo
+  knows: what the indexes and the known content say about a body, and where the
+  cookies of a request / response come from. Laid out with the facts and tables
+  of the panels (css/components/capture-panels.css, pivot.css).
+  Doc: doc/ui/node-panel.md
+
+  body_facts(tree_uuid, urlnode_uuid, mimetype, hash, size, occurrences, has_pandora,
+             legitimacy, known_content, enable_context, seed)
+    Mimetype, size, SHA-512 and what Lookyloo knows about this body; the
+    resource link (hash_icon), the image when it is one, Pandora, the context form.
+
+  more_info(hash)
+    Button to the resource page (the file, the other captures with it).
+
+  cookie_origins(title, cookies, origin_label)
+    Table of the cookies of a request or a response, from the index of the
+    capture: name (other captures with it), value, the node that set / sent it.
+#}
+{% from 'bootstrap5/utils.html' import render_icon %}
+{% from "macros/macros.html" import known_content_details, ressource_legitimacy_details,
+                                     context_form, pandora_submit %}
+
+{% macro body_facts(tree_uuid, urlnode_uuid, mimetype, hash, size, occurrences, has_pandora,
+                    legitimacy, known_content, enable_context, seed) -%}
+<dl class="lk-panel-facts lk-node-body-facts">
+  <dt>Content</dt>
+  <dd class="lk-node-resource">{{ hash_icon(tree_uuid=tree_uuid, urlnode_uuid=urlnode_uuid, mimetype=mimetype, h_ressource=hash, seed=seed) }}</dd>
+  <dt>Size</dt>
+  <dd>{{ sizeof_fmt(size) }}</dd>
+  <dt>SHA-512</dt>
+  <dd class="lk-mono">{{ shorten_string(hash, with_copy_button=True) }}</dd>
+  <dt>Other captures</dt>
+  <dd>
+    {% if occurrences > 0 %}Seen {{ occurrences }} time{{ 's' if occurrences > 1 }} on this instance
+    {% else %}<span class="lk-node-muted">Not seen in another capture</span>{% endif %}
+  </dd>
+  {% if legitimacy or known_content %}
+  <dt>Known content</dt>
+  <dd class="lk-node-known{% if legitimacy and legitimacy[0] == False %} is-malicious{% endif %}">
+    {{ ressource_legitimacy_details(legitimacy) }}
+    {{ known_content_details(known_content) }}
+  </dd>
+  {% endif %}
+</dl>
+<div class="lk-node-actions">{{ more_info(hash) }}</div>
+{% if generic_type(mimetype) == 'image' %}
+{# The image itself (route get_ressource_preview), loaded when it is shown; an <img> never runs scripts (SVG included) #}
+<figure class="lk-node-image">
+  <img src="{{ url_for('get_ressource_preview', tree_uuid=tree_uuid, node_uuid=urlnode_uuid, h_ressource=hash, seed=seed) }}"
+       alt="Image of the response ({{ mimetype }})" loading="lazy">
+</figure>
+{% endif %}
+{% if has_pandora or enable_context %}
+<div class="lk-node-actions">
+  {% if has_pandora %}{{ pandora_submit(tree_uuid, node_uuid=urlnode_uuid, ressource_hash=hash, seed=seed) }}{% endif %}
+  {% if enable_context %}{{ context_form(tree_uuid, urlnode_uuid, hash, 'hostnode_popup') }}{% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro more_info(hash) -%}
+{# The resource page: the file, and the other captures that loaded it. Opened as a tab of the
+   side panel (#bodyHashDetailsModal of the capture page, js/node_panel.js), else in a new tab #}
+<a class="btn btn-outline-primary btn-sm" href="{{ url_for('body_hash_details', body_hash=hash, from_popup=True) }}" target="_blank" rel="noopener"
+   data-lk-panel="bodyHashDetailsModal" data-lk-panel-remote="{{ url_for('body_hash_details', body_hash=hash) }}"
+   data-lk-panel-title="Other occurrences of the resource: {{ hash[:12] }}…">{{ render_icon('info-circle') }} Show more information about this resource</a>
+{%- endmacro %}
+
+{% macro cookie_origins(title, cookies, origin_label) -%}
+{% if cookies %}
+<h4 class="lk-node-subtitle">{{ title }}</h4>
+<div class="table-responsive">
+  <table class="table lk-pivot-table lk-node-cookies">
+    <thead>
+      <tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">{{ origin_label }}</th></tr>
+    </thead>
+    <tbody>
+    {% for cookie, details in cookies.items() %}
+      {% set name_value = cookie.split('=', 1) %}
+      {% for detail in details %}
+      <tr>
+        <td><a href="{{ url_for('cookies_name_detail', cookie_name=name_value[0], from_popup=True) }}">{{ name_value[0] }}</a>
+          <span data-lk-copy="{{ name_value[0] }}" data-lk-copy-label="Copy the name"></span></td>
+        <td class="lk-mono">{{ shorten_string(name_value[1] if name_value|length > 1 else '', with_copy_button=True) }}</td>
+        <td>
+          {% if detail|length > 1 %}
+          <button type="button" class="btn btn-link btn-sm p-0 locateInTree" data-hostnode="{{ detail[1] }}"
+                  title="Show this node in the tree">{{ render_icon('crosshair') }} {{ detail[0] }}</button>
+          {% else %}
+          <span class="lk-node-muted">{{ detail[0] }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{%- endmacro %}

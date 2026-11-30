@@ -105,7 +105,9 @@
         tab.content.replaceChildren(loading());
         fetch(tab.url)
             .then(response => {
-                if (!response.ok) {
+                // A redirect (an error handler sends to the landing page) gives a whole
+                // page, not a panel: never put it in the panel
+                if (!response.ok || response.redirected) {
                     throw new Error(response.statusText);
                 }
                 return response.text();
@@ -444,7 +446,16 @@
         openModal(modal, src, typeof title === 'string' ? title.slice(0, 200) : 'Panel');
     });
 
-    window.lkSidePanel = { openPage, restore };
+    // A remote panel of the page (a .modal with this ID) opened from a page inside the
+    // panel (the details of a node, js/node_panel.js): same-origin URLs only
+    function openRemote(modal_id, url, title) {
+        const modal = document.getElementById(modal_id);
+        const target = new URL(url, location.href);
+        if (!modal?.classList.contains('modal') || target.origin !== location.origin) return false;
+        openModal(modal, target.pathname + target.search, title);
+        return true;
+    }
+    window.lkSidePanel = { openPage, restore, openRemote };
 
     function open(modal, opener) {
         openModal(modal, opener?.dataset.remote || null, titleOf(modal, opener));
