@@ -1,7 +1,7 @@
 /*
  * Capture list (lk-capture-table / lk-capture): the recent captures tables
  * (#IndexTable on home/index.html and home/home.html).
- * Row markup: built in js/components/capture_list.js from the table JSON.
+ * Row markup: templates/macros/capture_row.html, rendered on the server.
  * Preview square: css/components/capture-preview.css.
  * Doc: doc/ui/capture-list.md
  */
