@@ -7,16 +7,14 @@ panels of the capture page (see [capture-panels.md](capture-panels.md)).
 ## Installation
 
 Like every third-party file, it is **not in the repository**: `tools/3rdparty.py`
-downloads the source of a pinned commit (`VITRINE_COMMIT`), checks its SHA-256
-(`VITRINE_SHA256`) and builds it with Node >= 20 (`npm ci --ignore-scripts`,
-`node scripts/build.js`). Only what the website needs is kept in
-`static/vendor/vitrine/` (`esm/`, `languages/`, `syntax-themes/`, `vendor/`,
-`vitrine.css`), with a `COMMIT` file. The build is done in a fixed directory,
-`/tmp/lookyloo-vitrine-build` (`VITRINE_BUILD_DIR`, removed afterwards): the
-names of the chunks (esbuild hashes) depend on the absolute path of the sources,
-so the same directory everywhere gives the same files, and the SRI hashes
-committed in `sri.txt` match the ones the CI computes. To update: change both constants, run the
-script, regenerate the SRI hashes (`tools/generate_sri.py`).
+downloads the archive of a release tag of vitrine (`VITRINE_VERSION`), checks its
+SHA-256 (`VITRINE_SHA256`) and copies the built files the tag holds: neither Node
+nor npm is needed. Only what the website uses is copied to `static/vendor/vitrine/`:
+the modules it imports (`VITRINE_MODULES`) with the chunks they import, and the
+highlighting languages vitrine does not have built in that web content needs
+(`VITRINE_LANGUAGES`), with a `VERSION` file. When a page imports another component
+of vitrine, add it to `VITRINE_MODULES`. To update: change the version and its
+SHA-256, run the script, regenerate the SRI hashes (`tools/generate_sri.py`).
 
 ## Loading
 
