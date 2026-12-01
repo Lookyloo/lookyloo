@@ -1,5 +1,5 @@
 // Set up of the vitrine web components (vendor/vitrine/, tools/3rdparty.py) for a
-// page: where its languages, syntax themes and vendored files are, and the theme
+// page: where its highlighting languages are, and the theme
 // of the site (data-bs-theme on <html>, js/theme_toggle.js), followed when it
 // changes. Imported by the modules that use vitrine (js/capture_panels.js,
 // js/node_panel.js) before the components. Doc: doc/ui/vitrine.md
@@ -10,8 +10,6 @@ const lookylooTheme = () => (document.documentElement.getAttribute('data-bs-them
 
 configure({
     languagesUrl: `${base}languages/`,
-    syntaxThemesUrl: `${base}syntax-themes/`,
-    vendorUrl: `${base}vendor/`,
     theme: lookylooTheme(),
     // Bodies coloured up to 1 MiB (vitrine's default stops at 300 000 characters): the
     // bodies sent with an exchange are at most that size (EXCHANGE_BODY_MAX, website/web/__init__.py)
