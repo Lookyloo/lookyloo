@@ -913,6 +913,9 @@ function drawNode(group, d, toggle) {
         .attr('transform', `translate(${NODE_PAD}, ${(CARD_HEIGHT - 26) / 2})`);
     mark.append('circle').attr('cx', 13).attr('cy', 13).attr('r', 13);
     appendIcon(mark, d.data.http_content ? 'globe2' : 'lock-fill', 14, 6, 6);
+    withTooltip(mark, d.data.http_content
+        ? 'Some requests to this host are not encrypted (plain HTTP)'
+        : 'All requests to this host are encrypted (HTTPS)');
 
     // Hostname, number of URLs, punycode
     const name = card.append('text')
