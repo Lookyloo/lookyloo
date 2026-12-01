@@ -88,16 +88,12 @@
 
     // ---- Content ----
 
-    // The eyes of the logo (macros/loader.html, template in tree/side_panel.html)
-    const loader_template = document.getElementById('lk-side-panel-loader');
+    // The markup of the tabs, of the loading eyes and of the error message: <template>s
+    // of tree/side_panel.html, cloned
+    const fromTemplate = (id) => document.getElementById(id).content.firstElementChild.cloneNode(true);
+    // The eyes of the logo (macros/loader.html)
     const loading = () => {
-        const wrap = document.createElement('div');
-        wrap.className = 'lk-side-panel-loading';
-        if (loader_template) {
-            wrap.appendChild(loader_template.content.cloneNode(true));
-        } else {
-            wrap.textContent = 'Loading…';
-        }
+        const wrap = fromTemplate('lk-side-panel-loader');
         // Under the eyes, the shape of a panel (js/components/table_skeleton.js)
         if (window.lkPanelSkeleton) wrap.appendChild(window.lkPanelSkeleton());
         return wrap;
@@ -123,12 +119,7 @@
                 }
                 setupContent();
             })
-            .catch(() => {
-                const message = document.createElement('p');
-                message.className = 'text-danger p-3';
-                message.textContent = 'This panel could not be loaded.';
-                tab.content.replaceChildren(message);
-            });
+            .catch(() => tab.content.replaceChildren(fromTemplate('lk-side-panel-error')));
     };
 
     const setupContent = () => {
@@ -188,26 +179,18 @@
 
     const renderTabs = () => {
         tabs_bar.replaceChildren(...tabs.map(tab => {
-            const button = document.createElement('div');
-            button.className = 'lk-side-tab';
-            button.setAttribute('role', 'tab');
+            const button = fromTemplate('lk-side-panel-tab');
             button.setAttribute('aria-selected', tab === current ? 'true' : 'false');
             button.tabIndex = tab === current ? 0 : -1;
             button.title = tab.win ? `${tab.title} (in its own window)` : tab.title;
             button.classList.toggle('is-detached', Boolean(tab.win));
-            const label = document.createElement('span');
-            label.className = 'lk-side-tab-label';
-            label.textContent = tab.title;
-            const close = document.createElement('button');
-            close.type = 'button';
-            close.className = 'lk-side-tab-close';
+            button.querySelector('.lk-side-tab-label').textContent = tab.title;
+            const close = button.querySelector('.lk-side-tab-close');
             close.setAttribute('aria-label', `Close ${tab.title}`);
-            close.textContent = '×';
             close.addEventListener('click', (event) => {
                 event.stopPropagation();
                 closeTab(tab);
             });
-            button.append(label, close);
             button.addEventListener('click', () => {
                 if (swallow_tab_click) return;   // the end of a drag
                 if (tab.win && !tab.win.closed) {

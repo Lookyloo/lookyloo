@@ -86,7 +86,7 @@
     "js/monitoring.js": "pwd9vPAxbT4QXVzp81bOdBLAtbW9POECyufA1pSP8CjHIZ5wUWROKwWlXglHehiYnWP1GrIBav4cId/dChaB1A==",
     "js/render_tables.js": "vupCcLreuO9kBq8Hqv7IauP4w0AXgpSTb21P9kgSRNDzX3LwSRRMQwz8emMP119HztLGreU/uEh4H4iOZ+g+IQ==",
     "js/search.js": "vYtjdlP+2ZJGn56KZXEMtnqx62EjTPdyBb1ht3aTtQgGoW7EfKZ8ds/2MblBNwFovpaROFD9T3GDHDjWrVHJLA==",
-    "js/side_panel.js": "22d0DLyoHVb3DANBt4Z4nZeVakrkgcaOupioxdA+2gLktjMUPUDbNxvn3zFMgYX7HtWE3w+7FPnNylbcAQ18vQ==",
+    "js/side_panel.js": "AkuSloGIxFiLT/i8YYdsXr9RGCtYgLfakMtfdEh0MoDAhCAHw+moBFzwmY+hzewbe3mWT3E7OT276q/ct1QPKw==",
     "js/stats_graph.js": "s7L4sylu/RZufLjW3M0PFD2xt9r8VOcbHnSHL5WnfLpuQdXVvADMRxA9jV6rWOCj3/7mzk2AxIPwPbE1yUvzGQ==",
     "js/theme_toggle.js": "UNUBD2svV32byB8JZryHhmFcm3aWhN0QzXQ5kOUfCUYyRsQTPcQoup5hA0n1ivFDDe2tj1suKQl4+8+USZKmcg==",
     "js/tree.js": "s2sefMKFfayUGDC2wjDDjU4NgyIz1romqtffItEFJABjMHgParWyXMFEdoaCJbn7hTVVKfUU6VpDpAZWgHMNdg==",
