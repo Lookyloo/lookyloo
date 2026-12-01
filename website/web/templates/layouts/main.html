@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components/favicon.css') }}"
           {{get_sri('static', 'css/components/favicon.css')}}
           crossorigin="anonymous">
-    {% if ip_geo_enabled() and current_user.is_authenticated %}
+    {% if ip_geo_enabled and current_user.is_authenticated %}
     {# Flag + card next to the IPs (js/components/ip_geo.js) #}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components/ip-geo.css') }}"
           {{get_sri('static', 'css/components/ip-geo.css')}}
@@ -93,7 +93,7 @@
             {{get_sri('static', 'js/render_tables.js')}}
             nonce="{{ csp_nonce() }}"
             crossorigin="anonymous"></script>
-    {% if ip_geo_enabled() and current_user.is_authenticated %}
+    {% if ip_geo_enabled and current_user.is_authenticated %}
     {# The world map of the card loads D3, topojson-client and the map on first use: their URLs and SRI here #}
     <script src='{{ url_for('static', filename='js/components/ip_geo.js') }}'
             {{get_sri('static', 'js/components/ip_geo.js')}}
@@ -104,7 +104,7 @@
             crossorigin="anonymous"></script>
     {% endif %}
     {# MISP tags and the colours of the categories, on every page (js/components/misp_tag.js) #}
-    <script type="application/json" id="lk-category-colours">{{ category_colours() | tojson }}</script>
+    <script type="application/json" id="lk-category-colours">{{ category_colours | tojson }}</script>
     <script src='{{ url_for('static', filename='js/components/misp_tag.js') }}'
             {{get_sri('static', 'js/components/misp_tag.js')}}
             nonce="{{ csp_nonce() }}"

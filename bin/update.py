@@ -96,13 +96,6 @@ def main() -> None:
     print('* Install or make sure the playwright browsers are installed.')
     keep_going(args.yes or args.init)
     return_code = run_command('poetry run playwright install', expect_fail=True)
-    if return_code != 0:
-        print('[WARNING] Unable to install browsers. If you are using Ubuntu 26.04, re-run the update script this way:')
-        print()
-        print('\t PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64 update')
-        print()
-        print('It will be fixed in the next playwright release (v1.61)')
-        sys.exit()
 
     print('* Check if all the system dependencies required by Playwright are installed:')
     keep_going(args.yes or args.init)
