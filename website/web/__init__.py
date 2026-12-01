@@ -2681,6 +2681,26 @@ def ip_geolookup() -> Response:
     return jsonify(lookyloo.ip_geolookup.lookup(request.args.getlist('ip')))
 
 
+def country_flag(iso_code: str | None) -> str:
+    '''🇺🇸 from "US": the two regional indicator symbols.'''
+    if not iso_code or len(iso_code) != 2 or not iso_code.isascii() or not iso_code.isalpha():
+        return ''
+    return ''.join(chr(0x1F1E6 + ord(char) - ord('A')) for char in iso_code.upper())
+
+
+@app.route('/ip_geolookup/<string:ip>/card', methods=['GET'])
+def ip_geolookup_card(ip: str) -> Response | str:
+    '''The card of the geolocation of an IP (templates/partials/ip_geo_card.html), shown
+    next to the IP by js/components/ip_geo.js. Same rules as ip_geolookup().'''
+    if not lookyloo.ip_geolookup.available:
+        return make_response('IP geolocation is disabled on this instance.', 404)
+    if not flask_login.current_user.is_authenticated:
+        return make_response('Only for logged in users.', 403)
+    data = lookyloo.ip_geolookup.lookup([ip]).get(ip)
+    return render_template('partials/ip_geo_card.html', ip=ip, data=data,
+                           flag=country_flag(data.get('iso_code')) if data else '')
+
+
 @app.route('/tree/<uuid:tree_uuid>/ips', methods=['GET'])
 def tree_ips(tree_uuid: str) -> str:
     proxified = False

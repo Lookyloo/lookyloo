@@ -6,7 +6,9 @@
 //   renderers of js/capture_panels.js.
 // A flag (emoji, from the ISO code) is put before the IP; the mouse or the focus on
 // the IP opens a small card (world map with the country and its location, country,
-// AS, organisation, databases) with a button to download the JSON. The data comes from /ip_geolookup (asked by batches,
+// AS, organisation, databases) with a button to download the JSON: rendered by the
+// server (/ip_geolookup/<ip>/card), the map drawn here. The data of the flags and of
+// the map comes from /ip_geolookup (asked by batches,
 // once per IP and page), which asks the mmdb-server of the instance (ip.circl.lu by
 // default) from the server. Loaded only when it is enabled (layouts/main.html).
 // Doc: doc/ui/ip-geolocation.md
@@ -116,40 +118,29 @@
         link.remove();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     };
-    const fill = (data, ip) => {
-        card.replaceChildren();
-        if (!data) {
-            card.append(el('p', 'lk-ip-card-empty', `No geolocation for ${ip}.`));
+    // The card itself is rendered by the server (/ip_geolookup/<ip>/card,
+    // templates/partials/ip_geo_card.html), once per IP and page; only the map is
+    // drawn here, from the data of the flags
+    const cards = new Map();
+    const cardHtml = (ip) => {
+        if (!cards.has(ip)) {
+            cards.set(ip, fetch(`/ip_geolookup/${encodeURIComponent(ip)}/card`, {credentials: 'same-origin'})
+                .then(response => (response.ok ? response.text() : null))
+                .catch(() => null));
+        }
+        return cards.get(ip);
+    };
+    const fill = (html, data, ip) => {
+        if (html === null) {
+            card.replaceChildren(el('p', 'lk-ip-card-empty', `No geolocation for ${ip}.`));
             return;
         }
-        const head = el('div', 'lk-ip-card-head');
-        head.append(el('span', 'lk-ip-card-flag', flag(data.iso_code) || '🏳'));
-        const title = el('div');
-        title.append(el('strong', null, data.country || data.iso_code || 'Unknown country'), el('code', null, data.ip));
-        head.appendChild(title);
-        card.appendChild(head);
-        const facts = el('dl', 'lk-ip-card-facts');
-        const add = (label, value) => {
-            if (value === undefined || value === null || value === '') return;
-            facts.append(el('dt', null, label), el('dd', null, value));
-        };
-        add('Country', [data.iso_code, data.alpha3].filter(Boolean).join(' / '));
-        add('AS', data.asn ? `AS${data.asn}` : null);
-        add('Organisation', data.as_org);
-        add('Location', data.latitude && data.longitude ? `${data.latitude}, ${data.longitude} (country average)` : null);
-        (data.sources || []).forEach(source => add(source.source, `built ${source.built}`));
-        if (data.numeric || data.latitude) {
-            const map = el('div', 'lk-ip-map');
-            card.appendChild(map);
+        card.innerHTML = html;
+        card.querySelector('[data-lk-ip-download]')?.addEventListener('click', () => download(data));
+        const map = card.querySelector('.lk-ip-map');
+        if (map && data) {
             drawMap(map, data).then(() => { if (card.dataset.ip === ip) place(currentAnchor); });
         }
-        card.appendChild(facts);
-        const foot = el('div', 'lk-ip-card-foot');
-        const button = el('button', 'btn btn-outline-secondary btn-sm', 'Download JSON');
-        button.type = 'button';
-        button.addEventListener('click', () => download(data));
-        foot.append(el('span', 'lk-ip-card-source', 'mmdb-server'), button);
-        card.appendChild(foot);
     };
     const place = (anchor) => {
         const box = anchor.getBoundingClientRect();
@@ -178,9 +169,9 @@
         card.replaceChildren(el('p', 'lk-ip-card-empty', 'Loading…'));
         card.hidden = false;
         place(anchor);
-        info(ip).then(data => {
+        Promise.all([cardHtml(ip), info(ip)]).then(([html, data]) => {
             if (card.dataset.ip !== ip || card.hidden) return;
-            fill(data, ip);
+            fill(html, data, ip);
             place(anchor);
         });
     };

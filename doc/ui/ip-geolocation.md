@@ -38,7 +38,12 @@ ones of the panels loaded later); in a shadow DOM, call
   turns inside the shadow DOM of the vitrine tables); the flag is an emoji (regional indicator
   symbols from the ISO code, no image), the card is one element of the page,
   placed under the IP (above it at the bottom of the screen); it stays open while
-  the mouse is on it, Escape closes it. The values are written with `textContent`.
+  the mouse is on it, Escape closes it.
+- `GET /ip_geolookup/<ip>/card` (`ip_geolookup_card()`, same rules as
+  `/ip_geolookup`) renders the content of the card with
+  `templates/partials/ip_geo_card.html` (flag, country, AS, organisation, location,
+  databases, Download JSON); `ip_geo.js` asks it once per IP and page, inserts it,
+  draws the map in its `.lk-ip-map` and binds the download button.
 - `static/css/components/ip-geo.css`: tokens of `css/components/site.css` with
   Bootstrap variables as fallbacks (the node pages do not load the tokens).
 - Both are loaded by `layouts/main.html` only when the feature is enabled

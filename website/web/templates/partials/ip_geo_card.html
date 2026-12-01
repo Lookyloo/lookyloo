@@ -1,0 +1,27 @@
+{#
+  The card of the geolocation of an IP (ip_geolookup_card() in website/web/__init__.py),
+  shown next to the IP by js/components/ip_geo.js: the flag, the country, the facts
+  and the databases; the world map is drawn in .lk-ip-map by the JS (D3), from the
+  same data. Doc: doc/ui/ip-geolocation.md
+#}
+{% if not data %}
+<p class="lk-ip-card-empty">No geolocation for {{ ip }}.</p>
+{% else %}
+<div class="lk-ip-card-head">
+  <span class="lk-ip-card-flag">{{ flag or '🏳' }}</span>
+  <div><strong>{{ data.country or data.iso_code or 'Unknown country' }}</strong><code>{{ data.ip }}</code></div>
+</div>
+{% if data.numeric or data.latitude %}<div class="lk-ip-map"></div>{% endif %}
+<dl class="lk-ip-card-facts">
+  {% set country = [data.iso_code, data.alpha3] | select | join(' / ') %}
+  {% if country %}<dt>Country</dt><dd>{{ country }}</dd>{% endif %}
+  {% if data.asn %}<dt>AS</dt><dd>AS{{ data.asn }}</dd>{% endif %}
+  {% if data.as_org %}<dt>Organisation</dt><dd>{{ data.as_org }}</dd>{% endif %}
+  {% if data.latitude and data.longitude %}<dt>Location</dt><dd>{{ data.latitude }}, {{ data.longitude }} (country average)</dd>{% endif %}
+  {% for source in data.sources or [] %}<dt>{{ source.source }}</dt><dd>built {{ source.built }}</dd>{% endfor %}
+</dl>
+<div class="lk-ip-card-foot">
+  <span class="lk-ip-card-source">mmdb-server</span>
+  <button type="button" class="btn btn-outline-secondary btn-sm" data-lk-ip-download>Download JSON</button>
+</div>
+{% endif %}
