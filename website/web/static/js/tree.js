@@ -405,6 +405,7 @@ function setupLegendFilter(root) {
         const key = button.dataset.key;
         const count = nodes.filter(d => nodeHas(d, key)).length;
         button.querySelector('.lk-legend-count').textContent = count;
+        button.closest('li').dataset.count = count;
         if (count === 0) {
             // Icons that are not in this capture: in the collapsed "Not in this capture"
             button.disabled = true;
@@ -422,7 +423,7 @@ function setupLegendFilter(root) {
     });
     // Most frequent first
     [...present.children]
-        .sort((a, b) => b.querySelector('.lk-legend-count').textContent - a.querySelector('.lk-legend-count').textContent)
+        .sort((a, b) => b.dataset.count - a.dataset.count)
         .forEach(li => present.appendChild(li));
     document.getElementById('legend-absent-count').textContent = absent_count;
     document.getElementById('legend-absent-panel').hidden = absent_count === 0;
