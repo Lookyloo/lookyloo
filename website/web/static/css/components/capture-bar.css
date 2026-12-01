@@ -53,6 +53,15 @@ body.lk-capture-page .lk-header { position: static; }
 .lk-capture-fold:hover,
 .lk-capture-fold:focus-visible { border-color: var(--lk-color-rule); color: var(--lk-color-ink); background: var(--lk-color-surface-2); }
 .lk-capture-fold .bi { transition: transform var(--lk-transition-fast); }
+/* Computer: the arrow and the words (Hide menu / Show menu), so it is understood;
+   phone: the arrow alone */
+.lk-capture-fold-label { display: none; }
+@media (min-width: 768px) {
+  .lk-capture-fold { width: auto; gap: 0.3rem; padding: 0 0.5rem; border-color: var(--lk-color-rule); font-size: 0.8rem; font-weight: 500; }
+  .lk-capture-fold-label { display: inline; }
+  /* Room for it on the right, so it never covers the last buttons of the bar */
+  .lk-capture-bar { padding-right: 8rem; }
+}
 
 /* Folded: one line, title and toolbar icons only */
 .lk-capture-bar.is-folded { padding-block: var(--lk-space-1); flex-wrap: nowrap; }
@@ -97,7 +106,8 @@ body.lk-capture-page .lk-header { position: static; }
   object-position: top;
 }
 
-.lk-capture-text { min-width: 0; }
+.lk-capture-text { min-width: 0; flex: 1 1 auto; }
+.lk-capture-title { min-width: 0; }
 
 .lk-capture-title {
   display: flex;
@@ -108,11 +118,17 @@ body.lk-capture-page .lk-header { position: static; }
   font-weight: var(--lk-font-weight-semibold);
   color: var(--lk-color-ink);
 }
-.lk-capture-title span {
+.lk-capture-title-text {
+  /* Cut with "…" at the width left by the toolbar (a flex item keeps its whole text
+     otherwise, and the title went under the buttons) */
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* "Title:" only in the folded bar */
+.lk-capture-title-kind { display: none; flex: none; color: var(--lk-color-muted); font-weight: var(--lk-font-weight-medium, 500); }
+.lk-capture-bar.is-folded .lk-capture-title-kind { display: inline; }
 .lk-capture-favicon {
   flex: none;
   box-sizing: content-box;
@@ -242,3 +258,12 @@ body.lk-capture-page .lk-header { position: static; }
 /* Download menu: its entries say what is downloaded, on one line each */
 .lk-download-menu { min-width: 21rem; }
 .lk-download-menu .dropdown-item { white-space: nowrap; }
+/* The title is a flex row (favicon, "Title:", the text cut with "…"), whatever else sets it */
+.lk-capture-bar .lk-capture-title { display: flex; align-items: center; min-width: 0; }
+.lk-capture-bar .lk-capture-title-text { flex: 0 1 auto; display: block; }
+
+/* Fullscreen (js/capture_page.js, #tree-fullscreen): only the capture bar, the tree and
+   the panels; the site header and the footers (the instance's own too) hidden */
+body.lk-focus-mode .lk-header,
+body.lk-focus-mode .lk-footer,
+body.lk-focus-mode > footer { display: none !important; }

@@ -114,7 +114,7 @@
     };
 
     // The usual ones
-    const more = (href, title, onClick = null) => button({ label: 'More info', icon: 'info', title, href, primary: true, onClick });
+    const more = (href, title, onClick = null) => button({ label: 'Other captures', icon: 'info', title, href, primary: true, onClick });
     const viewAll = (href, title, onClick = null) => button({ label: 'View all captures', icon: 'list', title, href, primary: true, onClick });
     const whois = (query, href) => button({ label: 'Whois', icon: 'whois', title: `Whois of ${query}`, href,
         onClick: (event) => { if (window.lkWhois && !(event.ctrlKey || event.metaKey || event.shiftKey)) { event.preventDefault(); window.lkWhois.open(query, href); } } });

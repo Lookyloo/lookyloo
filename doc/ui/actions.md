@@ -5,7 +5,7 @@ pivot pages), for the actions next to a value:
 
 | Action | Look | Icon |
 |---|---|---|
-| **More info**, **View all captures** (the other captures with the value) | outlined, blue (primary) | search (magnifier) |
+| **Other captures** (it was *More info*), **View all captures** (the other captures with the value) | outlined, blue (primary) | search (magnifier) |
 | **Whois** (module UniversalWhois, [whois.md](whois.md)) | outlined, grey | globe2 |
 | **BGP Ranking** (module BGPRanking, [bgp-ranking.md](bgp-ranking.md)) | outlined, grey, new tab | bar-chart-line |
 | Download, Open | outlined, grey | download / box-arrow-in-down-right |

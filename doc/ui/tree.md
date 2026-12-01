@@ -61,6 +61,11 @@ it explains (`data-key`: the keys of `icon_list()` in `js/tree.js`).
 - The filter is applied again after a node is expanded or collapsed.
 - Nodes are only dimmed, never removed: the tree keeps its shape.
 
+- **The same icons as the nodes**: the signals (Unencrypted requests, Known malicious,
+  POST, Redirect to nowhere, Executable, Unknown content, Downloaded file, Websocket,
+  Only known content) have the Bootstrap icon and colour of their chip on the cards
+  (`.lk-legend-signal`, the 5th element of each entry of `tree/legend.html`); the kinds
+  of content keep their image.
 - **Any / all** (`#legend-mode`, `legend_mode`, shown from 2 icons chosen): the nodes
   with at least one of the icons (or, the default) or with every one of them (and).
   *Select all matches* follows the same choice.
@@ -169,6 +174,9 @@ mode, no colour set by JavaScript.
   the panel on a phone); it used `scrollIntoView`, which could leave it under the panel.
   The node is scrolled into view and its card pulses three times (`g.node.is-located`;
   a thicker border only with reduced motion). It used to draw a blinking arrow.
+- **Fullscreen** (`#tree-fullscreen`, `js/capture_page.js`): only the capture bar, the
+  tree and the panels; the site header and the footers hidden (`body.lk-focus-mode`),
+  the browser in fullscreen when it allows it. Esc or a second click leaves.
 - **Path to a node** (`tracePath()`, `clearPath()`), **off by default**: when
   *Show the path to the node* is on in the Display menu (`#tree-path-hover`,
   `setPathHover()`, remembered in this browser, `lk-tree-path-hover`), on hover

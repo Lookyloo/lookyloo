@@ -178,7 +178,7 @@ const tableButton = (label, title, onClick, iconPath = DOWNLOAD_ICON) =>
 
 // "View all captures": the details panel of a value (every capture with it), a
 // panel link drawn like the table buttons. Rows without a detail page: nothing.
-const viewCapturesButton = (target, remote, title) => {
+const viewCapturesButton = (target, remote, title, value = null) => {
     if (!remote) return '';
     // Blue, like More info: the other captures with the value, as a panel
     const link = window.lkActions.viewAll(`#${target}`, title);
@@ -186,11 +186,13 @@ const viewCapturesButton = (target, remote, title) => {
     link.dataset.bsToggle = 'modal';
     link.dataset.bsTarget = `#${target}`;
     link.dataset.remote = remote;
+    // The value it is about: the title of the tab it opens (js/side_panel.js, titleOf)
+    if (value) link.dataset.lkValue = value;
     return link;
 };
 // The same, as a small icon next to a value (the URLs of a cell, js nodesCell)
-const viewCapturesIcon = (target, remote, title) => {
-    const link = viewCapturesButton(target, remote, title);
+const viewCapturesIcon = (target, remote, title, value = null) => {
+    const link = viewCapturesButton(target, remote, title, value);
     if (!link) return '';
     link.lastChild.remove();    // the label: the icon only
     link.setAttribute('aria-label', title);
@@ -420,14 +422,23 @@ const TABLES = {
     ips: [
         capturesColumn,
         { key: 'ip', label: 'IP', width: 180, render: (value, row) => geoIp(withCopy(panelLink(value, 'ipDetailsModal', row.detail), value), value) },
-        { key: 'hostname', label: 'Hostname', width: 220, render: (value, row) => withCopy(panelLink(value, 'hostnameDetailsModal', row.hostname_detail), value) },
+        // The hostname, then the other captures with it (View all captures, like the IP)
+        { key: 'hostname', label: 'Hostname', width: 240, render: (value, row) => {
+            // On the same line as the value and its copy button when there is room, under it otherwise
+            const cell = el('div');
+            Object.assign(cell.style, { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.35rem' });
+            cell.append(withCopy(panelLink(value, 'hostnameDetailsModal', row.hostname_detail), value),
+                        // The magnifier alone (the words in its tooltip)
+                        viewCapturesIcon('hostnameDetailsModal', row.hostname_detail, `View all captures with the hostname ${value}`, value));
+            return cell;
+        } },
         { key: 'nodes', label: 'URLs with the IP in the capture', width: 380, sortable: false, format: nodesText, render: nodesCell },
         // View all captures, and its whois (js/components/whois.js) when uwhoisd is enabled
         { key: 'detail', label: 'Actions', width: 260, sortable: false, filterable: false, format: () => '',
           render: (value, row) => {
               const wrap = el('span');
               Object.assign(wrap.style, { display: 'inline-flex', flexWrap: 'wrap', gap: '0.35rem' });
-              wrap.append(viewCapturesButton('ipDetailsModal', value, 'Every capture with this IP'));
+              wrap.append(viewCapturesButton('ipDetailsModal', value, 'Every capture with this IP', row.ip));
               if (row.whois) wrap.append(window.lkActions.whois(row.ip, row.whois));
               // BGP Ranking of the IP (module BGPRanking): only when enabled (row.bgp is null otherwise)
               if (row.bgp) wrap.append(window.lkActions.bgp(row.bgp, `BGP Ranking of ${row.ip} (CIRCL): its AS and prefix over time, and their ranking`));

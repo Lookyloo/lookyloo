@@ -89,8 +89,9 @@
         // Spaces collapsed, invisible direction marks of the shortened values removed
         // (the opener can be inside a vitrine component: its shadow host is in the panel)
         const in_panel = opener && (opener.getRootNode().host || opener).closest?.('.lk-side-panel-content');
+        // data-lk-value: the value of a button whose text is an action (View all captures)
         const value = in_panel
-            ? opener.textContent.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s*\n\s*/g, '').replace(/\s+/g, ' ').trim() : '';
+            ? (opener.dataset?.lkValue ?? opener.textContent).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s*\n\s*/g, '').replace(/\s+/g, ' ').trim() : '';
         if (value && value.length < 80) {
             title = `${title}: ${value}`;
         }

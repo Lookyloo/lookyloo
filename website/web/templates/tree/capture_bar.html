@@ -26,7 +26,7 @@
 
 <section class="lk-capture-bar" id="menu_vertical" aria-label="Capture">
   <button type="button" class="lk-capture-fold" id="capture_fold" aria-expanded="true" aria-controls="menu_vertical"
-          title="Fold the capture bar">{{ render_icon('chevron-up') }}<span class="visually-hidden">Fold the capture bar</span></button>
+          title="Fold the capture bar">{{ render_icon('chevron-up') }}<span class="lk-capture-fold-label">Hide menu</span><span class="visually-hidden">Fold the capture bar</span></button>
   <div class="lk-capture-identity">
     <button type="button" class="lk-capture-thumb" data-bs-toggle="modal" data-bs-target="#screenshotModal"
             title="Show the screenshot of the rendered page" aria-label="Show the screenshot of the rendered page">
@@ -35,7 +35,9 @@
     <div class="lk-capture-text">
       <h1 class="lk-capture-title">
         {% if favicon %}<img class="lk-capture-favicon" data-lk-favicon src="data:{{ mime_favicon }};base64,{{ favicon }}" alt="" width="16" height="16">{% endif %}
-        <span>{{ page_title or 'Untitled page' }}</span>
+        {# Folded bar: "Title:" before it, a title such as "Wait..." is not taken for a loading message #}
+        <span class="lk-capture-title-kind">Title:</span>
+        <span class="lk-capture-title-text">{{ page_title or 'Untitled page' }}</span>
       </h1>
       <p class="lk-capture-url">
         <span title="{{ info.url }}">{{ info.url }}</span>

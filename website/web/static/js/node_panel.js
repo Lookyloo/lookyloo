@@ -413,7 +413,7 @@ const RESOURCE_COLUMNS = [
     { key: 'urlnode', label: 'Actions', width: 230, sortable: false, render: (value, row) => {
         const cell = el('span');
         // The same buttons as everywhere (button(): an icon, outline, primary / secondary)
-        const more = button('More info', 'Show more information about this resource: the file and the other captures with it',
+        const more = button('Other captures', 'Show more information about this resource: the file and the other captures with it',
                             (event) => openResourcePanel(event, row), row.more_page, 'info-circle', 'primary');
         more.target = '_blank';
         more.rel = 'noopener';
@@ -467,7 +467,7 @@ const ipNode = (ip) => {
 const IP_COLUMNS = [
     { key: 'ip', label: 'IP', width: 260, render: (value, row) => under(
         [ipNode(value), smallCopy(value, 'Copy the IP')],
-        [button('More info', `Other captures with the IP ${value}`, (event) => {
+        [button('Other captures', `Other captures with the IP ${value}`, (event) => {
             const side = (typeof capturePage === 'function' ? capturePage() : null)?.lkSidePanel;
             if (side?.openRemote?.('ipDetailsModal', row.more, `IP: ${value}`)) event.preventDefault();
          }, row.more_page, 'info-circle', 'primary'),
@@ -539,7 +539,7 @@ function cookieColumns(originLabel) {
     return [
         { key: 'name', label: 'Name', width: 220, render: (value, row) => under(
             [style(el('span', '', value), { ...mono, fontWeight: '600', wordBreak: 'break-all' }), smallCopy(value, 'Copy the name')],
-            [button('More info', `Other captures with a cookie named ${value}`, (event) => {
+            [button('Other captures', `Other captures with a cookie named ${value}`, (event) => {
                 const side = (typeof capturePage === 'function' ? capturePage() : null)?.lkSidePanel;
                 if (side?.openRemote?.('cookieNameModal', row.more, `Cookie: ${value}`)) event.preventDefault();
             }, row.more_page, 'info-circle', 'primary')]) },

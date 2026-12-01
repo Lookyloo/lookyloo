@@ -208,6 +208,10 @@
     <button type="button" id="tree-zoom-reset" title="Reset the zoom to 100 %" aria-label="Reset the zoom">100 %</button>
     <button type="button" id="tree-zoom-in" title="Zoom in" aria-label="Zoom in">{{ render_icon('plus-lg') }}</button>
   </div>
+  {# Fullscreen (js/capture_page.js): the capture bar, the tree and the panels only, the
+     browser in fullscreen; Esc or a second click comes back #}
+  <button type="button" class="lk-tree-chip" id="tree-fullscreen" aria-pressed="false"
+          title="Fullscreen: only the capture bar, the tree and the panels (Esc to leave)" aria-label="Fullscreen">{{ render_icon('arrows-fullscreen') }}<span>Fullscreen</span></button>
   <button type="button" class="lk-tree-chip" id="tree-center" title="Center: back to the first node of the tree" aria-label="Center: back to the first node of the tree">{{ render_icon('bullseye') }}<span>Center</span></button>
   {# Display of the tree, one menu (js/tree.js): levels shown (setDepth), path to the node
      under the pointer (setPathHover, off by default), background (setBackground) #}
@@ -276,7 +280,7 @@
   (".lk-node-final-panel", "The final page", "The node of the page shown at the end of the capture, with its screenshot and favicon (click the favicon to see it in large)."),
   (".lk-node-view", "View from here", "Show the tree from this node only; the crumbs at the top left go back up."),
   (".lk-node-toggle", "Fold a branch", "Hide what this node loaded, or show it again with the number of nodes folded."),
-  ("#lk-side-panel", "The side panel", "The panels you open stay in tabs here: drag its edge to resize it, Esc closes it. In the details of a node, More info opens the other captures with a value, Whois and BGP Ranking tell who is behind an IP or a domain.")
+  ("#lk-side-panel", "The side panel", "The panels you open stay in tabs here: drag its edge to resize it, Esc closes it. In the details of a node, Other captures opens the other captures with a value, Whois and BGP Ranking tell who is behind an IP or a domain.")
 ]) }}
 
 {# Panels of the menus, as tabs (js/side_panel.js) #}

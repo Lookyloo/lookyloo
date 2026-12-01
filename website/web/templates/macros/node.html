@@ -66,7 +66,7 @@
 <a class="lk-action is-primary" href="{{ url_for('body_hash_details', body_hash=hash, from_popup=True) }}" target="_blank" rel="noopener"
    title="The resource and the other captures that loaded it (SHA-512 {{ hash[:16] }}…)"
    data-lk-panel="bodyHashDetailsModal" data-lk-panel-remote="{{ url_for('body_hash_details', body_hash=hash) }}"
-   data-lk-panel-title="Other occurrences of the resource: {{ hash[:12] }}…">{{ render_icon('search') }} More info</a>
+   data-lk-panel-title="Other occurrences of the resource: {{ hash[:12] }}…">{{ render_icon('search') }} Other captures</a>
 {%- endmacro %}
 
 {# The actions next to a value: macros/actions.html (one look on every panel); kept under
