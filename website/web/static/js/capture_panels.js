@@ -20,8 +20,6 @@ const lookylooTheme = () => (document.documentElement.getAttribute('data-bs-them
 const MAX_JSON = 52428800;
 configure({
     languagesUrl: `${base}languages/`,
-    syntaxThemesUrl: `${base}syntax-themes/`,
-    vendorUrl: `${base}vendor/`,
     theme: lookylooTheme(),
     maxSize: MAX_JSON,
 });

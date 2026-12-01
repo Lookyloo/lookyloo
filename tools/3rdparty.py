@@ -2,9 +2,10 @@
 
 import hashlib
 import io
+import re
 import shutil
-import subprocess
 import tarfile
+import tempfile
 
 from pathlib import Path
 
@@ -24,51 +25,53 @@ datatables_select_version = "4.1.1"
 jquery_json_viewer_version = "1.5.0"
 
 # Vitrine (https://github.com/ecrou-exact/vitrine): web components of the capture
-# panels (JSON viewer, tables, stats...). Source of a pinned commit, SHA-256
-# checked, built with Node >= 20 (npm ci --ignore-scripts + node scripts/build.js).
-VITRINE_COMMIT = 'd0dd8410755d2982464b64e0278cdc0f8ef378f7'
-VITRINE_TARBALL = f'https://codeload.github.com/ecrou-exact/vitrine/tar.gz/{VITRINE_COMMIT}'
-VITRINE_SHA256 = 'fb5c1e38c417423085360379eb6739967c9281f3f4fefaee8f6c306ab3ad362d'
-# What the website needs from vitrine's dist/
-VITRINE_KEEP = ('esm', 'languages', 'syntax-themes', 'vendor', 'vitrine.css')
-# Built in this fixed directory, the same on every machine: the names of the
-# chunks (esbuild content hashes) depend on the absolute path of the sources, so
-# a random temporary directory gives other files at each build, and the SRI of
-# website/web/sri.txt (checked by the CI) would never match.
-VITRINE_BUILD_DIR = Path('/tmp/lookyloo-vitrine-build')
+# panels (JSON viewer, tables, stats...). Each release tag of vitrine holds its built
+# dist/, so the archive of the tag is downloaded, checked against its SHA-256, and
+# only what the website uses is copied: neither Node nor npm is needed.
+VITRINE_VERSION = '0.15.0'
+VITRINE_TARBALL = f'https://codeload.github.com/ecrou-exact/vitrine/tar.gz/refs/tags/v{VITRINE_VERSION}'
+VITRINE_SHA256 = '9b14b0db5b9cb8f1956685f6e6dc18e8b03fe4a0a743c74d8c5075ce4e63dbde'
+# The modules the website imports (js/capture_panels.js, js/components/): each one is
+# copied with the chunks it imports, nothing else of vitrine
+VITRINE_MODULES = ('api.js', 'vt-json.js', 'vt-table.js', 'vt-stats.js', 'vt-log.js',
+                   'vt-tags.js', 'vt-terminal.js', 'vt-skeleton.js')
+# Syntax highlighting: vitrine has bash, diff, javascript, json, markdown, plaintext,
+# python, shell, xml and yaml built in, these ones are loaded when a text needs them
+VITRINE_LANGUAGES = ('css', 'http')
+VITRINE_IMPORT = re.compile(r'(?:from|import)\s*\(?\s*"(\.{1,2}/[^"]+\.js)"')
 
 
 def install_vitrine(dest_dir: Path) -> None:
-    '''Build vitrine at VITRINE_COMMIT and keep its ES modules in vendor/vitrine/.'''
-    if not shutil.which('node') or not shutil.which('npm'):
-        raise SystemExit('Vitrine is built with Node >= 20: node and npm were not found.')
+    '''Install the modules of vitrine VITRINE_VERSION the website uses in vendor/vitrine/.'''
     response = requests.get(VITRINE_TARBALL, timeout=120)
     response.raise_for_status()
     if hashlib.sha256(response.content).hexdigest() != VITRINE_SHA256:
-        raise SystemExit(f'Vitrine {VITRINE_COMMIT[:10]}: SHA-256 mismatch, refusing to build it.')
-    if VITRINE_BUILD_DIR.exists():
-        shutil.rmtree(VITRINE_BUILD_DIR)
-    VITRINE_BUILD_DIR.mkdir(parents=True)
-    try:
+        raise SystemExit(f'Vitrine {VITRINE_VERSION}: SHA-256 mismatch, refusing to install it.')
+    target = dest_dir / 'vitrine'
+    if target.exists():
+        shutil.rmtree(target)
+    with tempfile.TemporaryDirectory() as tmp:
         with tarfile.open(fileobj=io.BytesIO(response.content), mode='r:gz') as tar:
-            tar.extractall(VITRINE_BUILD_DIR, filter='data')
-        source = VITRINE_BUILD_DIR / f'vitrine-{VITRINE_COMMIT}'
-        subprocess.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], cwd=source, check=True)
-        subprocess.run(['node', 'scripts/build.js'], cwd=source, check=True)
-        target = dest_dir / 'vitrine'
-        if target.exists():
-            shutil.rmtree(target)
-        target.mkdir(parents=True)
-        for name in VITRINE_KEEP:
-            built = source / 'dist' / name
-            if built.is_dir():
-                shutil.copytree(built, target / name, ignore=shutil.ignore_patterns('*.map'))
-            elif built.exists():
-                shutil.copy2(built, target / name)
-        (target / 'COMMIT').write_text(VITRINE_COMMIT + '\n')
-    finally:
-        shutil.rmtree(VITRINE_BUILD_DIR, ignore_errors=True)
-    print(f'Built vitrine {VITRINE_COMMIT[:10]}.')
+            tar.extractall(tmp, filter='data')
+        dist = (Path(tmp) / f'vitrine-{VITRINE_VERSION}' / 'dist').resolve()
+        # The modules and every file they import, statically or not
+        needed: set[Path] = set()
+        todo = [dist / 'esm' / name for name in VITRINE_MODULES]
+        while todo:
+            module = todo.pop().resolve()
+            if module in needed:
+                continue
+            if not module.is_relative_to(dist) or not module.is_file():
+                raise SystemExit(f'Vitrine {VITRINE_VERSION}: {module.name} not found.')
+            needed.add(module)
+            todo.extend(module.parent / imported for imported in VITRINE_IMPORT.findall(module.read_text()))
+        needed.update(dist / 'languages' / f'{language}.js' for language in VITRINE_LANGUAGES)
+        for source in needed:
+            copy = target / source.relative_to(dist)
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, copy)
+    (target / 'VERSION').write_text(VITRINE_VERSION + '\n')
+    print(f'Installed {len(needed)} files of vitrine {VITRINE_VERSION}.')
 
 
 # Logo of MISP 3 (Analysis > Search events on MISP): the horizontal logo of the
