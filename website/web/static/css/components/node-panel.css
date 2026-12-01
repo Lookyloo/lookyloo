@@ -318,9 +318,7 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 /* The figures (URLs, Bodies…) and the flags of a node: on the page, without the card of
    their component around them (the figures keep their own tiles) */
 .lk-node-stats::part(container),
-.lk-node-flags::part(container),
-.lk-node-stats::part(body),
-.lk-node-flags::part(body) { border: 0; background: transparent; box-shadow: none; padding-inline: 0; }
+.lk-node-stats::part(body) { border: 0; background: transparent; box-shadow: none; padding-inline: 0; }
 /* The tiles of the figures (URLs, Bodies…): white cards on the page */
 .lk-node-stats::part(stat) {
   background: var(--lk-color-surface);
