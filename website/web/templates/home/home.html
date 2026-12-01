@@ -63,6 +63,11 @@
              crossorigin="anonymous">
         <span class="lk-logo-pupil" aria-hidden="true" data-ring-x="180" data-ring-y="85.6" data-x="191.9" data-y="94.3"></span>
         <span class="lk-logo-pupil" aria-hidden="true" data-ring-x="281.2" data-ring-y="82.5" data-x="292.5" data-y="91.8"></span>
+        {% if is_christmas() %}
+        {# The Santa hat over the first two "o" (December 1 to January 6, css/components/site.css) #}
+        <img class="lk-xmas-hat" src="{{ url_for('static', filename='images/ui/santa-hat.svg') }}" alt="" aria-hidden="true"
+             {{get_sri('static', 'images/ui/santa-hat.svg')}} crossorigin="anonymous">
+        {% endif %}
       </div>
       <p>Web forensics tool</p>
     </div>
