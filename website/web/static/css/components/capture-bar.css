@@ -155,18 +155,6 @@ body.lk-capture-page .lk-header { position: static; }
 .lk-capture-meta .lk-relative-time { display: inline; }
 .lk-capture-meta .lk-absolute-time { display: inline; margin-left: 0.4em; opacity: 0.75; font-family: var(--lk-font-mono); }
 
-.lk-capture-flag {
-  padding: 1px var(--lk-space-2);
-  border-radius: var(--lk-radius-pill);
-  background: var(--lk-color-surface-2);
-  color: var(--lk-color-ink);
-  font-weight: var(--lk-font-weight-medium);
-}
-.lk-capture-flag-danger {
-  background: var(--lk-color-danger-soft);
-  color: var(--lk-color-danger);
-}
-
 /* ---------- Toolbar ---------- */
 
 .lk-capture-toolbar {
