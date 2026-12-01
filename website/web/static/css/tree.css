@@ -302,7 +302,10 @@ body.lk-capture-page.lk-bg-columns {
   display: inline-block;
   width: auto;
   min-width: 100%;
-  padding: 0 50vw 50vh 0;
+  /* On the right: half of the room left of the side panel, plus the panel itself
+     (js/side_panel.js, --lk-side-panel-space), so the end of the tree goes as far as
+     the middle of what is seen, not under the panel */
+  padding: 0 calc(var(--lk-side-panel-space, 0px) + (100vw - var(--lk-side-panel-space, 0px)) / 2) 50vh 0;
 }
 #tree_svg.is-dragging { cursor: grabbing; }
 /* The texts of the tree are not selected while dragging it (js/capture_page.js);
