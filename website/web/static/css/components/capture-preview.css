@@ -143,3 +143,7 @@
     content: 'Open to see';
   }
 }
+
+/* The screenshot and the identicon shown when it is missing (macros/capture_row.html) */
+.lk-capture-preview-slot { display: contents; }
+.lk-capture-preview[hidden] { display: none; }

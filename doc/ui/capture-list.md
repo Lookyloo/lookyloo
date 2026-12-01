@@ -23,12 +23,14 @@ the rest of the row.
 
 ## Data
 
-The rows are built in the browser from the JSON returned by
-`POST /tables/indexTable/` (`post_table()` in `website/web/__init__.py`):
-`page.display` gives the title, the URLs, the capture time, the redirects and the
-links, as values, never as HTML. `js/components/capture_list.js` builds the row
-with DOM APIs (`textContent`, attributes). The screenshot comes from the
-`thumbnail` route.
+The rows are rendered on the server: `post_table()` (`website/web/__init__.py`)
+builds the JSON of `POST /tables/indexTable/` (`page.display`: title, URLs, capture
+time, redirects, links, as values), then `_capture_rows()` renders the two cells of
+each row with `templates/macros/capture_row.html` (`capture_cell()`, `time_cell()`)
+and adds them as `html.capture` and `html.time`. The answer is cached 60 s for the
+anonymous users, rendered cells included. `js/components/capture_list.js` only
+inserts them, and fills the "2 hours ago" and the local date of the `<time>` from
+its `datetime` (the time zone of the browser).
 
 Search and paging stay server-side; the render function gives DataTables the
 `filter` value of the JSON for the search.
@@ -37,9 +39,11 @@ Search and paging stay server-side; the render function gives DataTables the
 
 | File | Role |
 |------|------|
-| `static/js/components/capture_list.js` | `lkIndexColumns(table)`: the DataTables columns of `#IndexTable`, row and time cells |
+| `templates/macros/capture_row.html` | The cells of a row: `capture_cell()`, `time_cell()`, `preview()`, `route()` |
+| `website/web/__init__.py` | `_capture_rows()`, `_split_url()`, `_hop_trail()`, `identicon()` |
+| `static/js/components/capture_list.js` | `lkIndexColumns()`, `lkPivotColumns()`: the DataTables columns, the local time |
 | `static/css/components/capture-list.css` | Table and row look |
-| `static/js/components/capture_preview.js` | `lkCapturePreview(capture)`: the blurred screenshot (or identicon) at the left of a row |
+| `static/js/components/capture_preview.js` | The click on the blurred screenshot, the identicon when it does not load |
 | `static/css/components/capture-preview.css` | Its look |
 
 The table needs `class="table lk-capture-table"` and
@@ -61,14 +65,11 @@ broken, the labels drawn on the thumbnail (CSS) say what to do: "Click to
 preview" when strongly blurred, "Open to see all" (open the capture) after the click
 ("Preview" / "Open to see" on phones); the tooltip explains why.
 
-The table gives the thumbnail URL for a placeholder UUID
-(`data-lk-thumbnail="{{ url_for('thumbnail', tree_uuid='00000000-0000-0000-0000-000000000000', width=256) }}"`);
-`js/components/capture_preview.js` puts the UUID of the capture there, taken
-from its link and checked against the UUID format.
-
 When a capture has no screenshot (the thumbnail does not load), an identicon
 takes its place: a 5×5 symmetric pattern and a hue computed from the hostname
-of the final page, like the GitHub avatars. Same site, same icon.
+of the final page, like the GitHub avatars. Same site, same icon. It is rendered
+with the row (`identicon()`, hidden) and shown by `js/components/capture_preview.js`
+when the image fails.
 
 ## Home page: compact list
 
@@ -82,7 +83,7 @@ full list (route `index`).
 
 For the logged in users (admins), for now, each row shows the categories of the
 capture under its title, as MISP tags with the colour of their type
-(`lkCategoryTag()`, [misp-tags.md](misp-tags.md)); a click lists the captures of
+(`misp_tag()` of `macros/misp.html`, [misp-tags.md](misp-tags.md)); a click lists the captures of
 that category. `post_table` (`indexTable`) reads them from the index for the rows
 of the page only, in one round trip (`get_captures_categories()` in
 `lookyloo/indexing.py`: a pipeline of `SMEMBERS capture_indexes|<uuid>|categories`),

@@ -81,10 +81,9 @@
   <h2 class="lk-pivot-captures-title">{{ render_icon('collection') }} {{ title }}
     {# Total number of captures, filled by js/components/pivot.js #}
     <span class="lk-pivot-count" data-lk-count hidden></span></h2>
-  {# Rows built like the list of the captures (js/components/capture_list.js, lkPivotColumns) #}
+  {# Rows rendered by macros/capture_row.html, like the list of the captures #}
   <div class="lk-capture-list"
-       data-lk-icons="{{ url_for('bootstrap.static', filename='icons/bootstrap-icons.svg') }}"
-       data-lk-thumbnail="{{ url_for('thumbnail', tree_uuid='00000000-0000-0000-0000-000000000000', width=256) }}">
+       data-lk-icons="{{ url_for('bootstrap.static', filename='icons/bootstrap-icons.svg') }}">
     {{ caller() }}
   </div>
   {# Shown by js/components/pivot.js when the table comes back empty #}

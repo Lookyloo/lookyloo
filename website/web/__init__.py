@@ -34,7 +34,7 @@ from zoneinfo import ZoneInfo
 
 from har2tree import HostNode, URLNode
 import flask_login  # type: ignore[import-untyped]
-from flask import (Flask, Response, Request, abort, flash, jsonify, redirect, render_template,
+from flask import (Flask, Response, Request, abort, flash, get_template_attribute, jsonify, redirect, render_template,
                    request, send_file, url_for, make_response, send_from_directory, session)
 from flask_bootstrap import Bootstrap5  # type: ignore[import-untyped]
 from flask_caching import Cache
@@ -3904,6 +3904,79 @@ def get_index(offset: int, limit: int, public: bool=True, show_error: bool=False
     return total, total_filtered, [(cache.uuid, cache.title, cache.redirects, cache.timestamp) for cache in cached_captures]
 
 
+# The hostnames line of the rows of these pivot tables (the hostnames of the capture
+# the value is related to)
+CAPTURE_ROWS_HOSTNAMES_LABEL = {'cloudflareNSDetailsTable': 'Hostnames on these name servers',
+                                'ipTable': 'Hostnames resolving to this IP'}
+
+
+def identicon(seed: str, size: int=5) -> dict[str, Any]:
+    '''Identicon of a hostname, like the GitHub avatars (same site, same icon): the
+    cells of the left half from a 32-bit FNV-1a hash, mirrored on the right, and a hue.'''
+    def fnv1a(text: str) -> int:
+        h = 0x811c9dc5
+        for char in text:
+            h = ((h ^ ord(char)) * 0x01000193) & 0xffffffff
+        return h
+    h = fnv1a(seed)
+    cells: set[tuple[int, int]] = set()
+    bit = 0
+    for x in range((size + 1) // 2):
+        for y in range(size):
+            if (h >> bit) & 1:
+                cells.update({(x, y), (size - 1 - x, y)})
+            bit += 1
+    return {'size': size, 'cells': sorted(cells), 'hue': fnv1a(f'hue:{seed}') % 360}
+
+
+app.jinja_env.globals['identicon'] = identicon
+
+
+def _split_url(url: str) -> dict[str, Any]:
+    '''scheme://, host and the rest of a URL, and whether it is plain HTTP.'''
+    parsed = urlparse(url)
+    if not parsed.scheme or not parsed.netloc:
+        return {'url': url, 'scheme': '', 'host': url, 'rest': '', 'insecure': False}
+    start = f'{parsed.scheme}://{parsed.netloc}'
+    return {'url': url, 'scheme': f'{parsed.scheme}://', 'host': parsed.netloc,
+            'rest': url[len(start):], 'insecure': parsed.scheme == 'http'}
+
+
+def _hop_trail(hops: list[dict[str, Any]]) -> list[str]:
+    '''google.be › www.google.be › www.google.com: the hosts, consecutive duplicates
+    merged, at most 4 ("+N" for the ones not shown).'''
+    hosts = [hop['host'] for i, hop in enumerate(hops) if i == 0 or hop['host'] != hops[i - 1]['host']]
+    return hosts if len(hosts) <= 4 else [hosts[0], f'+{len(hosts) - 3}', hosts[-2], hosts[-1]]
+
+
+def _capture_rows(table_name: str, rows: list[Any]) -> list[Any]:
+    '''The rows of the capture lists (the captures index and the pivot tables) with
+    their cells rendered by templates/macros/capture_row.html: the browser only inserts
+    them (js/components/capture_list.js). The values stay in the JSON.'''
+    capture_cell = get_template_attribute('macros/capture_row.html', 'capture_cell')
+    time_cell = get_template_attribute('macros/capture_row.html', 'time_cell')
+    hostnames_label = CAPTURE_ROWS_HOSTNAMES_LABEL.get(table_name, 'Hostnames')
+    for row in rows:
+        info = row['page'] if 'page' in row else row['capture_info']
+        display = info['display']
+        uuid = display.get('capture_uuid') or display['capture_url'].rstrip('/').rsplit('/', 1)[-1]
+        url = display.get('submitted_url') or display.get('landing_page') or ''
+        hops = display.get('redirects') or []
+        steps = [_split_url(hop) for hop in hops]
+        capture = {'steps': steps, 'trail': _hop_trail(steps) if len(steps) > 1 else [],
+                   'insecure': any(step['insecure'] for step in steps),
+                   'identicon': identicon(host) if (host := urlparse(hops[-1] if hops else url).hostname or '') else None,
+                   'host': host,
+                   'uuid': uuid, 'title': display.get('title') or '', 'href': display['capture_url'],
+                   'url': url, 'hops': hops,
+                   'redirects_href': display.get('download_redirects'),
+                   'categories': row.get('categories', []), 'nodes': display.get('nodes', []),
+                   'hostnames': display.get('hostnames', []), 'hostnames_label': hostnames_label,
+                   'time': row['capture_time']}
+        row['html'] = {'capture': str(capture_cell(capture)), 'time': str(time_cell(capture))}
+    return rows
+
+
 @app.route('/tables/<string:table_name>/', methods=['POST'])
 @app.route('/tables/<string:table_name>/<string:value>', methods=['POST'])
 @cache.cached(timeout=60, unless=lambda: flask_login.current_user.is_authenticated)
@@ -3937,6 +4010,7 @@ def post_table(table_name: str, value: str='') -> Response:
             prepared_captures.append({
                 'page': {'display': {'title': title,
                                      'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                                      'submitted_url': redirects[0],
                                      'redirects': redirects[1:] if len(redirects) > 1 else [],
                                      'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -3948,7 +4022,7 @@ def post_table(table_name: str, value: str='') -> Response:
             })
             if capture_uuid in categories:
                 prepared_captures[-1]['categories'] = sorted(categories[capture_uuid])
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'categoriesTable':
         prepared_captures = []
@@ -3978,6 +4052,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -3987,7 +4062,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'cookieNameTable':
         cookie_name = unquote_plus(value.strip())
@@ -4004,6 +4079,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -4013,7 +4089,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'bodyHashDetailsTable':
         body_hash = value.strip()
@@ -4030,6 +4106,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -4039,7 +4116,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'identifierDetailsTable':
         identifier_type, identifier = unquote_plus(value.strip()).split('|')
@@ -4056,6 +4133,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid)
@@ -4064,7 +4142,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'hashTypeDetailsTable':
         hash_type, h = value.strip().split('|')
@@ -4081,6 +4159,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid)
@@ -4089,7 +4168,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'faviconDetailsTable':
         total, captures = get_favicon_investigator(value.strip(), offset=start, limit=length, search=search)
@@ -4105,6 +4184,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid)
@@ -4113,7 +4193,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'cloudflareNSDetailsTable':
         cloudflare_ns = value.strip()
@@ -4131,6 +4211,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -4140,7 +4221,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'ipTable':
         total, captures = get_ip_investigator(value.strip(), offset=start, limit=length, search=search)
@@ -4157,6 +4238,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -4167,7 +4249,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'hostnameTable':
         total, captures = get_hostname_investigator(value.strip(), offset=start, limit=length, search=search)
@@ -4183,6 +4265,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -4192,7 +4275,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'tldTable':
         total, captures = get_tld_investigator(value.strip(), offset=start, limit=length, search=search)
@@ -4208,6 +4291,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -4217,7 +4301,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'domainTable':
         total, captures = get_domain_investigator(value.strip(), offset=start, limit=length, search=search)
@@ -4233,6 +4317,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -4242,7 +4327,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'urlTable':
         url = base64.urlsafe_b64decode(value.strip()).decode()
@@ -4259,6 +4344,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -4268,7 +4354,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'urlsTable':
         tree_uuid = value.strip()
