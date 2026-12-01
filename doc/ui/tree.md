@@ -174,6 +174,12 @@ mode, no colour set by JavaScript.
   the panel on a phone); it used `scrollIntoView`, which could leave it under the panel.
   The node is scrolled into view and its card pulses three times (`g.node.is-located`;
   a thicker border only with reduced motion). It used to draw a blinking arrow.
+- **Keyboard shortcuts** (`#tree-shortcuts`, bottom left, folded like the legend; not
+  on a phone): the tree (select, unselect, details, Tab, buttons of a node, zoom, drag),
+  find a node, the side panel (close a tab, open a link in a new tab, move and close the
+  tabs, resize) and the rest (Esc for fullscreen and dialogs, the Whois download). Only
+  shortcuts that exist: update it with the code. The toasts of that corner sit above it,
+  hidden while it is open.
 - **Fullscreen** (`#tree-fullscreen`, `js/capture_page.js`): only the capture bar, the
   tree and the panels; the site header and the footers hidden (`body.lk-focus-mode`),
   the browser in fullscreen when it allows it. Esc or a second click leaves.

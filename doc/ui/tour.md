@@ -4,15 +4,18 @@ A guided tour of the page, for beginners: the explained element is highlighted
 (a hole in a dark veil) and a card explains it, with Previous / Next / Stop.
 Every page extending `layouts/page.html` can have one. **The capture page** (it does
 not use `layouts/page.html`) loads `js/components/tour.js` and `tour.css` itself and
-has its tour at the end of `tree/tree.html`: the capture bar and its menus, zoom, center,
-background, legend & filter, a node, the final page, fold a branch; then the tour opens
-the details of the node of the final page (else the first node) in the side panel, its
-first URL open, and explains them: the node and its buttons, the flags, the
-sections (URLs, Resources, Cookies, Network, IPs, DNS), a URL, open it alone, Exchange /
-Body / Cookies; last, the right click on a selected text (search on Lookyloo, decode,
-[decode-menu.md](decode-menu.md)). When the tour stops, the details it opened are
-closed (not the ones that were already open). It is not part of
-the full tour.
+has its tour at the end of `tree/tree.html`, written for a demo: the page, what was
+captured, the screenshot, the Capture / Analysis / Actions / Download menus, Hide menu,
+find a node, zoom and move, fullscreen, center, Display, legend & filter (any / all,
+select all matches), a node and its chips, the final page and its favicon, view from
+here, fold, selecting several nodes; then the tour opens the details of the node of the
+final page (else the first node) in the side panel, its first URL open, and explains
+them: the node and its buttons, the flags, the sections (URLs, Resources, Cookies,
+Network, IPs, DNS), a URL, open it alone, Request / Response; then the right click on a
+selected text (search on Lookyloo, decode, [decode-menu.md](decode-menu.md)), the
+keyboard shortcuts, and a last step. When the tour stops, the details it opened are
+closed (not the ones that were already open). Keep it in step with the page: a new
+feature of the tree gets its step. It is not part of the full tour.
 
 The "Tutorial" button of the site header (`#lk-tour-menu-btn`) offers:
 

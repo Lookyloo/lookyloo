@@ -264,20 +264,25 @@
 {# Tutorial of the capture page (js/components/tour.js): steps whose element is missing or
    hidden (a menu entry this instance does not have, no final page...) are skipped #}
 {{ tour([
-  (None, "The capture of a page", "Everything the browser loaded for the captured URL, as a tree: each card is a host (a domain), each line goes from the host that loaded it. The first page is on the left."),
-  (".lk-capture-identity", "What was captured", "The title and URL of the page (copy it with the icon next to it), when it was captured, its redirects and its visibility."),
-  (".lk-capture-thumb", "Screenshot", "The page as the browser rendered it: click to see it in full."),
-  ("#capture-menu-btn", "Capture", "What was recorded: details and statistics, cookies and storage, console, downloads, video, screenshot. Each entry opens a panel on the right; the tree stays usable."),
-  ("#tools-menu-btn", "Analysis", "The capture from other angles: third party reports, MISP, history, and the lists of its resources, IPs, hostnames, URLs, favicons and identifiers, each with the other captures where it was seen."),
-  ("#actions-menu-btn", "Actions", "Capture again, monitor, change the visibility, push to MISP or another Lookyloo, manage the categories."),
-  ("#download-menu-btn", "Download", "The screenshot, a picture of this tree, the requests and responses (HAR), the whole capture to import elsewhere, and the forensic acquisition."),
-  ("#tree-zoom", "Zoom", "Zoom in and out (Ctrl + wheel works too); click the percentage to go back to 100 %. Drag the background to move around."),
-  ("#tree-center", "Center", "Back to the first node of the tree."),
-  ("#tree-background-btn", "Background", "The background of the tree: columns (one per depth), dots or plain."),
-  ("#legend", "Legend & filter", "What the icons of the nodes mean. Click an icon to highlight the nodes that have it; the icons that are not in this capture are listed apart."),
-  ("g.node .node_data", "A node", "A host: its name, and icons for what it loaded (scripts, images…) and what is worth a look (POST, cookies, downloads, HTTP, known or malicious content). Click it for its details in the side panel."),
-  ("g.node.is-final-page .lk-node-thumbnail", "The final page", "The node of the page shown at the end of the capture, with a thumbnail of its screenshot: click it to see the screenshot."),
-  (".lk-node-toggle", "Fold a branch", "Hide what this node loaded, or show it again with the number of nodes folded."),
+  (None, "The capture of a page", "Everything the browser loaded when Lookyloo opened the URL, drawn as a tree: each card is a host (a domain), each line goes from the host that loaded it to what it loaded. The first page is on the left, read the tree from left to right."),
+  (".lk-capture-identity", "What was captured", "The title of the page, its URL (copy it with the icon next to it), when it was captured, how many redirects it went through and who can see it (public, unlisted or private)."),
+  (".lk-capture-thumb", "Screenshot", "The page as the browser showed it at the end of the capture. Click it to see it in full; it is blurred at first, in case the page is not one you want to see."),
+  ("#capture-menu-btn", "Capture", "What was recorded: details and statistics, cookies and storage left in the browser, console messages, downloads, video and screenshot. Every entry opens a panel on the right: the tree stays usable next to it."),
+  ("#tools-menu-btn", "Analysis", "The capture from other angles: what third party services say, MISP, history, and the lists of its resources, IP addresses, hostnames, URLs, favicons and identifiers. In each list, View all captures shows the other captures that have the same value."),
+  ("#actions-menu-btn", "Actions", "Do something with this capture: capture it again, monitor it, change who can see it, push it to MISP or to another Lookyloo, give it categories."),
+  ("#download-menu-btn", "Download", "Save the capture: the screenshot, a picture of this tree, every request and response (HAR), the whole capture to import in another Lookyloo, or the forensic acquisition with its hashes and timestamps."),
+  ("#capture_fold", "More room", "Hide menu folds the capture bar to one line (the title is then written after Title:); Show menu opens it again. The choice is remembered."),
+  ("#tree-search", "Find a node", "Type a hostname, an IP or a name server: the matching nodes are outlined and the others fade, folded branches open. Enter and Shift + Enter go from one match to the next; the cross clears the search."),
+  ("#tree-zoom .lk-zoom-pill", "Zoom and move", "Zoom in and out (Ctrl + mouse wheel works too), click the percentage to go back to 100 %. Drag the background with the mouse to move around a big tree."),
+  ("#tree-fullscreen", "Fullscreen", "Only the capture bar, the tree and the panels, the browser in fullscreen: handy for a demo or a small screen. Esc or the same button comes back."),
+  ("#tree-center", "Center", "Back to the node of the final page, the page the browser ended on."),
+  ("#tree-background-btn", "Display", "How the tree is shown: how many levels (1, 2, 3 or all, the deeper ones folded), whether the path to the node under the mouse is highlighted, and the background."),
+  ("#legend", "Legend & filter", "What each icon means, with how many nodes have it. Click one or several to highlight those nodes: with several, choose any (or) or all (and). Select all matches then selects them."),
+  ("g.node .node_data", "A node", "A host, with chips: first what is worth a look, in colour (Malicious and Executable or Download in red, POST, Unknown type, HTTP in orange, Known in green), then what it loaded (scripts, images, fonts…) with a count. Click the card for its details."),
+  (".lk-node-final-panel", "The final page", "The node of the page shown at the end of the capture, with its screenshot and its favicon: click the favicon to see it in large and find the other captures with the same icon."),
+  (".lk-node-view", "View from here", "Show the tree from this node only, to study one branch; the path at the top left goes back up, level by level."),
+  (".lk-node-toggle", "Fold a branch", "Hide what this node loaded, to make the tree smaller; folded, it shows how many nodes are hidden."),
+  (None, "Select several nodes", "Ctrl, Cmd or Shift + click on cards selects them; a bar at the bottom then offers to view the tree from one of them, open their details, find the other captures with their hostnames, copy the hostnames or export them. Esc unselects them."),
   {'selector': '#lk-side-panel', 'prepare': 'final-node', 'title': "The details of a node",
    'text': "A click on a node opens its details here, in the side panel: the tutorial opened the node of the final page. Its panels and the others you open stay in tabs: drag the edge to resize, Esc closes the panel."},
   {'selector': '.lk-panel-head', 'frame': 'side-panel', 'title': "The node",
@@ -292,11 +297,49 @@
    'text': "Open this URL alone in a page (a new tab) or in a window of its own, to keep it next to the tree."},
   {'selector': '.lk-node-url[open] .lk-node-url-tabs', 'frame': 'side-panel', 'title': "Request, Response",
    'text': "Request: the connection (server IP, HTTP version, TLS, certificate), the URL (as a tree too), its headers, the posted data and the cookies sent. Response: status and headers, redirect, then the body, the rendered page, the iFrames and the cookies received, each in its section."},
-  (None, "Right click a selected text", "Anywhere, select a text and right click it: Search on Lookyloo opens the section it looks like (IP, URL, hostname, hash, cookie name: the detected ones first, every other one still a choice), and Decode shows it from Base64, URL encoding or hexadecimal. Shift + right click keeps the menu of the browser.")
+  (None, "Right click a selected text", "Anywhere, select a text and right click it: Search on Lookyloo opens the section it looks like (IP, URL, hostname, hash, cookie name: the detected ones first, every other one still a choice), and Decode shows it from Base64, URL encoding or hexadecimal. Shift + right click keeps the menu of the browser."),
+  ("#tree-shortcuts", "Keyboard shortcuts", "Every shortcut of this page, folded here at the bottom left."),
+  (None, "Your turn", "Start with the final page or with the coloured chips: they are the quickest way to see what this page does. The Tutorial menu at the top right shows this tour again.")
 ]) }}
 
 {# Panels of the menus, as tabs (js/side_panel.js) #}
 {% include 'tree/side_panel.html' %}
+
+{# Keyboard shortcuts, bottom left, folded like the legend (only what really works:
+   js/tree.js, js/side_panel.js, js/capture_page.js, js/components/whois.js) #}
+<details class="lk-tree-shortcuts" id="tree-shortcuts">
+  <summary>{{ render_icon('keyboard') }}<span>Keyboard shortcuts</span></summary>
+  <div class="lk-shortcuts-body">
+    <h3>Tree</h3>
+    <dl>
+      <dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> / <kbd>Shift</kbd> + click</dt><dd>Select a node (several), then act on them</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Unselect every node</dd>
+      <dt>Click, <kbd>Enter</kbd></dt><dd>The details of a node</dd>
+      <dt><kbd>Tab</kbd></dt><dd>From node to node, and to their buttons</dd>
+      <dt><kbd>Enter</kbd> / <kbd>Space</kbd></dt><dd>On a button of a node: fold, view from here, bookmark…</dd>
+      <dt><kbd>Ctrl</kbd> + wheel</dt><dd>Zoom</dd>
+      <dt>Drag the background</dt><dd>Move around the tree</dd>
+    </dl>
+    <h3>Find a node</h3>
+    <dl>
+      <dt><kbd>Enter</kbd> / <kbd>Shift</kbd> + <kbd>Enter</kbd></dt><dd>Next / previous match</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Clear the search</dd>
+    </dl>
+    <h3>Side panel</h3>
+    <dl>
+      <dt><kbd>Esc</kbd></dt><dd>Close the current tab</dd>
+      <dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + click</dt><dd>A link of a panel in a new tab</dd>
+      <dt>Middle click on a tab</dt><dd>Close it</dd>
+      <dt><kbd>Shift</kbd> + <kbd>←</kbd> / <kbd>→</kbd></dt><dd>On a tab: move it</dd>
+      <dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd>On the edge of the panel: resize it</dd>
+    </dl>
+    <h3>Elsewhere</h3>
+    <dl>
+      <dt><kbd>Esc</kbd></dt><dd>Leave fullscreen, close a dialog (Whois, favicon)</dd>
+      <dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> / <kbd>Shift</kbd> + click on Whois</dt><dd>Download the text instead</dd>
+    </dl>
+  </div>
+</details>
 
 {# Legend & icon filter (js/tree.js, setupLegendFilter) #}
 {% include 'tree/legend.html' %}

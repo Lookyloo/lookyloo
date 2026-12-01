@@ -674,3 +674,44 @@ g.node.is-multi-selected .lk-node-card {
 .lk-legend-signal.is-danger { --lk-signal: var(--lk-color-danger); background: var(--lk-color-danger); border-color: var(--lk-color-danger); color: var(--lk-color-on-accent); }
 .lk-legend-signal.is-warning { --lk-signal: var(--lk-color-warning); }
 .lk-legend-signal.is-success { --lk-signal: var(--lk-color-success); }
+
+/* Keyboard shortcuts (tree/tree.html, #tree-shortcuts): bottom left, folded like the legend */
+.lk-tree-shortcuts {
+  position: fixed;
+  left: var(--lk-space-3);
+  bottom: var(--lk-space-3);
+  z-index: 1020;
+  max-width: min(26rem, calc(100vw - 2rem));
+  max-height: 60vh;
+  overflow-y: auto;
+  border: 1px solid var(--lk-color-rule);
+  border-radius: var(--lk-radius-lg);
+  background: var(--lk-color-surface);
+  box-shadow: var(--lk-shadow-sm);
+  color: var(--lk-color-ink);
+  cursor: auto;
+}
+.lk-tree-shortcuts > summary {
+  position: sticky; top: 0;
+  display: flex; align-items: center; gap: var(--lk-space-2);
+  padding: var(--lk-space-2) var(--lk-space-3);
+  background: var(--lk-color-surface);
+  font-weight: var(--lk-font-weight-semibold);
+  cursor: pointer;
+}
+.lk-tree-shortcuts[open] > summary { border-bottom: 1px solid var(--lk-color-rule); }
+.lk-shortcuts-body { padding: var(--lk-space-2) var(--lk-space-3) var(--lk-space-3); font-size: var(--lk-font-size-sm); }
+.lk-shortcuts-body h3 { margin: var(--lk-space-3) 0 var(--lk-space-1); font-size: var(--lk-font-size-xs); text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--lk-color-muted); }
+.lk-shortcuts-body h3:first-child { margin-top: var(--lk-space-1); }
+.lk-shortcuts-body dl { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem var(--lk-space-3); margin: 0; }
+.lk-shortcuts-body dt { font-weight: var(--lk-font-weight-medium, 500); white-space: nowrap; }
+.lk-shortcuts-body dd { margin: 0; color: var(--lk-color-muted); }
+.lk-shortcuts-body kbd { padding: 0 0.35rem; border: 1px solid var(--lk-color-rule-strong); border-bottom-width: 2px; border-radius: 4px;
+  background: var(--lk-color-surface-2); color: var(--lk-color-ink); font-family: var(--lk-font-mono); font-size: 0.75rem; }
+/* The toasts of the capture page (bottom left) go above it */
+@media (min-width: 577px) { body.lk-capture-page .lk-toasts { bottom: calc(var(--lk-side-panel-bottom, 0px) + 60px); } }
+/* A phone has no keyboard shortcuts to learn */
+@media (max-width: 767.98px) { .lk-tree-shortcuts { display: none; } }
+/* While the shortcuts are open, the toasts (same corner) wait hidden */
+body:has(#tree-shortcuts[open]) .lk-toasts { visibility: hidden; }
