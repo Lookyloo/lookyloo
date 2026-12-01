@@ -815,16 +815,19 @@ function setupCapturePanels(root = document) {
             if (!option) return;
             label.dataset.lkMisp = '';
             label.title = option.value;
-            const [namespace, ...rest] = option.label.split(' ');
             const marking = (option.kind || '').startsWith('markings');
             label.classList.add(marking ? 'is-marking' : 'is-tag');
             if (option.kind === 'markings-clear') label.classList.add('is-clear');
-            if (!rest.length) return;
-            const small = document.createElement('small');
-            small.textContent = namespace;
+            // namespace and predicate small, then the value (misp_tag_option())
+            const parts = [option.namespace, option.predicate].filter(Boolean).map(part => {
+                const small = document.createElement('small');
+                small.textContent = part;
+                return small;
+            });
+            if (!parts.length) return;
             const value = document.createElement(marking ? 'b' : 'span');
-            value.textContent = rest.join(' ');
-            label.replaceChildren(small, value);
+            value.textContent = option.shown;
+            label.replaceChildren(...parts, value);
         };
         customElements.whenDefined('vt-tags').then(() => {
             const shadow = field.shadowRoot;
