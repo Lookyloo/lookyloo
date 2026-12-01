@@ -34,7 +34,10 @@ VITRINE_SHA256 = '9b14b0db5b9cb8f1956685f6e6dc18e8b03fe4a0a743c74d8c5075ce4e63db
 # The modules the website imports (js/capture_panels.js, js/components/): each one is
 # copied with the chunks it imports, nothing else of vitrine
 VITRINE_MODULES = ('api.js', 'vt-json.js', 'vt-table.js', 'vt-stats.js', 'vt-log.js',
-                   'vt-tags.js', 'vt-terminal.js', 'vt-skeleton.js')
+                   'vt-tags.js', 'vt-terminal.js', 'vt-skeleton.js',
+                   # The details of a node (js/node_panel.js)
+                   'vt-code.js', 'vt-cookies.js', 'vt-diff.js', 'vt-dns.js', 'vt-gallery.js',
+                   'vt-headers.js', 'vt-http.js', 'vt-url.js', 'vt-waterfall.js')
 # Syntax highlighting: vitrine has bash, diff, javascript, json, markdown, plaintext,
 # python, shell, xml and yaml built in, these ones are loaded when a text needs them
 VITRINE_LANGUAGES = ('css', 'http')
