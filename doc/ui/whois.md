@@ -7,7 +7,7 @@ shown in a dialog, not downloaded as a file: `js/components/whois.js`
 `css/components/whois.css`.
 
 - The eyes of Lookyloo while the whois servers answer, then `<vt-whois>` of vitrine
-  (vitrine 9081e68d7f or later, loaded the first time: `js/components/vitrine.js`
+  (vitrine 0.15.0 or later, loaded the first time: `js/components/vitrine.js`
   then `vendor/vitrine/esm/vt-whois.js`), on its **Terminal** view (the answer as
   printed, line numbers, keys) by default; its **Details** view is a tab away
   (registrar, dates and what is left before expiry, statuses explained, name servers
