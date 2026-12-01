@@ -1592,7 +1592,10 @@ def misp_tag_option(tag: dict[str, Any]) -> dict[str, Any]:
     '''A tag of misp_tag_view() as an option of a vitrine <vt-tags>: the full name is
     the value, its colour the accent, grouped by lane (Push to MISP).'''
     # kind: the lane, styled like MISP 3 (vt-tags::part(tag-kind-<lane>), capture-panels.css)
-    option: dict[str, Any] = {'value': tag['name'], 'label': f"{tag['namespace']} {tag['value']}" if tag['namespace'] else tag['value'],
+    prefix = ' '.join(part for part in (tag['namespace'], tag['predicate']) if part)
+    option: dict[str, Any] = {'value': tag['name'], 'label': f"{prefix} {tag['value']}" if prefix else tag['value'],
+                              # the parts, for the labels rebuilt by js/capture_panels.js
+                              'namespace': tag['namespace'], 'predicate': tag['predicate'], 'shown': tag['value'],
                               'group': tag['lane'].capitalize(), 'description': tag['name'],
                               'kind': 'markings-clear' if tag.get('clear') else tag['lane']}
     if tag.get('colour'):
@@ -1630,31 +1633,34 @@ def _misp_tag(tag: Any) -> dict[str, Any]:
     - markings: tlp:* and pap:* ("tlp amber", amber+strict as "amber*");
     - attribution: the galaxy clusters of actors, malware and tools (misp-galaxy:...);
     - behaviour: the ATT&CK techniques, as their ID (T1566.002);
-    - classification: the other tags, "circl:incident-classification="phishing"" as
-      namespace "incident-classification", value "phishing".
-    The colour goes in a style attribute: a hex colour only.'''
+    - classification: the other tags.
+    The parts of the name are kept apart: "circl:incident-classification="phishing""
+    is namespace "circl", predicate "incident-classification", value "phishing"
+    ("tlp:amber": no predicate). The colour goes in a style attribute: a hex colour only.'''
     name = str(tag.name)
     colour = str(getattr(tag, 'colour', '') or '')
-    namespace, value = '', name
+    namespace, predicate, value = '', '', name
     if ':' in name:
         namespace, value = name.split(':', 1)
         if '=' in value:
-            namespace, value = value.split('=', 1)
+            predicate, value = value.split('=', 1)
     value = value.strip('"')
-    lane = 'classification'
+    # kind: actor / tool (attribution); cluster: the full name of the technique (behaviour)
+    lane, kind, cluster = 'classification', '', ''
     lowered = name.lower()
     if lowered.startswith(MISP_MARKINGS):
         lane = 'markings'
         namespace = namespace.lower()
         value = value.lower().replace('+strict', '*')
     elif lowered.startswith('misp-galaxy:'):
-        galaxy = namespace  # misp-galaxy:<galaxy>="<cluster>"
-        if galaxy.startswith('mitre-') and (technique := re.search(r'\bT\d{4}(?:\.\d{3})?\b', value)):
-            lane, namespace, value = 'behaviour', value, technique.group(0)
+        # misp-galaxy:<galaxy>="<cluster>": the galaxy is the predicate
+        if predicate.startswith('mitre-') and (technique := re.search(r'\bT\d{4}(?:\.\d{3})?\b', value)):
+            lane, cluster, value = 'behaviour', value, technique.group(0)
         else:
             lane = 'attribution'
-            namespace = 'actor' if galaxy in ('threat-actor', 'groups', 'intrusion-set', 'mitre-intrusion-set') else 'tool'
-    return {'name': name, 'namespace': namespace, 'value': value, 'lane': lane,
+            kind = 'actor' if predicate in ('threat-actor', 'groups', 'intrusion-set', 'mitre-intrusion-set') else 'tool'
+    return {'name': name, 'namespace': namespace, 'predicate': predicate, 'value': value,
+            'lane': lane, 'kind': kind, 'cluster': cluster,
             'colour': colour if re.fullmatch(r'#[0-9a-fA-F]{3,8}', colour) else None,
             # tlp:clear / tlp:white are white: a grey border instead, like MISP 3
             'clear': lowered in ('tlp:clear', 'tlp:white')}
