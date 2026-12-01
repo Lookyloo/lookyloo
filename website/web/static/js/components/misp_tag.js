@@ -75,16 +75,11 @@ window.lkMispTag = lkMispTag;
 function lkMispTagView(name, colour = null) {
     // circl:incident-classification="phishing": namespace "circl", predicate
     // "incident-classification", value "phishing", kept apart; like _misp_tag()
-    let namespace = '';
-    let predicate = '';
-    let value = name;
-    if (name.includes(':')) {
-        [namespace, value] = [name.slice(0, name.indexOf(':')), name.slice(name.indexOf(':') + 1)];
-        if (value.includes('=')) {
-            [predicate, value] = [value.slice(0, value.indexOf('=')), value.slice(value.indexOf('=') + 1)];
-        }
-    }
-    value = value.replace(/^"|"$/g, '');
+    // namespace:predicate="value", namespace:value or value (MISP_TAG_PARTS in __init__.py)
+    const parts = /^(?:(?<namespace>[^:]*):(?:(?<predicate>[^=]*)=)?)?"?(?<value>.*?)"?$/s.exec(name)?.groups || {};
+    let namespace = parts.namespace || '';
+    const predicate = parts.predicate || '';
+    let value = parts.value ?? name;
     const lowered = name.toLowerCase();
     let lane = 'classification';
     let kind = '';
