@@ -208,6 +208,10 @@
     <button type="button" id="tree-zoom-reset" title="Reset the zoom to 100 %" aria-label="Reset the zoom">100 %</button>
     <button type="button" id="tree-zoom-in" title="Zoom in" aria-label="Zoom in">{{ render_icon('plus-lg') }}</button>
   </div>
+  {# Fullscreen (js/capture_page.js): the capture bar, the tree and the panels only, the
+     browser in fullscreen; Esc or a second click comes back #}
+  <button type="button" class="lk-tree-chip" id="tree-fullscreen" aria-pressed="false"
+          title="Fullscreen: only the capture bar, the tree and the panels (Esc to leave)" aria-label="Fullscreen">{{ render_icon('arrows-fullscreen') }}<span>Fullscreen</span></button>
   <button type="button" class="lk-tree-chip" id="tree-center" title="Center: back to the first node of the tree" aria-label="Center: back to the first node of the tree">{{ render_icon('bullseye') }}<span>Center</span></button>
   {# Display of the tree, one menu (js/tree.js): levels shown (setDepth), path to the node
      under the pointer (setPathHover, off by default), background (setBackground) #}

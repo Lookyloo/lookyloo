@@ -665,3 +665,12 @@ g.node.is-multi-selected .lk-node-card {
   background: none; color: var(--lk-color-ink); font-size: var(--lk-font-size-xs); }
 .lk-legend-mode button[aria-pressed="true"] { border-color: var(--lk-color-accent); background: var(--lk-color-accent-soft);
   color: var(--lk-color-accent); font-weight: var(--lk-font-weight-semibold); }
+
+/* Legend: the signals with the icon and colour of their chip on the nodes (.lk-node-icon.is-signal) */
+.lk-legend-signal { --lk-signal: var(--lk-color-accent); display: inline-flex; align-items: center; justify-content: center;
+  flex: none; width: 22px; height: 18px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--lk-signal) 70%, transparent);
+  background: color-mix(in srgb, var(--lk-signal) 14%, var(--lk-color-surface)); color: color-mix(in srgb, var(--lk-signal) 80%, var(--lk-color-ink)); }
+.lk-legend-signal .bi { width: 12px; height: 12px; }
+.lk-legend-signal.is-danger { --lk-signal: var(--lk-color-danger); background: var(--lk-color-danger); border-color: var(--lk-color-danger); color: var(--lk-color-on-accent); }
+.lk-legend-signal.is-warning { --lk-signal: var(--lk-color-warning); }
+.lk-legend-signal.is-success { --lk-signal: var(--lk-color-success); }
