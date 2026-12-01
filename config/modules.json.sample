@@ -126,6 +126,7 @@
     "admin_only": false
   },
   "CIRCLPDNS": {
+    "url": "https://www.circl.lu/pdns/query",
     "user": null,
     "password": null,
     "allow_auto_trigger": true,
@@ -161,7 +162,7 @@
     "Hashlookup": "Module to query Hashlookup (https://github.com/adulau/hashlookup-server). URL set to none means querying the public instance.",
     "FOX": "Submission only interface by and for CCCS",
     "Pandora": "Submission only interface for https://github.com/pandora-analysis/",
-    "CIRCLPDNS": "Module to query CIRCL Passive DNS (https://www.circl.lu/services/passive-dns/)",
+    "CIRCLPDNS": "Module to query CIRCL Passive DNS (https://www.circl.lu/services/passive-dns/), with the user and password of a CIRCL account. url: CIRCL by default, or another server speaking the Passive DNS Common Output Format (https://datatracker.ietf.org/doc/html/draft-dulaunoy-dnsop-passive-dns-cof).",
     "AIL": "Module to submit URLs to AIL Framework (https://github.com/CIRCL/AIL-framework)",
     "OnionLookup": "Module to get details about an onion (https://github.com/ail-project/onion-lookup)",
     "IPASNHistory": "Module to query IPASN History (https://ipasnhistory.circl.lu/)",

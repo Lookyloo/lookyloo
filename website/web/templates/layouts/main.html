@@ -96,6 +96,11 @@
             {{get_sri('static', 'js/components/actions.js')}}
             nonce="{{ csp_nonce() }}"
             crossorigin="anonymous"></script>
+    {# Passive DNS tables (js/components/pdns.js, doc/ui/passive-dns.md) #}
+    <script src='{{ url_for('static', filename='js/components/pdns.js') }}'
+            {{get_sri('static', 'js/components/pdns.js')}}
+            nonce="{{ csp_nonce() }}"
+            crossorigin="anonymous"></script>
     {# Whois in a dialog (js/components/whois.js, doc/ui/whois.md) #}
     <script src='{{ url_for('static', filename='js/components/whois.js') }}'
             {{get_sri('static', 'js/components/whois.js')}}

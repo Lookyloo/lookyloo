@@ -13,6 +13,7 @@
 {% from 'macros/panel.html' import panel_header, panel_section, panel_empty %}
 {% from 'macros/node.html' import body_facts, cookie_origins, more_info, more_info_button, whois_button, bgp_button, bgp_ip_button with context %}
 {% from 'macros/macros.html' import pandora_submit %}
+{% from 'macros/pdns.html' import pdns_table %}
 
 {% block title %}Details for {{ hostnode.idna or hostnode.name }}{% endblock %}
 
@@ -121,9 +122,14 @@
         {{ render_icon('bar-chart-steps') }} Network</button>
     </li>
     <li class="nav-item" role="presentation">
-      <button title="The DNS answers and the IP addresses of this hostname" class="nav-link" id="lk-node-tab-dns" data-bs-toggle="tab" data-bs-target="#lk-node-dns"
+      <button title="The IP addresses of this hostname: answered by the DNS, connected to by the browser" class="nav-link" id="lk-node-tab-ips" data-bs-toggle="tab" data-bs-target="#lk-node-ips"
+              type="button" role="tab" aria-controls="lk-node-ips" aria-selected="false">
+        {{ render_icon('hdd-network') }} IPs{% if all_ips %} <span class="lk-panel-count" title="{{ all_ips|length }} IP address(es)">{{ all_ips|length }}</span>{% endif %}</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button title="The DNS of this hostname: Passive DNS (what was seen over time), the queries of Lookyloo, the chain of CNAMEs" class="nav-link" id="lk-node-tab-dns" data-bs-toggle="tab" data-bs-target="#lk-node-dns"
               type="button" role="tab" aria-controls="lk-node-dns" aria-selected="false">
-        {{ render_icon('globe2') }} IPs &amp; DNS{% if all_ips %} <span class="lk-panel-count" title="{{ all_ips|length }} IP address(es)">{{ all_ips|length }}</span>{% endif %}</button>
+        {{ render_icon('globe2') }} DNS</button>
     </li>
   </ul>
 
@@ -430,7 +436,8 @@
              'known': 'malicious' if r.malicious else ('known' if r.known else ''),
              'download': url_for('get_ressource', tree_uuid=tree_uuid, node_uuid=r.urlnode, seed=seed),
              'more': url_for('body_hash_details', body_hash=r.hash),
-             'more_page': url_for('body_hash_details', body_hash=r.hash, from_popup=True)}) %}
+             'more_page': url_for('body_hash_details', body_hash=r.hash, from_popup=True),
+             'pandora': url_for('pandora_submit', tree_uuid=tree_uuid, seed=seed) if has_pandora else None}) %}
       {% endfor %}
       <vt-table class="lk-vitrine lk-node-resources" data-lk-resources variant="full" row-numbers="false" selectable="none"
                 reorderable="false" expandable="false" wrap layout="table" filters="false" fullscreen="false"
@@ -447,9 +454,8 @@
       <p class="lk-node-note" data-lk-note hidden></p>
     </div>
 
-    {# ---------- DNS and IP addresses ---------- #}
-    <div class="tab-pane fade" id="lk-node-dns" role="tabpanel" aria-labelledby="lk-node-tab-dns">
-
+    {# ---------- IP addresses ---------- #}
+    <div class="tab-pane fade" id="lk-node-ips" role="tabpanel" aria-labelledby="lk-node-tab-ips">
       {% if all_ips %}
       {# vitrine table (js/node_panel.js, setupIps): one row per IP, its buttons under it #}
       {% set ip_rows = [] %}
@@ -473,9 +479,21 @@
                 reorderable="false" expandable="false" wrap layout="table" filters="false" fullscreen="false"
                 page-size="25" label="IP addresses ({{ ip_rows|length }})"></vt-table>
       <script type="application/json" id="lk-node-ips-data">{{ ip_rows|tojson }}</script>
+      {% else %}
+      {{ panel_empty('No IP address', 'No DNS answer and no address the browser connected to for this hostname.', icon_name='hdd-network') }}
+      {% endif %}
+    </div>
+
+    {# ---------- DNS: Passive DNS first (shown directly), the queries of Lookyloo, the CNAMEs ---------- #}
+    <div class="tab-pane fade" id="lk-node-dns" role="tabpanel" aria-labelledby="lk-node-tab-dns">
+      {% if circl_pdns_available %}
+      {% call panel_section('Passive DNS', icon_name='clock-history') %}
+      <p class="lk-node-muted lk-node-small">What the Passive DNS of this instance saw for {{ hostnode.name }} over time: every answer, when it was first and last seen, how many times.</p>
+      {{ pdns_table(hostnode.name) }}
+      {% endcall %}
       {% endif %}
 
-      {# Then the standalone DNS queries of Lookyloo, and the chain of CNAMEs #}
+      {# The standalone DNS queries of Lookyloo, and the chain of CNAMEs #}
       {% if dns_records %}
       <vt-dns search class="lk-vitrine" variant="full" copy data-lk-node="dns" label="Standalone DNS queries"></vt-dns>
       <p class="lk-node-muted lk-node-small">Queries made by Lookyloo when it built the tree, not by the browser (TTLs are not kept).</p>
@@ -502,20 +520,6 @@
       {% endcall %}
       {% endif %}
 
-      {% if circl_pdns_available %}
-      {% call panel_section('CIRCL Passive DNS', icon_name='clock-history') %}
-      <details class="lk-pivot-details">
-        <summary>Show the Passive DNS records of {{ hostnode.name }}</summary>
-        <div class="table-responsive">
-          {# ID and data-* read by js/render_tables.js #}
-          <table id="CIRCL_pdns_table" name="CIRCL_pdns_table" class="table lk-pivot-table"
-                 data-query="{{ hostnode.name }}" data-live=true>
-            <thead><tr><th>First seen</th><th>Last seen</th><th>RR type</th><th class="text-break">R data</th><th class="text-break">RR name</th></tr></thead>
-          </table>
-        </div>
-      </details>
-      {% endcall %}
-      {% endif %}
     </div>
   </div>
 </div>

@@ -1,0 +1,13 @@
+{#
+  A Passive DNS table (module CIRCLPDNS): a vitrine table filled by js/components/pdns.js
+  from /pdns_records/<query>. Doc: doc/ui/passive-dns.md
+
+    {% from 'macros/pdns.html' import pdns_table %}
+    {{ pdns_table('example.com') }}                  live lookup
+    {{ pdns_table('example.com', live=False) }}      the last lookup kept (Historical lookups)
+#}
+{% macro pdns_table(query, live=True, label='Passive DNS') -%}
+<vt-table class="lk-vitrine lk-pdns" data-lk-pdns="{{ query }}" data-lk-pdns-live="{{ 'true' if live else 'false' }}"
+          variant="full" row-numbers="false" selectable="none" reorderable="false" expandable="false" wrap
+          layout="table" filters="false" fullscreen="false" page-size="25" label="{{ label }} of {{ query }}"></vt-table>
+{%- endmacro %}

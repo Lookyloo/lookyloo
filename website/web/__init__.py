@@ -3790,6 +3790,50 @@ def admin_monitoring_section(section: str) -> str | tuple[str, int]:
                            now=datetime.now().strftime('%H:%M:%S'), **data)
 
 
+@app.route('/pdns_records/<string:query>', methods=['GET'])
+def pdns_records(query: str) -> Response:
+    '''The Passive DNS records of a hostname or an IP (module CIRCLPDNS), as JSON for the
+    vitrine tables (js/components/pdns.js): the record as given by the server (Passive DNS
+    Common Output Format), its dates in ISO 8601, and the links to show next to its name and
+    its value (other captures, whois, BGP Ranking), only those this instance has.
+    live=1: asked now; else the last lookup kept by the module (Historical lookups).'''
+    if not lookyloo.circl_pdns.available:
+        return jsonify({'error': 'Passive DNS is not available on this instance.'})
+    query = query.strip()
+    live = request.args.get('live') in ('1', 'true')
+    records = lookyloo.circl_pdns.get_passivedns(query, live=live)
+    if records is None:
+        return jsonify({'error': 'The Passive DNS server did not answer.' if live else 'No historical lookup for this value yet.'})
+
+    def links(value: str) -> dict[str, str | None]:
+        try:
+            ip = ipaddress.ip_address(value)
+        except ValueError:
+            ip = None
+        if ip:
+            return {'more': url_for('ip_details', ip=ip.compressed), 'more_page': url_for('ip_details', ip=ip.compressed, from_popup=True),
+                    'panel': 'ipDetailsModal', 'kind': 'IP',
+                    'whois': url_for('whois', query=ip.compressed) if lookyloo.uwhois.available else None,
+                    'bgp': lookyloo.bgpranking.ip_url(ip.compressed)}
+        name = value.rstrip('.')
+        if '.' in name and ' ' not in name:
+            return {'more': url_for('hostname_details', hostname=name), 'more_page': url_for('hostname_details', hostname=name, from_popup=True),
+                    # A domain: its other captures only (Whois and BGP Ranking: IPs only)
+                    'panel': 'hostnameDetailsModal', 'kind': 'Hostname', 'whois': None, 'bgp': None}
+        return {}
+
+    rows: list[dict[str, Any]] = []
+    for record in sorted(records, key=lambda r: r.time_last_datetime, reverse=True):
+        rdata = record.rdata if isinstance(record.rdata, str) else ', '.join(record.rdata)
+        raw = record.raw
+        rows.append({'rrname': record.rrname, 'rrtype': record.rrtype, 'rdata': rdata,
+                     'time_first': record.time_first_datetime.isoformat(), 'time_last': record.time_last_datetime.isoformat(),
+                     'count': raw.get('count'), 'origin': raw.get('origin') or raw.get('sensor_id'),
+                     'rrname_links': links(record.rrname) if record.rrname.rstrip('.') != query.rstrip('.') else {},
+                     'rdata_links': links(rdata) if isinstance(record.rdata, str) and record.rrtype in ('A', 'AAAA', 'CNAME', 'NS', 'PTR', 'MX') else {}})
+    return jsonify({'query': query, 'records': rows})
+
+
 @app.route('/whois/<string:query>', methods=['GET'])
 @app.route('/whois/<string:query>/<int:email_only>', methods=['GET'])
 @file_response  # type: ignore[untyped-decorator]
@@ -4745,13 +4789,13 @@ def post_table(table_name: str, value: str='') -> Response:
                     data = ', '.join(record.rdata)
                 else:
                     data = record.rdata
+                rrname = escape(record.rrname)
 
-                if record.rrtype in ['A', 'AAAA']:
-                    # make the rrname a link to IP view
-                    rrname_url = url_for('ip_details', ip=record.rrname, from_popup=True)
-                    rrname = Markup('<a href="{url}">{rrname}</a>').format(url=rrname_url, rrname=record.rrname)
-                else:
-                    rrname = escape(record.rrname)
+                if record.rrtype in ['A', 'AAAA'] and isinstance(record.rdata, str):
+                    # An A / AAAA record: the IP is the rdata (the rrname is the hostname),
+                    # a link to the other captures with that IP
+                    rdata_url = url_for('ip_details', ip=record.rdata, from_popup=True)
+                    data = Markup('<a href="{url}">{ip}</a>').format(url=rdata_url, ip=record.rdata)
 
                 to_append = {
                     'time_first': record.time_first_datetime.isoformat(),
