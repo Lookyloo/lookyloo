@@ -151,18 +151,6 @@ g.node { transition: opacity var(--lk-transition-fast); }
 g.node.is-filter-dimmed { opacity: 0.2; }
 g.node.is-filter-match .node_data > rect { stroke: var(--lk-color-accent); stroke-width: 3px; }
 
-/* Fast categories*/
-.fast-categories {
-  border: 2px solid;
-  margin: 5px;
-  padding: 5px;
-}
-
-.fast-categories fieldset {
-  border: 1px solid;
-  padding: 5px;
-}
-
 /* ---- Dark mode ----
    The tree (js/tree.js) draws light colours: they are only replaced in dark mode,
    the light mode is unchanged. !important is needed for the colours js/tree.js
