@@ -1601,14 +1601,11 @@ def misp_tag_option(tag: dict[str, Any]) -> dict[str, Any]:
 
 
 @functools.cache
-def _category_colours() -> dict[str, Any]:
+def category_colours() -> dict[str, Any]:
+    '''All the colours of the categories (website/web/category_colours.json), read once:
+    for category_colour() and js/components/misp_tag.js (layouts/main.html).'''
     with (Path(__file__).parent / 'category_colours.json').open('rb') as f:
         return orjson.loads(f.read()).get('content-classification', {})
-
-
-def category_colours() -> dict[str, Any]:
-    '''All the colours of the categories, for js/components/misp_tag.js (layouts/main.html).'''
-    return _category_colours()
 
 
 app.jinja_env.globals['category_colours'] = category_colours
@@ -1617,7 +1614,7 @@ app.jinja_env.globals['category_colours'] = category_colours
 def category_colour(machinetag: str, predicate: str | None=None) -> str | None:
     '''The colour of a category of Lookyloo (website/web/category_colours.json): the one
     of the category itself, or of its type (predicate). Doc: doc/ui/misp-tags.md'''
-    colours = _category_colours()
+    colours = category_colours()
     if colour := colours.get('entries', {}).get(machinetag):
         return str(colour)
     if predicate is None and ':' in machinetag:
