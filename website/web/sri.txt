@@ -76,7 +76,7 @@
     "js/components/favicon_contrast.js": "JyGQd0Fam/HAL/awdys7iR6BA4pbqpRPYs2pTtEXgLDX94anQUQWNbQXS9eP08X0KtNjcr+T6i2h/oLJkJJgRg==",
     "js/components/ip_geo.js": "P6N2fm2VuDxLxW+WJ0FRsMe/TTqIAaaIJgcURq6JzYCoLOTQkDJAY6Fhx1p/O/rauTcNo58soricIe93rX7NNw==",
     "js/components/loader.js": "JvMpk0oSjIgVdGCacQ6+Isbby9n7O44KZQBhoohoD6xZeWpLkU6P/YNhr8Cv4r3hkVW+kMOrQXz/nEsq9VRK9Q==",
-    "js/components/misp_tag.js": "asKidnvWgjJz61he6FFa+w7dsjZvkAcwbhIT5lBVcEJwcJ3Q4ZDhkToz2KqS5rOCLmMsduHitQLiDUbnkpr9cA==",
+    "js/components/misp_tag.js": "4n8jp8EeGQ+eRwo+/vdkYgS3rmeDShX90Z/MWK014sqxlWreZLycOk6m2NiV9VD4CVejEo3mUy7gXaIzdE5YJw==",
     "js/components/pivot.js": "IvzXJ+1rN1u5g2pIoCfnSCCIPVHV7BnIjTshHIKUIUk1cx5HSlspSAwabd1Fy1lHs7q0LsI+Low7CK4PpcR5nQ==",
     "js/components/table_skeleton.js": "bmS/Au1Sumhn17WU6nOoVC8BHsbSCrSE7Es9gTss9gi+DCbhOeIK4kXvKuAHKciiaCMOcul2D88DXRcs5dhJTw==",
     "js/components/toasts.js": "P60vTnInT4BbEsMvVfcX4firmI65DnY+rXdiLo6ee4C2GyYeZs6Qcp7rTFw1E+nIm3KnuDsR2FhrOXhSCbAVKg==",

@@ -1798,6 +1798,10 @@ def category_colour(machinetag: str, predicate: str | None=None) -> str | None:
 app.jinja_env.globals['category_colour'] = category_colour
 
 
+# namespace:predicate="value", namespace:value or value (the predicate only after a namespace)
+MISP_TAG_PARTS = re.compile(r'(?:(?P<namespace>[^:]*):(?:(?P<predicate>[^=]*)=)?)?"?(?P<value>.*?)"?', re.DOTALL)
+
+
 def _misp_tag(tag: Any) -> dict[str, Any]:
     '''A MISP tag split like the events index of MISP 3 shows it, in one of its lanes:
     - markings: tlp:* and pap:* ("tlp amber", amber+strict as "amber*");
@@ -1809,12 +1813,9 @@ def _misp_tag(tag: Any) -> dict[str, Any]:
     ("tlp:amber": no predicate). The colour goes in a style attribute: a hex colour only.'''
     name = str(tag.name)
     colour = str(getattr(tag, 'colour', '') or '')
-    namespace, predicate, value = '', '', name
-    if ':' in name:
-        namespace, value = name.split(':', 1)
-        if '=' in value:
-            predicate, value = value.split('=', 1)
-    value = value.strip('"')
+    parts = MISP_TAG_PARTS.fullmatch(name)
+    namespace, predicate, value = (parts.group('namespace') or '', parts.group('predicate') or '',
+                                   parts.group('value')) if parts else ('', '', name)
     # kind: actor / tool (attribution); cluster: the full name of the technique (behaviour)
     lane, kind, cluster = 'classification', '', ''
     lowered = name.lower()
