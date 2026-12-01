@@ -73,7 +73,7 @@
     "js/components/category_tag.js": "s4wvkR6dc+FZxEkqGQegCevbiiDUycolGCPNhvVEA3OD7jpd0jmaWK2Y72L48ApI+/hSLlpqhwedfMAUWzNW9Q==",
     "js/components/datatables.js": "IfuAW8SfkPRSscPApbJSLQzRuNGDPW501HFbA9XQQTsTWKtdM5K9FCewQelHvzh178HvcqR9Z6M5qEqB04Urkg==",
     "js/components/favicon_contrast.js": "JyGQd0Fam/HAL/awdys7iR6BA4pbqpRPYs2pTtEXgLDX94anQUQWNbQXS9eP08X0KtNjcr+T6i2h/oLJkJJgRg==",
-    "js/components/ip_geo.js": "0NyoBwLlIiuRmk+a7bm4AKmCGbIrnXrs+11gU0zHj2kxRHaB5PoCL3YZsiq2i1kzH9jACdFkWzCv2lwbd2uw8Q==",
+    "js/components/ip_geo.js": "P6N2fm2VuDxLxW+WJ0FRsMe/TTqIAaaIJgcURq6JzYCoLOTQkDJAY6Fhx1p/O/rauTcNo58soricIe93rX7NNw==",
     "js/components/loader.js": "JvMpk0oSjIgVdGCacQ6+Isbby9n7O44KZQBhoohoD6xZeWpLkU6P/YNhr8Cv4r3hkVW+kMOrQXz/nEsq9VRK9Q==",
     "js/components/misp_tag.js": "mpDzvTfRWC3NQqI+hgUc++/kcx4wP0wYAWsPL85UhVVPRJBNG1lpn0kkrgoQ9hJ0/OEM/vk14ZqT3Bwq7diuSg==",
     "js/components/pivot.js": "IvzXJ+1rN1u5g2pIoCfnSCCIPVHV7BnIjTshHIKUIUk1cx5HSlspSAwabd1Fy1lHs7q0LsI+Low7CK4PpcR5nQ==",
