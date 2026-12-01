@@ -432,8 +432,10 @@ const TABLES = {
         { key: 'element', label: 'Element', render: copyText },
         { key: 'download', label: 'File', width: 130, sortable: false,
           render: (value) => {
-              const link = tableButton('Download', 'Download the element', () => { window.location.href = value; });
-              return link;
+              // A link of this instance only (the value comes from the JSON of the page)
+              const href = sameOrigin(value);
+              if (!href) return el('span', 'lk-tt-none', '—');
+              return tableButton('Download', 'Download the element', () => { window.location.assign(href); });
           } },
         { key: 'time', label: 'Trusted timestamp', width: 210,
           render: (value, row) => {
@@ -521,8 +523,10 @@ const TABLES = {
           render: (value, row) => {
               const link = panelLink('', 'faviconDetailsModal', row.detail);
               link.title = 'Other captures with this favicon';
+              const src = faviconSrc(row.mimetype, value);
+              if (!src) return link;
               const img = el('img');
-              img.src = `data:${row.mimetype};base64,${value}`;
+              img.src = src;
               img.alt = 'Favicon';
               img.width = 32;
               img.height = 32;
@@ -620,6 +624,23 @@ const TABLES = {
     ],
 };
 
+// A URL of this instance, as an absolute href; null for any other origin or scheme
+const sameOrigin = (value) => {
+    try {
+        const url = new URL(value, location.origin);
+        return url.origin === location.origin ? url.href : null;
+    } catch (e) {
+        return null;
+    }
+};
+
+// data: URI of a favicon of the table, only for an image type and base64 data (the
+// values come from the JSON of the page: never text/html or anything else)
+const faviconSrc = (mimetype, data) => (
+    typeof mimetype === 'string' && /^image\/[a-z0-9.+-]+$/i.test(mimetype)
+    && typeof data === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(data)
+        ? `data:${mimetype};base64,${data}` : null);
+
 const readData = (element) => {
     const script = element.nextElementSibling;
     if (!script || script.type !== 'application/json') return null;
@@ -706,7 +727,8 @@ const setupTables = (root) => {
         // Favicons too light / too dark to be seen: their tone first (row.favicon_tone)
         const tones = table.dataset.lkTable === 'favicons' && window.lkFaviconTone
             ? Promise.all(rows.map(async row => {
-                row.favicon_tone = await window.lkFaviconTone(`data:${row.mimetype};base64,${row.favicon}`);
+                const src = faviconSrc(row.mimetype, row.favicon);
+                row.favicon_tone = src ? await window.lkFaviconTone(src) : null;
             }))
             : Promise.resolve();
         Promise.all([customElements.whenDefined('vt-table'), tones]).then(() => {

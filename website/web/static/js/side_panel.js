@@ -154,8 +154,13 @@
     const back_button = document.getElementById('lk-side-panel-back');
     const forward_button = document.getElementById('lk-side-panel-forward');
     const pageOf = (tab) => ({kind: tab.kind, modal: tab.modal, url: tab.url, title: tab.title});
+    // The fields of a page of the history, one by one (no Object.assign: CodeQL,
+    // prototype pollution)
     const show = (tab, page) => {
-        Object.assign(tab, page);
+        tab.kind = page.kind;
+        tab.modal = page.modal;
+        tab.url = page.url;
+        tab.title = page.title;
         loadRemote(tab);
         renderTabs();
     };
