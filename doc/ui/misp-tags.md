@@ -5,12 +5,15 @@ shows MISP tags or machinetags (MISP hits, Push to MISP, the categories of a
 capture), with their MISP colours.
 
 - **Split** (server side, `misp_tag_view(name, colour)` / `_misp_tag()` in
-  `website/web/__init__.py`, also a Jinja global): `{name, namespace, value, lane,
-  colour, clear}`. Lanes: `markings` (tlp:*, pap:*: "tlp amber", `amber+strict`
+  `website/web/__init__.py`, also a Jinja global): `{name, namespace, predicate, value,
+  lane, kind, cluster, colour, clear}`: the parts of the name are kept apart
+  (`circl:incident-classification="phishing"` is namespace `circl`, predicate
+  `incident-classification`, value `phishing`; galaxies: `kind` actor / tool,
+  `cluster` the full name of an ATT&CK technique). Lanes: `markings` (tlp:*, pap:*: "tlp amber", `amber+strict`
   as `amber*`), `attribution` (galaxy clusters of actors, malware, tools),
   `behaviour` (ATT&CK techniques as their ID) and `classification` (the other
-  tags: `circl:incident-classification="phishing"` gives the namespace
-  `incident-classification` and the value `phishing`). The colour is kept only
+  tags). Every part is shown: namespace and predicate small and grey before the
+  value, in every lane (`misp-galaxy` `threat-actor` APT28). The colour is kept only
   when it is a hex colour (it goes in a style attribute).
 - **Jinja**: `macros/misp.html`, `misp_tag(tag)` and `misp_lane(tags, shown)`
   ("+N" shows the others).
