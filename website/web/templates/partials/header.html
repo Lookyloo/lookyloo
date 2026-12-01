@@ -23,10 +23,18 @@
 <header class="lk-header">
   <nav class="navbar navbar-expand-lg lk-container" aria-label="Main navigation">
     <a class="navbar-brand lk-header-brand" href="{{ url_for('landing_page') }}">
+      <span class="lk-logo-wrap">
       <img id="navbar_logo" src="{{ url_for('static', filename='images/ui/lookyloo.png') }}"
            alt="Lookyloo" height="34"
            {{get_sri('static', 'images/ui/lookyloo.png')}}
            crossorigin="anonymous">
+      {% if is_christmas() %}
+      {# A Santa hat over the first two "o", from December 1 to January 6 (css/components/site.css,
+         .lk-xmas-hat): an image over the logo, so it keeps its colours in the dark theme #}
+      <img class="lk-xmas-hat" src="{{ url_for('static', filename='images/ui/santa-hat.svg') }}" alt="" aria-hidden="true"
+           {{get_sri('static', 'images/ui/santa-hat.svg')}} crossorigin="anonymous">
+      {% endif %}
+      </span>
     </a>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse"

@@ -488,6 +488,8 @@ app.jinja_env.globals.update(
      'load_custom_js': load_custom_js,
      'lookyloo_version': pkg_version,
      'ip_geo_enabled': lookyloo.ip_geolookup.available,
+     # The Santa hat on the logo (header and home page), from December 1 to January 6
+     'is_christmas': lambda: (date.today().month == 12 or (date.today().month == 1 and date.today().day <= 6)),
      # Page of an AS on BGP Ranking (module BGPRanking), None when it is not enabled
      'bgpranking_url': lookyloo.bgpranking.asn_url,
      'bgpranking_ip_url': lookyloo.bgpranking.ip_url,
