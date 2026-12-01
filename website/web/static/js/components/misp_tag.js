@@ -56,15 +56,15 @@ function lkMispTag(tag) {
             svg.setAttribute('height', '10');
             svg.setAttribute('fill', 'var(--lk-misp-gx-ink)');
             const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            path.setAttribute('d', LK_MISP_GX_ICONS[tag.namespace] || LK_MISP_GX_ICONS.tool);
+            path.setAttribute('d', LK_MISP_GX_ICONS[tag.kind] || LK_MISP_GX_ICONS.tool);
             svg.appendChild(path);
             node.appendChild(svg);
         }
-        text.textContent = tag.value;
+        text.append(small(tag.namespace), ' ', small(tag.predicate), ' ', tag.value);
     } else {
         node.classList.add('is-tag');
         Object.assign(node.style, {borderLeft: `3px solid ${tag.colour || 'var(--lk-color-rule)'}`, paddingLeft: '5px'});
-        if (tag.namespace) text.append(small(tag.namespace), ' ');
+        for (const part of [tag.namespace, tag.predicate]) if (part) text.append(small(part), ' ');
         text.append(tag.value);
     }
     node.appendChild(text);
@@ -73,31 +73,36 @@ function lkMispTag(tag) {
 window.lkMispTag = lkMispTag;
 
 function lkMispTagView(name, colour = null) {
+    // circl:incident-classification="phishing": namespace "circl", predicate
+    // "incident-classification", value "phishing", kept apart; like _misp_tag()
     let namespace = '';
+    let predicate = '';
     let value = name;
     if (name.includes(':')) {
         [namespace, value] = [name.slice(0, name.indexOf(':')), name.slice(name.indexOf(':') + 1)];
         if (value.includes('=')) {
-            [namespace, value] = [value.slice(0, value.indexOf('=')), value.slice(value.indexOf('=') + 1)];
+            [predicate, value] = [value.slice(0, value.indexOf('=')), value.slice(value.indexOf('=') + 1)];
         }
     }
     value = value.replace(/^"|"$/g, '');
     const lowered = name.toLowerCase();
     let lane = 'classification';
+    let kind = '';
+    let cluster = '';
     if (lowered.startsWith('tlp:') || lowered.startsWith('pap:')) {
         lane = 'markings';
         namespace = namespace.toLowerCase();
         value = value.toLowerCase().replace('+strict', '*');
     } else if (lowered.startsWith('misp-galaxy:')) {
         const technique = /\bT\d{4}(?:\.\d{3})?\b/.exec(value);
-        if (namespace.startsWith('mitre-') && technique) {
-            [lane, namespace, value] = ['behaviour', value, technique[0]];
+        if (predicate.startsWith('mitre-') && technique) {
+            [lane, cluster, value] = ['behaviour', value, technique[0]];
         } else {
             lane = 'attribution';
-            namespace = ['threat-actor', 'groups', 'intrusion-set', 'mitre-intrusion-set'].includes(namespace) ? 'actor' : 'tool';
+            kind = ['threat-actor', 'groups', 'intrusion-set', 'mitre-intrusion-set'].includes(predicate) ? 'actor' : 'tool';
         }
     }
-    return {name, namespace, value, lane, colour: /^#[0-9a-fA-F]{3,8}$/.test(colour || '') ? colour : null,
+    return {name, namespace, predicate, value, lane, kind, cluster, colour: /^#[0-9a-fA-F]{3,8}$/.test(colour || '') ? colour : null,
             clear: ['tlp:clear', 'tlp:white'].includes(lowered)};
 }
 
