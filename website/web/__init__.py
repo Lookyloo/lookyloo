@@ -1574,7 +1574,6 @@ def web_misp_lookup_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
                            misps_occurrences=misps_occurrences)
 
 
-MISP_THREAT_LEVELS = {1: 'High', 2: 'Medium', 3: 'Low', 4: 'Undefined'}
 # Tags shown as markings (like the Markings column of the events index of MISP 3)
 MISP_MARKINGS = ('tlp:', 'pap:')
 
@@ -1683,7 +1682,7 @@ MISP_ANALYSIS = {0: 'Initial', 1: 'Ongoing', 2: 'Complete'}
 
 def _misp_events(instance: Any, hits: dict[int, set[tuple[str, datetime]]], root_url: str, tree_uuid: str) -> list[dict[str, Any]]:
     '''The events of a MISP with values of the capture (Analysis > Search events on MISP):
-    their metadata (title, threat level, tags...) in one request, and each value found
+    their metadata (title, tags...) in one request, and each value found
     with the host node of the capture that has it (to show it in the tree).'''
     # Values looked up by get_misp_occurrences (the nodes up to the rendered page) -> host node
     where: dict[str, str] = {}
@@ -1715,7 +1714,6 @@ def _misp_events(instance: Any, hits: dict[int, set[tuple[str, datetime]]], root
             'url': f'{root_url}/events/view/{event_id}',
             'info': getattr(event, 'info', None) or f'Event {event_id}',
             'date': str(getattr(event, 'date', '') or ''),
-            'threat_level': MISP_THREAT_LEVELS.get(int(getattr(event, 'threat_level_id', 4) or 4), 'Undefined'),
             'analysis': MISP_ANALYSIS.get(int(getattr(event, 'analysis', 0) or 0), ''),
             'published': bool(getattr(event, 'published', False)),
             'org': (org := getattr(getattr(event, 'Orgc', None), 'name', None) or ''),
@@ -1731,9 +1729,8 @@ def _misp_events(instance: Any, hits: dict[int, set[tuple[str, datetime]]], root
             'values': [{'value': value, 'seen': timestamp.strftime('%Y-%m-%d %H:%M'), 'hostnode': where.get(value)}
                        for value, timestamp in sorted(values)],
         })
-    # Most severe first, then the most recent
-    order = {'High': 0, 'Medium': 1, 'Low': 2, 'Undefined': 3}
-    return sorted(events, key=lambda e: (order[e['threat_level']], e['date']), reverse=False)
+    # The most recent first
+    return sorted(events, key=lambda e: e['date'], reverse=True)
 
 
 @app.route('/tree/<uuid:tree_uuid>/lookyloo_push', methods=['GET', 'POST'])

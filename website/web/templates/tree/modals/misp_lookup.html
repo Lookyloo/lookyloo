@@ -42,7 +42,6 @@
     {% set values = events | map(attribute='values') | sum(start=[]) | map(attribute='value') | unique | list %}
     {% set figures = [{'label': 'Events', 'value': events|length},
                       {'label': 'Unpublished', 'value': events | rejectattr('published') | list | length},
-                      {'label': 'High threat', 'value': events | selectattr('threat_level', 'equalto', 'High') | list | length},
                       {'label': 'Values of the capture', 'value': values|length}] %}
     <vt-stats class="lk-vitrine lk-panel-stats" trend="false" changes="false" label="MISP hits">{{ figures | tojson }}</vt-stats>
 
@@ -51,7 +50,7 @@
     <table class="lk-misp-table">
       <colgroup>
         <col class="c-state"><col class="c-id"><col class="c-title"><col class="c-org"><col class="c-mk">
-        <col class="c-attrib"><col class="c-behav"><col class="c-classif"><col class="c-num"><col class="c-threat"><col class="c-date"><col class="c-changed"><col class="c-values">
+        <col class="c-attrib"><col class="c-behav"><col class="c-classif"><col class="c-num"><col class="c-date"><col class="c-changed"><col class="c-values">
       </colgroup>
       <thead>
         <tr>
@@ -64,7 +63,6 @@
           <th data-col="behav" class="is-lane">{{ render_icon('map') }} Behaviour</th>
           <th data-col="classif" class="is-lane">{{ render_icon('tags') }} Classification</th>
           <th data-col="num" class="is-num" title="Attributes">{{ render_icon('list-ul') }}</th>
-          <th data-col="threat">Threat</th>
           <th data-col="date">Date</th>
           <th data-col="changed" class="is-sorted">Changed {{ render_icon('arrow-down') }}</th>
           <th data-col="values" class="is-lane">In this capture</th>
@@ -83,7 +81,6 @@
           <td data-col="behav" class="is-lane">{{ misp_lane(event['behaviour'], 2) }}</td>
           <td data-col="classif" class="is-lane">{{ misp_lane(event['classification'], 2) }}</td>
           <td data-col="num" class="is-num"><a href="{{ event['url'] }}#tab-attributes" target="_blank" rel="noopener" title="{{ event['attribute_count'] or 0 }} attributes">{{ event['attribute_count'] or 0 }}</a></td>
-          <td data-col="threat"><span class="lk-misp-threat is-{{ event['threat_level']|lower }}" title="Threat level">{{ event['threat_level'] }}</span></td>
           <td data-col="date" class="is-date">{{ event['date'] }}</td>
           <td data-col="changed" class="is-date" title="Last change {{ event['changed']['full'] }}">{{ event['changed']['ago'] }}</td>
           <td data-col="values" class="is-lane is-values">

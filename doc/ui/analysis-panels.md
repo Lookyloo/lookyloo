@@ -78,12 +78,12 @@ the warning lists enabled on the MISP are skipped by MISP).
   **Behaviour** (ATT&CK techniques as their ID, `T1566.002`), **Classification**
   (the other tags, the tag colour on the left, namespace in grey); each lane
   shows its first tag(s) and "+N" opens the others (`data-lk-more`), as in MISP 3;
-  number of attributes, threat level,
+  number of attributes,
   date, last change ("16 min ago"), then **In this capture**: the values of the
   capture in the event, as attribute chips (a click shows the node in the tree,
   `data-lk-locate`; copy button). The table follows the width of the panel: a
   container query on `.lk-misp-table-wrap` hides the columns one by one when it
-  gets narrow (date, attributes, threat, creator, behaviour, attribution, last
+  gets narrow (date, attributes, creator, behaviour, attribution, last
   change, classification, ID), the title, markings and values stay.
 - `_misp_events()` in `website/web/__init__.py` gets the metadata of all the
   events in one request (`search(controller='events', metadata=True)`), splits
