@@ -4,10 +4,14 @@ A guided tour of the page, for beginners: the explained element is highlighted
 (a hole in a dark veil) and a card explains it, with Previous / Next / Stop.
 Every page extending `layouts/page.html` can have one. **The capture page** (it does
 not use `layouts/page.html`) loads `js/components/tour.js` and `tour.css` itself and
-has its tour at the end of `tree/tree.html`: the capture bar and its menus, find a
-node, zoom, center, Display, legend & filter, a node and its chips, the final page,
-view from here, fold, the side panel (skipped while it is closed). It is not part of
-the full tour.
+has its tour at the end of `tree/tree.html` (22 steps, written for a demo): the page,
+what was captured, the screenshot, the Capture / Analysis / Actions / Download menus,
+Hide menu, find a node, zoom and move, fullscreen, center, Display, legend & filter
+(any / all, select all matches), a node and its chips, the final page and its favicon,
+view from here, fold, selecting several nodes, the side panel (skipped while no panel
+is open: open one before the tour to show it), the keyboard shortcuts, and a last step.
+Keep it in step with the page: a new feature of the tree gets its step. It is not part
+of the full tour.
 
 The "Tutorial" button of the site header (`#lk-tour-menu-btn`) offers:
 
