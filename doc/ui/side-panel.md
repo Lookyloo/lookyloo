@@ -7,8 +7,9 @@ a panel at the right of the tree**, like the tabs of a browser. The tree stays
 visible and usable on the left.
 
 Files: `templates/tree/side_panel.html`, `static/js/side_panel.js`,
-`static/css/components/side-panel.css`. The hostname pop-up (a click on a node)
-opens here too, see below.
+`static/css/components/side-panel.css`. The markup is in the template: the bar,
+and `<template>`s the JS clones for a tab, the loading eyes and the error message.
+The hostname pop-up (a click on a node) opens here too, see below.
 
 ## How it works
 

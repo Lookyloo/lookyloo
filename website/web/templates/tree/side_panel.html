@@ -24,6 +24,15 @@
     </div>
   </div>
   <div class="lk-side-panel-body" id="lk-side-panel-body" role="tabpanel"></div>
-  {# Shown while a panel loads (js/side_panel.js, loading()): the eyes of the logo #}
-  <template id="lk-side-panel-loader">{{ loader('Loading the panel', size='md', show_label=True) }}</template>
+  {# The pieces js/side_panel.js clones: a tab of the bar (renderTabs()), the eyes
+     while a panel loads (loading()), the message when it cannot be loaded (loadRemote()) #}
+  <template id="lk-side-panel-tab">
+    <div class="lk-side-tab" role="tab"><span class="lk-side-tab-label"></span><button type="button" class="lk-side-tab-close">×</button></div>
+  </template>
+  <template id="lk-side-panel-loader">
+    <div class="lk-side-panel-loading">{{ loader('Loading the panel', size='md', show_label=True) }}</div>
+  </template>
+  <template id="lk-side-panel-error">
+    <p class="text-danger p-3">This panel could not be loaded.</p>
+  </template>
 </aside>
