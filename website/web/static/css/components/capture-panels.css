@@ -239,7 +239,7 @@ p.lk-report-bad { margin: 0 0 var(--lk-space-2); font-size: var(--lk-font-size-s
 .lk-misp-table col.c-org { width: 110px; } .lk-misp-table col.c-mk { width: 128px; }
 .lk-misp-table col.c-attrib { width: 140px; } .lk-misp-table col.c-behav { width: 150px; }
 .lk-misp-table col.c-classif { width: 220px; } .lk-misp-table col.c-num { width: 40px; }
-.lk-misp-table col.c-threat { width: 88px; } .lk-misp-table col.c-date { width: 84px; }
+.lk-misp-table col.c-date { width: 84px; }
 .lk-misp-table col.c-changed { width: 86px; } .lk-misp-table col.c-values { width: 220px; }
 /* The table follows the width of the panel (resized by its handle): the columns
    go away one by one when it gets narrow, like the narrow view of MISP 3; the
@@ -247,7 +247,6 @@ p.lk-report-bad { margin: 0 0 var(--lk-space-2); font-size: var(--lk-font-size-s
 .lk-misp-table-wrap { container-type: inline-size; container-name: lk-misp; }
 @container lk-misp (max-width: 1650px) { .lk-misp-table [data-col="date"], .lk-misp-table col.c-date { display: none; } }
 @container lk-misp (max-width: 1560px) { .lk-misp-table [data-col="num"], .lk-misp-table col.c-num { display: none; } }
-@container lk-misp (max-width: 1470px) { .lk-misp-table [data-col="threat"], .lk-misp-table col.c-threat { display: none; } }
 @container lk-misp (max-width: 1360px) { .lk-misp-table [data-col="org"], .lk-misp-table col.c-org { display: none; } }
 @container lk-misp (max-width: 1240px) { .lk-misp-table [data-col="behav"], .lk-misp-table col.c-behav { display: none; } }
 @container lk-misp (max-width: 1090px) { .lk-misp-table [data-col="attrib"], .lk-misp-table col.c-attrib { display: none; } }
@@ -328,10 +327,6 @@ p.lk-report-bad { margin: 0 0 var(--lk-space-2); font-size: var(--lk-font-size-s
 .lk-misp-chip.is-attr a { color: var(--lk-color-accent); text-decoration: none; }
 .lk-misp-chip.is-attr a:hover { text-decoration: underline; }
 .lk-misp-chip.is-attr .lk-copy-btn { margin-left: 0 !important; }
-.lk-misp-threat { font-size: 0.76rem; font-weight: 600; color: var(--lk-color-muted); }
-.lk-misp-threat.is-high { color: var(--lk-color-danger); }
-.lk-misp-threat.is-medium { color: var(--lk-color-warning); }
-.lk-misp-threat.is-low { color: var(--lk-color-info); }
 
 /* Classification of MISP hits: the first tag, "+N" for the others (.dk-more of MISP 3) */
 .lk-misp-rest { display: contents; }
