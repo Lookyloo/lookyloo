@@ -2,11 +2,9 @@
 // Capture list: one row per capture (preview, title, URL, redirect trail, time)
 // for the recent captures tables (#IndexTable, home/index.html and home/home.html).
 //
-// Front-end only: the rows are built from the JSON already returned by
-// POST /tables/indexTable/ (post_table in website/web/__init__.py), unchanged.
-// Its fields are HTML fragments rendered and escaped by Flask; they are parsed
-// with DOMParser (inert: no script runs, nothing is loaded) and every value is
-// written back with textContent / attributes, never as HTML.
+// The rows are built from the JSON of POST /tables/indexTable/ (post_table in
+// website/web/__init__.py), never from HTML: values are written with textContent /
+// attributes.
 // Doc: doc/ui/capture-list.md
 
 // Bootstrap Icons sprite (served by bootstrap-flask), set on the table: data-lk-icons

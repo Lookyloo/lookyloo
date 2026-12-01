@@ -21,16 +21,14 @@ line with an ellipsis (the full value stays in the copy buttons).
 The time column only takes the width of its content; the capture column gets
 the rest of the row.
 
-## Front-end only
+## Data
 
-The rows are built in the browser, from the JSON returned by
-`POST /tables/indexTable/` (`post_table()` in `website/web/__init__.py`), which
-is not changed. Its `page.display` and `redirects.display` fields are HTML
-rendered and escaped by Flask: `js/components/capture_list.js` parses them with
-`DOMParser` (inert) to read the title, the URLs, the capture link and the
-download link, then builds the row with DOM APIs (`textContent`, attributes).
-Nothing else is shown: no category, no error flag, as the JSON does not have
-them. The screenshot comes from the existing `thumbnail` route.
+The rows are built in the browser from the JSON returned by
+`POST /tables/indexTable/` (`post_table()` in `website/web/__init__.py`):
+`page.display` gives the title, the URLs, the capture time, the redirects and the
+links, as values, never as HTML. `js/components/capture_list.js` builds the row
+with DOM APIs (`textContent`, attributes). The screenshot comes from the
+`thumbnail` route.
 
 Search and paging stay server-side; the render function gives DataTables the
 `filter` value of the JSON for the search.

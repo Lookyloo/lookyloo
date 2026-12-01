@@ -3,9 +3,8 @@
 // content-classification:cybercrime="phishing" -> |cybercrime phishing
 // Used by the categories table (#categoriesTable, explore/categories.html).
 //
-// Front-end only: built from the JSON of POST /tables/categoriesTable/ (unchanged),
-// whose category.display is a link rendered and escaped by Flask. It is parsed with
-// DOMParser (inert), values are written back with textContent / attributes.
+// Built from the JSON of POST /tables/categoriesTable/ (category.display: the name
+// and the URL of the category), never from HTML.
 // Styles: css/components/tag.css. Doc: doc/ui/tags.md
 
 // Tag element of a category: a MISP tag (js/components/misp_tag.js) with the colour of

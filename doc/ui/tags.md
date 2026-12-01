@@ -10,9 +10,8 @@ category), machine tag, number of captures.
   and `lkCategoriesColumns(table)`, the DataTables columns of `#categoriesTable`.
 - `static/css/components/tag.css`: the categories table and the active filter.
 
-Front-end only: built from the JSON of `POST /tables/categoriesTable/`, not
-changed. `category.display` (a link rendered and escaped by Flask) is parsed with
-`DOMParser`, the values are written back with `textContent`. Ordering is kept on
+Built from the JSON of `POST /tables/categoriesTable/`: `category.display` gives
+the name and the URL of the category as values, never as HTML. Ordering is kept on
 the columns that had it (category, captures); the machine tag column is not
 orderable.
 
