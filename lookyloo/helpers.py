@@ -27,6 +27,7 @@ from string import punctuation
 from typing import Any, TYPE_CHECKING
 from urllib.parse import urlparse
 
+import requests_cache
 import certifi
 import requests
 
@@ -76,12 +77,16 @@ def global_proxy_for_requests() -> dict[str, str]:
     return {}
 
 
-def prepare_global_session() -> requests.Session:
-    session = requests.Session()
-    session.headers['user-agent'] = get_useragent_for_requests()
+def prepare_global_session(session: requests_cache.CachedSession | None=None) -> requests.Session:
+    _session: requests_cache.CachedSession | requests.Session
+    if not session:
+        _session = requests.Session()
+    else:
+        _session = session
+    _session.headers['user-agent'] = get_useragent_for_requests()
     if proxies := global_proxy_for_requests():
-        session.proxies.update(proxies)
-    return session
+        _session.proxies.update(proxies)
+    return _session
 
 
 # This method is used in json.dump or json.dumps calls as the default parameter:

@@ -13,7 +13,6 @@ import logging
 import logging.config
 import os
 import re
-import types
 import time
 
 import markdown
@@ -487,7 +486,7 @@ app.jinja_env.globals.update(
      'load_custom_css': load_custom_css,
      'load_custom_js': load_custom_js,
      'lookyloo_version': pkg_version,
-     'ip_geo_enabled': lambda: lookyloo.ip_geolookup.available,
+     'ip_geo_enabled': lookyloo.ip_geolookup.available,
      }
 )
 
@@ -1279,13 +1278,13 @@ def categories_capture(tree_uuid: str) -> str | WerkzeugResponse | Response:
         for predicate in taxonomy.predicates.values():
             for entry in predicate.entries.values():
                 tag = taxonomy.make_machinetag(predicate.predicate, entry)
-                rows.append({'tag': tag, 'chip': misp_tag_view(tag, category_colour(tag, predicate.predicate)),
+                rows.append({'tag': tag, 'chip': _misp_tag(tag, category_colour(tag, predicate.predicate)),
                              'type': predicate.expanded or predicate.predicate,
                              'description': entry.description or entry.expanded or '',
                              'attached': tag in current_categories})
         return render_template('tree/modals/categories_view.html', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid),
                                current_categories=current_categories,
-                               current_chips=[misp_tag_view(c, category_colour(c)) for c in current_categories],
+                               current_chips=[_misp_tag(c, category_colour(c)) for c in current_categories],
                                can_categorize=can_categorize, rows=rows,
                                rows_selected=[{**row, 'selected': row['attached']} for row in rows],
                                taxonomy=taxonomy)
@@ -1302,6 +1301,7 @@ def categories_capture(tree_uuid: str) -> str | WerkzeugResponse | Response:
     return redirect(url_for('tree', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid)))
 
 
+# TODO: change har2tree to return the timedelta, not the string.
 @app.route('/tree/<uuid:tree_uuid>/stats', methods=['GET'])
 def stats(tree_uuid: str) -> str:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
@@ -1317,9 +1317,9 @@ def stats(tree_uuid: str) -> str:
                 day_part, text = text.split(',', 1)
                 days = int(day_part.split()[0])
             hours, minutes, seconds = text.strip().split(':')
-            load_seconds = days * 86400 + int(hours) * 3600 + int(minutes) * 60 + float(seconds)
-        except ValueError:
-            load_seconds = None
+            load_seconds = timedelta(days=days, hours=int(hours), minutes=int(minutes), seconds=float(seconds)).total_seconds()
+        except ValueError as e:
+            app.logger.warning(f'Unable get load time for {tree_uuid} to the tree: {e}')
     return render_template('tree/modals/statistics.html', uuid=tree_uuid, stats=stats,
                            load_time=_readable_duration(load_seconds) if load_seconds is not None else None)
 
@@ -1526,6 +1526,7 @@ def storage_state(tree_uuid: str) -> str:
             # Details of the partitioned cookie (keys starting with "_")
             extra = ', '.join(f'{k}: {v}' for k, v in cookie.items() if k.startswith('_'))
             partition = f'{partition} ({extra})' if extra else str(partition)
+
         cookie_rows.append({
             'frequency': cookie.get('frequency', 0),
             'name': cookie.get('name', ''),
@@ -1542,7 +1543,9 @@ def storage_state(tree_uuid: str) -> str:
             'sameSite': cookie.get('sameSite', ''),
         })
     return render_template('tree/modals/storage.html', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid),
-                           storage=storage, cookie_rows=cookie_rows, from_popup=from_popup)
+                           storage=storage,
+                           cookie_rows=sorted(cookie_rows, key=lambda x: x['frequency'], reverse=True),
+                           from_popup=from_popup)
 
 
 @app.route('/tree/<uuid:tree_uuid>/console_messages', methods=['GET'])
@@ -1604,19 +1607,6 @@ def web_misp_lookup_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
                            misps_occurrences=misps_occurrences)
 
 
-# Tags shown as markings (like the Markings column of the events index of MISP 3)
-MISP_MARKINGS = ('tlp:', 'pap:')
-
-
-def misp_tag_view(name: str, colour: str | None=None) -> dict[str, Any]:
-    '''A tag given by its name (and colour), split like MISP 3 shows it (_misp_tag):
-    for the categories of Lookyloo (machinetags) and the favourite tags of MISP.'''
-    return _misp_tag(types.SimpleNamespace(name=name, colour=colour))
-
-
-app.jinja_env.globals['misp_tag_view'] = misp_tag_view
-
-
 @app.template_filter('misp_tag_option')
 def misp_tag_option(tag: dict[str, Any]) -> dict[str, Any]:
     '''A tag of misp_tag_view() as an option of a vitrine <vt-tags>: the full name is
@@ -1633,75 +1623,83 @@ def misp_tag_option(tag: dict[str, Any]) -> dict[str, Any]:
     return option
 
 
-@functools.cache
+# NOTE: Makes sure the webserver doesn't start if this file is missing.
 def category_colours() -> dict[str, Any]:
-    '''All the colours of the categories (website/web/category_colours.json), read once:
-    for category_colour() and js/components/misp_tag.js (layouts/main.html).'''
-    with (Path(__file__).parent / 'category_colours.json').open('rb') as f:
-        return orjson.loads(f.read()).get('content-classification', {})
+    '''Load the file content, store it in the globals.'''
+    categ_colors_path = Path(__file__).parent / 'category_colours.json'
+    if not categ_colors_path.exists():
+        raise ConfigError(f'Missing {categ_colors_path}')
+    with categ_colors_path.open('rb') as f:
+        return orjson.loads(f.read())['content-classification']
 
 
-app.jinja_env.globals['category_colours'] = category_colours
+app.jinja_env.globals['category_colours'] = category_colours()
+
+
+def _split_tag(machinetag: str) -> tuple[str, str, str | None]:
+    tag = machinetag.lower()
+    if '=' in tag:
+        return re.findall('^([^:]*):([^=]*)="([^"]*)"$', tag.lower())[0]
+    else:
+        namespace, predicate = re.findall('^([^:]*):([^=]*)$', tag.lower())[0]
+        return namespace, predicate, None
 
 
 def category_colour(machinetag: str, predicate: str | None=None) -> str | None:
     '''The colour of a category of Lookyloo (website/web/category_colours.json): the one
     of the category itself, or of its type (predicate). Doc: doc/ui/misp-tags.md'''
-    colours = category_colours()
-    if colour := colours.get('entries', {}).get(machinetag):
-        return str(colour)
-    if predicate is None and ':' in machinetag:
-        predicate = machinetag.split(':', 1)[1].split('=', 1)[0]
-    return colours.get('predicates', {}).get(predicate)
+    colours: dict[str, Any] = app.jinja_env.globals['category_colours']  # type: ignore[assignment]
+    if entries := colours.get('entries'):
+        if colour := entries.get(machinetag):
+            return colour
+    if predicate is None:
+        namespace, predicate, value = _split_tag(machinetag)
+
+    if predicates := colours.get('predicates'):
+        return predicates.get(predicate)
+    return None
 
 
 app.jinja_env.globals['category_colour'] = category_colour
 
 
-# namespace:predicate="value", namespace:value or value (the predicate only after a namespace)
-MISP_TAG_PARTS = re.compile(r'(?:(?P<namespace>[^:]*):(?:(?P<predicate>[^=]*)=)?)?"?(?P<value>.*?)"?', re.DOTALL)
-
-
-def _misp_tag(tag: Any) -> dict[str, Any]:
+def _misp_tag(tag: str, colour: str | None) -> dict[str, Any]:
     '''A MISP tag split like the events index of MISP 3 shows it, in one of its lanes:
     - markings: tlp:* and pap:* ("tlp amber", amber+strict as "amber*");
     - attribution: the galaxy clusters of actors, malware and tools (misp-galaxy:...);
     - behaviour: the ATT&CK techniques, as their ID (T1566.002);
-    - classification: the other tags.
-    The parts of the name are kept apart: "circl:incident-classification="phishing""
-    is namespace "circl", predicate "incident-classification", value "phishing"
-    ("tlp:amber": no predicate). The colour goes in a style attribute: a hex colour only.'''
-    name = str(tag.name)
-    colour = str(getattr(tag, 'colour', '') or '')
-    parts = MISP_TAG_PARTS.fullmatch(name)
-    namespace, predicate, value = (parts.group('namespace') or '', parts.group('predicate') or '',
-                                   parts.group('value')) if parts else ('', '', name)
-    # kind: actor / tool (attribution); cluster: the full name of the technique (behaviour)
-    lane, kind, cluster = 'classification', '', ''
-    lowered = name.lower()
-    if lowered.startswith(MISP_MARKINGS):
+    - classification: the other tags, "circl:incident-classification="phishing"" as
+      namespace "incident-classification", value "phishing".
+    The colour goes in a style attribute: a hex colour only.'''
+    namespace, predicate, value = _split_tag(tag)
+    lane = 'classification'
+    # Tags shown as markings (like the Markings column of the events index of MISP 3)
+    if namespace in ('tlp', 'pap'):
         lane = 'markings'
-        namespace = namespace.lower()
-        value = value.lower().replace('+strict', '*')
-    elif lowered.startswith('misp-galaxy:'):
-        # misp-galaxy:<galaxy>="<cluster>": the galaxy is the predicate
-        if predicate.startswith('mitre-') and (technique := re.search(r'\bT\d{4}(?:\.\d{3})?\b', value)):
-            lane, cluster, value = 'behaviour', value, technique.group(0)
+        value = predicate.replace('+strict', '*')
+    elif namespace == 'misp-galaxy' and value:
+        galaxy = predicate  # misp-galaxy:<galaxy>="<cluster>"
+        if galaxy.startswith('mitre-') and (technique := re.search(r'\bT\d{4}(?:\.\d{3})?\b', value)):
+            lane, namespace, value = 'behaviour', value, technique.group(0)
         else:
             lane = 'attribution'
-            kind = 'actor' if predicate in ('threat-actor', 'groups', 'intrusion-set', 'mitre-intrusion-set') else 'tool'
-    return {'name': name, 'namespace': namespace, 'predicate': predicate, 'value': value,
-            'lane': lane, 'kind': kind, 'cluster': cluster,
-            'colour': colour if re.fullmatch(r'#[0-9a-fA-F]{3,8}', colour) else None,
+            namespace = 'actor' if galaxy in ('threat-actor', 'groups', 'intrusion-set', 'mitre-intrusion-set') else 'tool'
+    return {'name': tag, 'namespace': namespace, 'value': value, 'lane': lane,
+            'colour': colour if colour and re.fullmatch(r'#[0-9a-fA-F]{3,8}', colour) else None,
             # tlp:clear / tlp:white are white: a grey border instead, like MISP 3
-            'clear': lowered in ('tlp:clear', 'tlp:white')}
+            'clear': tag.lower() in ('tlp:clear', 'tlp:white')}
 
 
-def _misp_when(value: Any) -> dict[str, str]:
+app.jinja_env.globals['misp_tag_view'] = _misp_tag
+
+
+def _misp_when(value: float | int | datetime | None) -> dict[str, str]:
     '''A date of MISP as the events index of MISP 3 shows it: "11 min ago", the full
     date in the title.'''
-    if not isinstance(value, datetime):
-        return {'ago': str(value or ''), 'full': str(value or '')}
+    if value is None:
+        return {'ago': 'N/A', 'full': 'N/A'}
+    if isinstance(value, (float, int)):
+        value = datetime.fromtimestamp(value)
     seconds = (datetime.now(timezone.utc) - value).total_seconds()
     for unit, size in (('day', 86400), ('hour', 3600), ('min', 60)):
         if seconds >= size:
@@ -1710,8 +1708,7 @@ def _misp_when(value: Any) -> dict[str, str]:
             break
     else:
         ago = 'just now'
-    return {'ago': ago, 'full': value.strftime('%Y-%m-%d %H:%M UTC')}
-MISP_ANALYSIS = {0: 'Initial', 1: 'Ongoing', 2: 'Complete'}
+    return {'ago': ago, 'full': value.isoformat()}
 
 
 def _misp_events(instance: Any, hits: dict[int, set[tuple[str, datetime]]], root_url: str, tree_uuid: str) -> list[dict[str, Any]]:
@@ -1724,16 +1721,15 @@ def _misp_events(instance: Any, hits: dict[int, set[tuple[str, datetime]]], root
         hartree = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid)).tree.root_hartree
         for node in hartree.rendered_node.get_ancestors() + [hartree.rendered_node]:
             hostnode = hartree.get_host_node_by_uuid(node.hostnode_uuid)
-            looked_up = [node.name, hostnode.name, getattr(hostnode, 'domain', None),
-                      *getattr(hostnode, 'resolved_ips', {}).get('v4', []),
-                      *getattr(hostnode, 'resolved_ips', {}).get('v6', []),
-                      *getattr(hostnode, 'cnames', []), getattr(node, 'body_hash', None)]
+            looked_up = {v for v in [node.name, hostnode.name, hostnode.domain,
+                                     *getattr(hostnode, 'resolved_ips', {}).get('v4', []),
+                                     *getattr(hostnode, 'resolved_ips', {}).get('v6', []),
+                                     *getattr(hostnode, 'cnames', []), getattr(node, 'body_hash', None)] if v}
             for value in looked_up:
-                if value:
-                    where.setdefault(str(value), node.hostnode_uuid)
+                where[value] = node.hostnode_uuid
     except Exception as e:
         app.logger.warning(f'Unable to map the MISP hits of {tree_uuid} to the tree: {e}')
-    metadata: dict[int, Any] = {}
+    metadata: dict[int, MISPEvent] = {}
     try:
         found = instance.client.search(controller='events', eventid=list(hits), metadata=True, pythonify=True)
         metadata = {int(event.id): event for event in found} if isinstance(found, list) else {}
@@ -1741,30 +1737,31 @@ def _misp_events(instance: Any, hits: dict[int, set[tuple[str, datetime]]], root
         app.logger.warning(f'Unable to get the MISP events {list(hits)}: {e}')
     events = []
     for event_id, values in hits.items():
-        event = metadata.get(int(event_id))
-        tags = [_misp_tag(tag) for tag in getattr(event, 'tags', [])]
+        event = metadata[int(event_id)]
+        tags = [_misp_tag(tag.name, tag.colour) for tag in getattr(event, 'tags', [])]
+        org = event.Orgc.name
         events.append({
             'id': event_id,
             'url': f'{root_url}/events/view/{event_id}',
-            'info': getattr(event, 'info', None) or f'Event {event_id}',
-            'date': str(getattr(event, 'date', '') or ''),
-            'analysis': MISP_ANALYSIS.get(int(getattr(event, 'analysis', 0) or 0), ''),
-            'published': bool(getattr(event, 'published', False)),
-            'org': (org := getattr(getattr(event, 'Orgc', None), 'name', None) or ''),
+            'info': event.info,
+            'date': event.date,
+            'published': event.published,
+            'org': org,
             # Like MISP 3: two letters, the first of two words or the two first of one
             'org_initials': (''.join(word[0] for word in org.split()[:2]) if len(org.split()) > 1 else org[:2]).upper(),
             # The colour of the org tile, one of the six of MISP 3 (.dk-logo.m0 to m5)
             'org_mono': sum(map(ord, org)) % 6,
             'attribute_count': getattr(event, 'attribute_count', None),
-            'changed': _misp_when(getattr(event, 'timestamp', None)),
+            'changed': _misp_when(event.timestamp),
+            'last_change': event.timestamp,
             # The lanes of the events index of MISP 3
             **{lane: [tag for tag in tags if tag['lane'] == lane]
                for lane in ('markings', 'attribution', 'behaviour', 'classification')},
-            'values': [{'value': value, 'seen': timestamp.strftime('%Y-%m-%d %H:%M'), 'hostnode': where.get(value)}
+            'values': [{'value': value, 'seen': timestamp.isoformat(), 'hostnode': where.get(value)}
                        for value, timestamp in sorted(values)],
         })
-    # The most recent first
-    return sorted(events, key=lambda e: e['date'], reverse=True)
+    # The most recent first => last change, not the user-defined date.
+    return sorted(events, key=lambda e: e['last_change'], reverse=True)
 
 
 @app.route('/tree/<uuid:tree_uuid>/lookyloo_push', methods=['GET', 'POST'])
@@ -1842,7 +1839,7 @@ def web_misp_push_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
             misp_instances_settings[name] = {
                 'default_tags': instance.default_tags,
                 # name + colour, shown as MISP tags (misp_tag_view)
-                'fav_tags': [misp_tag_view(tag.name, getattr(tag, 'colour', None)) for tag in instance.get_fav_tags()],
+                'fav_tags': [_misp_tag(tag.name, getattr(tag, 'colour', None)) for tag in instance.get_fav_tags()],
                 'auto_publish': instance.auto_publish
             }
             if existing_misp_url := instance.get_existing_event_url(event[-1].attributes[0].value):
@@ -2185,12 +2182,15 @@ def urls_rendered_page(tree_uuid: str) -> WerkzeugResponse | str | Response:
 
 @app.route('/tree/<uuid:tree_uuid>/hashlookup', methods=['GET'])
 def hashlookup(tree_uuid: str) -> str | WerkzeugResponse | Response:
+    if not lookyloo.hashlookup.available:
+        return render_template('tree/modals/hashlookup.html', enabled=False)
+
     try:
         capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
         merged, total_ressources = lookyloo.merge_hashlookup_tree(capture, as_admin=flask_login.current_user.is_authenticated)
-        enabled = True
-    except Exception:  # error or module not enabled
-        merged, total_ressources, enabled = {}, 0, False
+    except Exception as e:
+        app.logger.warning(f'Error with hashlokup: {e}')
+        return render_template('tree/modals/hashlookup.html', enabled=False)
     # One hit per SHA-1: its entry on hashlookup, and the URL nodes of the capture with it
     # (each URL once, with its host node to show it in the tree)
     hits = []
@@ -2198,7 +2198,7 @@ def hashlookup(tree_uuid: str) -> str | WerkzeugResponse | Response:
         nodes = {node.name: node.hostnode_uuid for node in entries['nodes']}
         hits.append({'sha1': sha1, 'entry': entries['hashlookup'],
                      'nodes': [{'url': url, 'hostnode': hostnode} for url, hostnode in nodes.items()]})
-    return render_template('tree/modals/hashlookup.html', hits=hits, total_ressources=total_ressources, enabled=enabled)
+    return render_template('tree/modals/hashlookup.html', hits=hits, total_ressources=total_ressources, enabled=True)
 
 
 @app.route('/bulk_captures/<uuid:tree_uuid>', methods=['POST'])
@@ -2715,7 +2715,7 @@ def ip_geolookup() -> Response:
     # For the moment, for the logged in users (admins) only
     if not flask_login.current_user.is_authenticated:
         return make_response(jsonify({'error': 'Only for logged in users.'}), 403)
-    return jsonify(lookyloo.ip_geolookup.lookup(request.args.getlist('ip')))
+    return jsonify(lookyloo.ip_geolookup.lookup(request.args.getlist('ip')[:50]))
 
 
 def country_flag(iso_code: str | None) -> str:
@@ -4057,17 +4057,12 @@ def post_table(table_name: str, value: str='') -> Response:
             return jsonify({'error': f'Missing start {start} or length {length}.'})
 
         total, total_filtered, captures = get_index(public=show_hidden is False, show_error=show_error, category=category, offset=start, limit=length, search=search)
-        # The categories of the captures of this page only, from the index (one round trip,
-        # no file read), for the logged in users (admins) for now (js/components/capture_list.js)
-        categories: dict[str, set[str]] = {}
-        if enable_categorization and flask_login.current_user.is_authenticated and captures:
-            categories = get_indexing(flask_login.current_user).get_captures_categories([c[0] for c in captures])
         prepared_captures: list[Any] = []
         for capture_uuid, title, redirects, capture_time in captures:
-            prepared_captures.append({
+            to_add = {
                 'page': {'display': {'title': title,
                                      'capture_url': url_for('tree', tree_uuid=capture_uuid),
-                        'capture_uuid': capture_uuid,
+                         'capture_uuid': capture_uuid,
                                      'submitted_url': redirects[0],
                                      'redirects': redirects[1:] if len(redirects) > 1 else [],
                                      'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -4076,9 +4071,10 @@ def post_table(table_name: str, value: str='') -> Response:
                          'filter': f"{escape(title)} {escape(' '.join(redirects))}"
                          },
                 'capture_time': capture_time.isoformat()
-            })
-            if capture_uuid in categories:
-                prepared_captures[-1]['categories'] = sorted(categories[capture_uuid])
+            }
+            if enable_categorization and flask_login.current_user.is_authenticated:
+                to_add['categories'] = sorted(get_indexing(flask_login.current_user).get_capture_categories(capture_uuid))
+            prepared_captures.append(to_add)
         return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'categoriesTable':
