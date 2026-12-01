@@ -399,15 +399,22 @@ const RESOURCE_COLUMNS = [
         link.addEventListener('click', (event) => openResourcePanel(event, row));
         return link;
       } },
-    { key: 'hash', label: 'SHA-512', width: 250, render: (value) => {
+    { key: 'hash', label: 'SHA-512', width: 250, render: (value, row) => {
         const cell = el('span');
         // In the shadow DOM of the table: the button styled through CSSOM
         const copy = style(copyButton(value, 'Copy the SHA-512'), { marginLeft: '4px', padding: '2px 4px', border: '0',
             background: 'none', color: 'var(--vt-fg-muted)', cursor: 'pointer', verticalAlign: 'middle' });
         copy.querySelector('svg')?.setAttribute('width', '14');
         copy.querySelector('svg')?.setAttribute('height', '14');
-        // The whole hash, wrapped on several lines (never cut with an ellipsis)
-        cell.append(style(el('span', '', value), { ...mono, wordBreak: 'break-all', overflowWrap: 'anywhere' }), copy);
+        // The whole hash, wrapped on several lines (never cut with an ellipsis); then the
+        // magnifier alone: the other captures with this resource (words in its tooltip)
+        const others = button('', 'Other captures with this resource', (event) => openResourcePanel(event, row), row.more_page, 'info-circle', 'primary');
+        others.lastChild?.nodeType === Node.TEXT_NODE && others.lastChild.remove();
+        others.setAttribute('aria-label', 'Other captures with this resource');
+        others.target = '_blank';
+        others.rel = 'noopener';
+        Object.assign(others.style, { marginLeft: '4px', padding: '0 0.35rem', verticalAlign: 'middle' });
+        cell.append(style(el('span', '', value), { ...mono, wordBreak: 'break-all', overflowWrap: 'anywhere' }), copy, others);
         return cell;
     } },
     { key: 'urlnode', label: 'Actions', width: 230, sortable: false, render: (value, row) => {
