@@ -487,24 +487,24 @@
     {# ---------- DNS: Passive DNS first (shown directly), the queries of Lookyloo, the CNAMEs ---------- #}
     <div class="tab-pane fade" id="lk-node-dns" role="tabpanel" aria-labelledby="lk-node-tab-dns">
       {% if circl_pdns_available %}
-      {% call panel_section('Passive DNS', icon_name='clock-history') %}
-      <p class="lk-node-muted lk-node-small">What the Passive DNS of this instance saw for {{ hostnode.name }} over time: every answer, when it was first and last seen, how many times.</p>
-      {{ pdns_table(hostnode.name) }}
-      {% endcall %}
+      <section class="lk-node-section-card">{{ pdns_table(hostnode.name) }}</section>
       {% endif %}
 
       {# The standalone DNS queries of Lookyloo, and the chain of CNAMEs #}
+      <section class="lk-node-section-card">
       {% if dns_records %}
-      <vt-dns search class="lk-vitrine" variant="full" copy data-lk-node="dns" label="Standalone DNS queries"></vt-dns>
-      <p class="lk-node-muted lk-node-small">Queries made by Lookyloo when it built the tree, not by the browser (TTLs are not kept).</p>
+      {# Made by Lookyloo when it built the tree, not by the browser (the TTLs are not kept) #}
+      <vt-dns search class="lk-vitrine" variant="full" copy data-lk-node="dns" label="DNS queries of Lookyloo (not of the browser)"></vt-dns>
       {% else %}
       {{ panel_empty('No DNS answer', 'Lookyloo made no DNS query for this hostname, or got no answer.', icon_name='globe2') }}
       {% endif %}
+      </section>
 
       {# Chain of CNAMEs of the hostname, in order (hostnode.cname): each one with its other
          captures and its whois (it was in the former pop-up of the node) #}
       {% if hostnode.cname %}
-      {% call panel_section('Chain of CNAMEs', icon_name='link-45deg', count=hostnode.cname|length) %}
+      <section class="lk-node-section-card">
+      <p class="lk-node-section-label">{{ render_icon('link-45deg') }} Chain of CNAMEs <span class="lk-panel-count">{{ hostnode.cname|length }}</span></p>
       <ol class="lk-node-cnames">
         <li class="lk-node-cname-start"><span class="lk-mono">{{ hostnode.name }}</span></li>
         {% for cname in hostnode.cname %}
@@ -517,7 +517,7 @@
         </li>
         {% endfor %}
       </ol>
-      {% endcall %}
+      </section>
       {% endif %}
 
     </div>

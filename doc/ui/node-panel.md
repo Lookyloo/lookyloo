@@ -252,3 +252,12 @@ copies and downloads); an analyst needs the real values.
 Two tabs (they were one, *IPs & DNS*): **IPs** (the count on the tab): the vitrine table of
 the IP addresses; **DNS**: Passive DNS first, shown directly ([passive-dns.md](passive-dns.md)),
 then the standalone DNS queries of Lookyloo and the chain of CNAMEs.
+
+## Cards
+
+Each tab (URLs, Resources, Network, IPs, DNS) is one white card, close under the tabs;
+the parts of the DNS tab (Passive DNS, DNS queries, Chain of CNAMEs,
+`.lk-node-section-card`) share its card, spaced. The vitrine tables keep their own title. The figures and the flags of
+the node (`<vt-stats>`, `<vt-tags>`) sit on the page, without the card of their component
+(`::part(body)`, `::part(container)`); each tile of the figures is a white card
+(`::part(stat)`).
