@@ -437,6 +437,12 @@ const RESOURCE_COLUMNS = [
         }
         style(cell, { display: 'flex', flexWrap: 'wrap', gap: '4px', maxWidth: '100%' });
         cell.append(more, open, download);
+        // Pandora (module Pandora, row.pandora when it answers): the file analysed, its
+        // report in a new tab (submit_pandora, js/generic.js)
+        if (row.pandora && typeof submit_pandora === 'function') {
+            cell.append(button('Pandora', 'Submit this resource to Pandora, its analysis opens in a new tab',
+                               () => submit_pandora(value, row.hash, null, row.pandora), null, 'pandora'));
+        }
         return cell;
     } },
 ];

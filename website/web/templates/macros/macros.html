@@ -1,3 +1,4 @@
+{% from 'bootstrap5/utils.html' import render_icon %}
 {% macro boat_form() %}
 <!-- boat fields -->
 <label class="boatymcboat form-label" for="name">Your Name</label>
@@ -320,9 +321,10 @@
 
 
 {% macro pandora_submit(tree_uuid, node_uuid=node_uuid, ressource_hash=ressource_hash, index_in_zip=index_in_zip, seed=seed) %}
-<div class="col-sm-8">
-  <button type="button" class="btn btn-primary btn-sm submitPandoraButton"
-                        title="open a new tab with the pandora report"
+{# Submit a file to Pandora (module Pandora): the look of the actions next to a value
+   (Whois, BGP Ranking: css/components/actions.css), its report in a new tab (js/generic.js) #}
+  <button type="button" class="lk-action submitPandoraButton"
+                        title="Submit this file to Pandora, its analysis opens in a new tab"
                         {%if node_uuid is not none %}
                         data-hostnode="{{ node_uuid }}"
                         {%endif%}
@@ -332,10 +334,7 @@
                         {%if index_in_zip is not none %}
                         data-indexInZip="{{ index_in_zip }}"
                         {%endif%}
-                        data-pandorasubmit="{{ url_for('pandora_submit', tree_uuid=tree_uuid, seed=seed)}}">
-    Submit to Pandora
-  </button>
-</div>
+                        data-pandorasubmit="{{ url_for('pandora_submit', tree_uuid=tree_uuid, seed=seed)}}">{{ render_icon('shield-check') }} Pandora</button>
 {% endmacro %}
 
 {% macro hash_info(tree_uuid, urlnode_uuid, mimetype, hash, ressource_size,
