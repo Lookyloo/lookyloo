@@ -63,6 +63,11 @@
              crossorigin="anonymous">
         <span class="lk-logo-pupil" aria-hidden="true" data-ring-x="180" data-ring-y="85.6" data-x="191.9" data-y="94.3"></span>
         <span class="lk-logo-pupil" aria-hidden="true" data-ring-x="281.2" data-ring-y="82.5" data-x="292.5" data-y="91.8"></span>
+        {% if is_christmas() %}
+        {# The Santa hat over the first two "o" (December 1 to January 6, css/components/site.css) #}
+        <img class="lk-xmas-hat" src="{{ url_for('static', filename='images/ui/santa-hat.svg') }}" alt="" aria-hidden="true"
+             {{get_sri('static', 'images/ui/santa-hat.svg')}} crossorigin="anonymous">
+        {% endif %}
       </div>
       <p>Web forensics tool</p>
     </div>
@@ -120,12 +125,11 @@
     <h2 class="lk-section-title" id="latest-captures-title">Recent captures</h2>
     <a href="{{ url_for('index') }}">See all captures {{ render_icon('arrow-right') }}</a>
   </div>
-  {# Rows built by js/components/capture_list.js (render_tables.js) #}
+  {# Rows rendered by macros/capture_row.html (_capture_rows, render_tables.js) #}
   <div class="lk-capture-list">
   <table id="IndexTable" class="table lk-capture-table" style="width:100%"
          data-indextype="index" data-lk-compact
-         data-lk-icons="{{ url_for('bootstrap.static', filename='icons/bootstrap-icons.svg') }}"
-         data-lk-thumbnail="{{ url_for('thumbnail', tree_uuid='00000000-0000-0000-0000-000000000000', width=256) }}">
+         data-lk-icons="{{ url_for('bootstrap.static', filename='icons/bootstrap-icons.svg') }}">
     <thead>
      <tr>
        <th>Capture</th>

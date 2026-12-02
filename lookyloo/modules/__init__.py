@@ -17,6 +17,8 @@ from .circlpdns import CIRCLPDNS  # noqa
 from .ail import AIL  # noqa
 from .onion_lookup import OnionLookup  # noqa
 from .auto_categorize import AutoCategorize  # noqa
+from .ip_geolookup import IPGeolookup  # noqa
+from .bgpranking import BGPRanking  # noqa
 
 __all__ = [
     'AssemblyLine',
@@ -36,5 +38,7 @@ __all__ = [
     'CIRCLPDNS',
     'AIL',
     'OnionLookup',
-    'AutoCategorize'
+    'AutoCategorize',
+    'IPGeolookup',
+    'BGPRanking'
 ]

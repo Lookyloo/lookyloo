@@ -11,11 +11,6 @@
   padding-block: var(--lk-space-3);
 }
 
-.lk-pivot-back {
-  display: flex;
-}
-
-.lk-pivot-back .btn,
 .lk-pivot-actions .btn {
   display: inline-flex;
   align-items: center;
@@ -25,6 +20,8 @@
 /* Header card: icon, kind, value, description, actions */
 .lk-pivot-head {
   display: flex;
+  /* Narrow (side panel): the actions go under the value instead of squeezing it */
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--lk-space-4);
   padding: var(--lk-space-5);
@@ -60,8 +57,9 @@
 }
 
 .lk-pivot-text {
-  flex: 1;
+  flex: 1 1 16rem;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .lk-pivot-kind {
@@ -116,10 +114,6 @@
   gap: var(--lk-space-2);
   margin: 0 0 var(--lk-space-3);
   font-size: 1rem;
-}
-
-.lk-pivot-section-title .lk-icon {
-  color: var(--lk-color-accent);
 }
 
 .lk-pivot-table {

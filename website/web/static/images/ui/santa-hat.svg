@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 706 386" width="706" height="386">
+  <!-- A Santa hat over the first two "o" of the Lookyloo logo, in the coordinates of the
+       706x316 logo moved 70 px down (css/components/site.css, .lk-xmas-hat). -->
+  <defs>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ef4444"/>
+      <stop offset="0.55" stop-color="#d42a2a"/>
+      <stop offset="1" stop-color="#a51b1b"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7f1414" stop-opacity="0"/>
+      <stop offset="1" stop-color="#7f1414" stop-opacity="0.45"/>
+    </linearGradient>
+    <radialGradient id="fur" cx="0.45" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.7" stop-color="#f3f5f8"/>
+      <stop offset="1" stop-color="#d9dee6"/>
+    </radialGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#000" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#soft)" stroke="#3a1414" stroke-width="2" stroke-linejoin="round">
+    <!-- The cone, leaning right, its tip falling over the side -->
+    <path fill="url(#red)" d="M140 124
+             C 146 88, 176 44, 222 26
+             C 258 12, 300 20, 324 46
+             C 336 59, 342 72, 340 84
+             C 336 96, 328 108, 322 122 Z"/>
+    <!-- Shade on the right of the cone, and a soft fold -->
+    <path fill="url(#shade)" stroke="none" d="M262 120 C 268 92, 292 64, 320 54 C 334 70, 336 94, 322 122 Z"/>
+    <path fill="none" stroke="#8f1717" stroke-width="2.5" stroke-linecap="round" d="M214 118 C 220 90, 236 60, 262 40"/>
+
+    <!-- Fur brim: a soft band along the tilt of the word -->
+    <path fill="url(#fur)" d="M118 128
+             C 116 116, 124 108, 136 108
+             L 318 100
+             C 332 99, 340 108, 338 119
+             C 336 130, 328 134, 316 134
+             L 134 142
+             C 124 142, 119 137, 118 128 Z"/>
+    <!-- a few puffs on the fur -->
+    <g fill="none" stroke="#c8d0db" stroke-width="1.6" stroke-linecap="round">
+      <path d="M150 116 q 6 -5 12 0"/><path d="M190 114 q 6 -5 12 0"/><path d="M232 112 q 6 -5 12 0"/>
+      <path d="M274 110 q 6 -5 12 0"/><path d="M168 132 q 6 -4 12 0"/><path d="M252 128 q 6 -4 12 0"/>
+      <path d="M296 126 q 6 -4 12 0"/>
+    </g>
+
+    <!-- Pompom -->
+    <circle cx="342" cy="90" r="15" fill="url(#fur)"/>
+    <g fill="none" stroke="#c8d0db" stroke-width="1.4" stroke-linecap="round">
+      <path d="M334 86 q 5 -4 10 0"/><path d="M338 96 q 5 -3 9 0"/>
+    </g>
+  </g>
+</svg>

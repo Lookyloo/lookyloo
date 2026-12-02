@@ -468,8 +468,17 @@ class CapturesIndex():
             # is discarded in the RecursionError above.
             sys.setrecursionlimit(int(default_recursion_limit * 10))
             try:
-                with lzma.open(capture_dir / 'tree.pickle.xz', 'wb') as _p:
-                    _p.write(pickletools.optimize(pickle.dumps(tree, protocol=5)))
+                # Written next to it, then renamed: a reader (indexer, another web
+                # worker) never opens a half-written pickle, which it took for a
+                # broken one (EOFError) and removed, and the tree was built again
+                # and again
+                tmp_pickle = capture_dir / f'tree.pickle.xz.{os.getpid()}.tmp'
+                try:
+                    with lzma.open(tmp_pickle, 'wb') as _p:
+                        _p.write(pickletools.optimize(pickle.dumps(tree, protocol=5)))
+                    os.replace(tmp_pickle, capture_dir / 'tree.pickle.xz')
+                finally:
+                    tmp_pickle.unlink(missing_ok=True)
             except RecursionError as e:
                 logger.exception('Unable to store pickle.')
                 # unable to use the HAR files, get them out of the way

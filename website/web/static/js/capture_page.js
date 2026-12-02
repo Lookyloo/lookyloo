@@ -4,6 +4,8 @@
 //   even when the tree is scrolled sideways.
 // - The capture bar can be folded to one line; the choice is remembered.
 // - The tree can be dragged with the mouse to move around it.
+// - Fullscreen (#tree-fullscreen): the site header and the footers hidden
+//   (body.lk-focus-mode), the browser in fullscreen when it allows it.
 
 (() => {
     const top = document.getElementById('capture_top');
@@ -27,12 +29,44 @@
         const label = folded ? 'Unfold the capture bar' : 'Fold the capture bar';
         fold.title = label;
         fold.querySelector('.visually-hidden').textContent = label;
+        // The words of the button on a computer (an arrow alone on a phone)
+        const words = fold.querySelector('.lk-capture-fold-label');
+        if (words) words.textContent = folded ? 'Show menu' : 'Hide menu';
     };
     let folded = false;
     try {
         folded = localStorage.getItem(KEY) === '1';
     } catch (e) { /* storage unavailable: unfolded */ }
     setFolded(folded);
+
+    // ---- Fullscreen: the capture bar, the tree and the panels only ----
+    const full = document.getElementById('tree-fullscreen');
+    const setFocus = (on) => {
+        document.body.classList.toggle('lk-focus-mode', on);
+        if (!full) return;
+        full.setAttribute('aria-pressed', on ? 'true' : 'false');
+        full.classList.toggle('active', on);
+        full.title = on ? 'Leave fullscreen (Esc)' : 'Fullscreen: only the capture bar, the tree and the panels (Esc to leave)';
+        const icon = full.querySelector('use');
+        // The icon: expand, or contract to leave (render_icon writes href or xlink:href)
+        const attr = icon?.hasAttribute('href') ? 'href' : 'xlink:href';
+        const ref = icon?.getAttribute(attr);
+        if (ref) icon.setAttribute(attr, ref.replace(/#arrows-(fullscreen|angle-contract)$/, on ? '#arrows-angle-contract' : '#arrows-fullscreen'));
+        const words = full.querySelector('span');
+        if (words) words.textContent = on ? 'Exit fullscreen' : 'Fullscreen';
+    };
+    full?.addEventListener('click', async () => {
+        const on = !document.body.classList.contains('lk-focus-mode');
+        setFocus(on);
+        try {
+            if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+            if (!on && document.fullscreenElement) await document.exitFullscreen?.();
+        } catch (e) { /* refused by the browser: the page alone, without the header */ }
+    });
+    // Esc (or the browser) left fullscreen: the header comes back too
+    document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && document.body.classList.contains('lk-focus-mode')) setFocus(false);
+    });
 
     fold.addEventListener('click', () => {
         folded = !bar.classList.contains('is-folded');
@@ -90,7 +124,7 @@
 
     area.addEventListener('pointerdown', (event) => {
         if (event.pointerType !== 'mouse' || event.button !== 0
-            || event.target.closest('a, button, input, textarea, select, .dropdown-menu, #legend, #tree-zoom')) {
+            || event.target.closest('a, button, input, textarea, select, .dropdown-menu, #legend, #tree-zoom, #lk-side-panel, .lk-side-panel-resize')) {
             return;
         }
         // No text selection, no native drag; stops a smooth glide in progress

@@ -71,15 +71,13 @@
       </span>
     </div>
     {% endif %}
-    {{ render_messages(container=True, dismissible=True) }}
   </center>
 
-  {# Rows built by js/components/capture_list.js (render_tables.js) #}
+  {# Rows rendered by macros/capture_row.html (_capture_rows, render_tables.js) #}
   <div class="lk-capture-list">
   <table id="IndexTable" class="table lk-capture-table" style="width:100%"
          data-indextype="{%if show_hidden%}hidden{%else%}index{%endif%}"
-         data-lk-icons="{{ url_for('bootstrap.static', filename='icons/bootstrap-icons.svg') }}"
-         data-lk-thumbnail="{{ url_for('thumbnail', tree_uuid='00000000-0000-0000-0000-000000000000', width=256) }}">
+         data-lk-icons="{{ url_for('bootstrap.static', filename='icons/bootstrap-icons.svg') }}">
     <thead>
      <tr>
        <th>Capture</th>

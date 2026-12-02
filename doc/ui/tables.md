@@ -18,3 +18,23 @@ table in `js/render_tables.js`. The ordering arrows are only shown on the
 columns that could already be ordered.
 
 The eyes loader itself: [loader.md](loader.md).
+
+## Back to the top of a vitrine table
+
+In the panels (`js/capture_panels.js`, `addTableTop()`), each vitrine table is
+wrapped (`.lk-table-wrap`) with a small round ↑ button (`.lk-table-top`, style in
+`css/components/capture-panels.css`). It sticks to the bottom right of the view
+while the table is scrolled (the page or the side panel), above the footer of the
+table, and shows once the top of the table is out of view (an IntersectionObserver
+on a sentinel at the top of the table, another on the table). The table can also
+scroll inside itself (the sticky header of `variant="full"`: its body has its own
+scroll bar, in its shadow DOM): its scroll events are caught in the capture phase
+on the shadow root, and the button shows once that body is scrolled. A click
+scrolls both back to the top of the table.
+
+## No "All" per page above 500 rows
+
+vt-table always offers **All** in its Per page menu. Drawing thousands of rows
+at once takes far too long, so above 500 rows (`ALL_MAX`, `limitAll()` in
+`js/capture_panels.js`) that option is removed from the shadow DOM of the table,
+again after each render (MutationObserver), the pager being drawn again each time.

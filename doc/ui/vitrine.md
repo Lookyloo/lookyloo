@@ -1,0 +1,68 @@
+# Vitrine web components
+
+[Vitrine](https://github.com/ecrou-exact/vitrine) is a library of web
+components (JSON viewer, tables, stats, logs…). The website uses it in the
+panels of the capture page (see [capture-panels.md](capture-panels.md)).
+
+## Installation
+
+Like every third-party file, it is **not in the repository**: `tools/3rdparty.py`
+downloads the archive of a release tag of vitrine (`VITRINE_VERSION`), checks its
+SHA-256 (`VITRINE_SHA256`) and copies the built files the tag holds: neither Node
+nor npm is needed. Only what the website uses is copied to `static/vendor/vitrine/`:
+the modules it imports (`VITRINE_MODULES`) with the chunks they import, and the
+highlighting languages vitrine does not have built in that web content needs
+(`VITRINE_LANGUAGES`), with a `VERSION` file. When a page imports another component
+of vitrine, add it to `VITRINE_MODULES`. To update: change the version and its
+SHA-256, run the script, regenerate the SRI hashes (`tools/generate_sri.py`).
+
+## Loading
+
+A page that uses vitrine loads a module (SRI on the `<script type="module">`
+tag; the chunks it imports come from the same origin, allowed by the CSP with
+`strict-dynamic`). The module first imports `js/components/vitrine.js`, which
+tells vitrine where its files are and follows the theme of the site (`theme` is
+set from `data-bs-theme` on `<html>` and updated when it changes,
+`js/theme_toggle.js`), then the components it uses:
+
+- `js/capture_panels.js`: panels of the capture page (`vt-json`, `vt-table`,
+  `vt-stats`, `vt-log`, `vt-tags`, `vt-terminal`); it raises the size limit for
+  the MISP exports.
+- `js/node_panel.js`: details of a node, see [node-panel.md](node-panel.md)
+  (`vt-stats`, `vt-tags`, `vt-http`, `vt-headers`, `vt-url`, `vt-cookies`,
+  `vt-log`, `vt-waterfall`, `vt-dns`, `vt-diff`, `vt-json`, `vt-code`).
+
+## Syntax highlighting
+
+`js/components/vitrine.js` raises `highlightLimit` to 1 MiB (vitrine stops colouring
+at 300 000 characters by default): the bodies of the node details, sent with an
+exchange, are at most that size (`EXCHANGE_BODY_MAX`), so a large HTML page is still
+coloured. Colouring a body of that size can take a second or two.
+
+vitrine also colours nothing when a single line is longer than 10 000 characters
+(a guard for the browser): a page with a minified script on one line stayed plain.
+For the display only, `splitLongLines()` in `js/node_panel.js` cuts those lines at
+safe places (after `>` in HTML / XML, after `;` `}` `,` in JS / CSS), 8 000
+characters at most, and a note under the source says so: the copy and the download
+of that view have these line breaks, the Download of the resource gives the body as
+it is.
+
+## Theme
+
+Add the class `lk-vitrine` to a `<vt-*>` element (`css/components/vitrine.css`):
+its `--vt-*` design tokens are mapped to the `--lk-*` tokens of the site (they
+cross the shadow DOM), so the components follow light and dark mode.
+
+## Security
+
+Vitrine inserts every value as text (never HTML). Data is given to the
+components as JSON: in the element (`<vt-json>…</vt-json>`, `<vt-stats>`) or
+in a `<script type="application/json">` next to it (`<vt-table>`, `<vt-log>`),
+always through Jinja's `tojson`, which escapes `<`, `>` and `&`.
+
+## Strings
+
+`js/components/vitrine.js` replaces the placeholder of the search of the tables
+(vitrine's demo `team:Core, score:>50…`) with an example on Lookyloo columns
+(`registerLocale('en', { tableQueryPlaceholder })`), once `vt-table` is loaded:
+vitrine only keeps the keys it knows, and the strings of the table exist then.

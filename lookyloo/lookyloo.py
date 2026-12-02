@@ -85,7 +85,7 @@ from .helpers import (get_captures_dir, get_email_template, get_tt_template,
                       )
 from .modules import (MISPs, PhishingInitiative, UniversalWhois,
                       UrlScan, VirusTotal, Phishtank, Hashlookup,
-                      Pandora, URLhaus, CIRCLPDNS)
+                      Pandora, URLhaus, CIRCLPDNS, IPGeolookup, BGPRanking)
 
 
 if TYPE_CHECKING:
@@ -219,6 +219,8 @@ class Lookyloo():
         self.pandora = Pandora()
         self.urlhaus = URLhaus(config_name='URLhaus')
         self.circl_pdns = CIRCLPDNS(config_name='CIRCLPDNS')
+        self.ip_geolookup = IPGeolookup(config_name='IPGeolookup')
+        self.bgpranking = BGPRanking(config_name='BGPRanking')
 
         self.logger.info('Initializing context...')
         self.context = Context()
@@ -1327,7 +1329,7 @@ class Lookyloo():
         misp = ''
         if hasattr(capture, 'url'):
             if email_config['defang_urls']:
-                initial_url = defang(capture, colon=True, all_dots=True)
+                initial_url = defang(capture.url, colon=True, all_dots=True)
             else:
                 initial_url = capture.url
         else:
@@ -1717,6 +1719,51 @@ class Lookyloo():
     def get_har(self, capture: CaptureCache, /, all_har: bool=False) -> tuple[bool, BytesIO]:
         '''Get rendered HAR'''
         return self._get_raw(capture, 'har.gz', all_har)
+
+    def get_har_entries(self, capture: CaptureCache, /, urlnodes: Iterable[URLNode]) -> dict[str, Any]:
+        '''The entries of the HAR file(s) of a capture that made these URL nodes, as a HAR log
+        (version, creator, browser, the pages they belong to, entries in the order of the capture).
+
+        The tree keeps the request and the response of each URL, but not the timings
+        of the requests (DNS, connection, TLS, waiting, download): they are only in the HAR file.
+        A URL node is the entry with the same request URL and start time.
+        The bodies are left out (content.text of the responses, postData.text of the requests):
+        they are in the tree, and can be large.'''
+
+        def _start(value: str) -> datetime | None:
+            # Same formats as har2tree (URLNode.start_time)
+            for fmt in ('%Y-%m-%dT%H:%M:%S.%f%z', '%Y-%m-%dT%H:%M:%S%z'):
+                try:
+                    return datetime.strptime(value, fmt)
+                except ValueError:
+                    continue
+            return None
+
+        wanted = {(urlnode.request['url'], urlnode.start_time) for urlnode in urlnodes}
+        capture_dir = capture.capture_dir
+        if not (har_files := sorted(capture_dir.glob('*.har'))):
+            har_files = sorted(capture_dir.glob('*.har.gz'))
+        to_return: dict[str, Any] = {'version': '1.2', 'pages': [], 'entries': []}
+        pagerefs: set[str] = set()
+        all_pages: list[dict[str, Any]] = []
+        for har_file in har_files:
+            with (gzip.open(har_file, 'rb') if har_file.suffix == '.gz' else har_file.open('rb')) as f:
+                har_log = orjson.loads(f.read())['log']
+            for key in ('creator', 'browser'):
+                if key in har_log and key not in to_return:
+                    to_return[key] = har_log[key]
+            all_pages += har_log.get('pages', [])
+            for entry in har_log.get('entries', []):
+                if (entry['request']['url'], _start(entry['startedDateTime'])) not in wanted:
+                    continue
+                entry['response'].get('content', {}).pop('text', None)
+                if 'postData' in entry['request']:
+                    entry['request']['postData'].pop('text', None)
+                if entry.get('pageref'):
+                    pagerefs.add(entry['pageref'])
+                to_return['entries'].append(entry)
+        to_return['pages'] = [page for page in all_pages if page.get('id') in pagerefs]
+        return to_return
 
     def get_video(self, capture: CaptureCache, /, *, index_in_zip: int | None=None) -> tuple[bool, str, BytesIO]:
         '''Get the video'''

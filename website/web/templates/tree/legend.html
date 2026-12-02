@@ -8,27 +8,31 @@
   Doc: doc/ui/tree.md
 #}
 {% from 'bootstrap5/utils.html' import render_icon %}
+{# Each entry: (data key, image of the kind of content, label, title, signal). signal: the
+   Bootstrap icon and colour of the chip shown on the nodes (js/tree.js, NODE_SIGNAL_KEYS,
+   nodeSignals), the same in the legend; None for a kind of content (its image) #}
 {% set legend = [
-  ('http_content', 'insecure.svg', 'Unencrypted requests', 'Nodes with at least one insecure (not HTTPS) request'),
-  ('malicious', 'bomb.svg', 'Known malicious', 'Nodes with known malicious content'),
-  ('empty', 'empty.svg', 'Empty responses', 'Nodes with URLs returning no content'),
-  ('posted_data', 'send-arrow-up.svg', 'POST requests', 'Nodes that POST content'),
-  ('response_cookie', 'cookie_received.png', 'Cookie received', 'Nodes receiving cookies in the responses'),
-  ('request_cookie', 'cookie_read.png', 'Cookie read', 'Nodes sending cookies in the requests'),
-  ('redirect', 'redirect.png', 'Redirect', 'Nodes whose responses redirect'),
-  ('redirect_to_nothing', 'cookie_in_url.png', 'Redirect to nowhere', 'Nodes redirecting to URLs missing in the capture'),
-  ('iframe', 'ifr.png', 'iFrame', 'Nodes loading resources from iFrames'),
-  ('js', 'javascript.png', 'JavaScript', 'Nodes loading JavaScript'),
-  ('font', 'font.png', 'Font', 'Nodes loading fonts'),
-  ('html', 'html.png', 'HTML', 'Nodes loading HTML'),
-  ('json', 'json.png', 'JSON', 'Nodes loading JSON'),
-  ('css', 'css.png', 'CSS', 'Nodes loading CSS'),
-  ('exe', 'exe.png', 'Executable', 'Nodes loading executables'),
-  ('image', 'img.png', 'Image', 'Nodes loading images'),
-  ('video', 'video.png', 'Video', 'Nodes loading videos'),
-  ('unknown_mimetype', 'wtf.png', 'Unknown content', 'Nodes loading content of an unknown type'),
-  ('downloaded_filename', 'download.png', 'Downloaded file', 'Nodes containing a downloaded file'),
-  ('websocket_session', 'websocket.svg', 'Websocket', 'Nodes containing a websocket session'),
+  ('http_content', 'insecure.svg', 'Unencrypted requests', 'Nodes with at least one insecure (not HTTPS) request', ('unlock-fill', 'is-warning')),
+  ('malicious', 'bomb.svg', 'Known malicious', 'Nodes with known malicious content', ('radioactive', 'is-danger')),
+  ('empty', 'empty.svg', 'Empty responses', 'Nodes with URLs returning no content', None),
+  ('posted_data', 'send-arrow-up.svg', 'POST requests', 'Nodes that POST content', ('send', 'is-warning')),
+  ('response_cookie', 'cookie_received.png', 'Cookie received', 'Nodes receiving cookies in the responses', None),
+  ('request_cookie', 'cookie_read.png', 'Cookie read', 'Nodes sending cookies in the requests', None),
+  ('redirect', 'redirect.png', 'Redirect', 'Nodes whose responses redirect', None),
+  ('redirect_to_nothing', 'cookie_in_url.png', 'Redirect to nowhere', 'Nodes redirecting to URLs missing in the capture', ('signpost-split', 'is-warning')),
+  ('iframe', 'ifr.png', 'iFrame', 'Nodes loading resources from iFrames', None),
+  ('js', 'javascript.png', 'JavaScript', 'Nodes loading JavaScript', None),
+  ('font', 'font.png', 'Font', 'Nodes loading fonts', None),
+  ('html', 'html.png', 'HTML', 'Nodes loading HTML', None),
+  ('json', 'json.png', 'JSON', 'Nodes loading JSON', None),
+  ('css', 'css.png', 'CSS', 'Nodes loading CSS', None),
+  ('exe', 'exe.png', 'Executable', 'Nodes loading executables', ('filetype-exe', 'is-danger')),
+  ('image', 'img.png', 'Image', 'Nodes loading images', None),
+  ('video', 'video.png', 'Video', 'Nodes loading videos', None),
+  ('unknown_mimetype', 'wtf.png', 'Unknown content', 'Nodes loading content of an unknown type', ('question-circle', 'is-warning')),
+  ('downloaded_filename', 'download.png', 'Downloaded file', 'Nodes containing a downloaded file', ('file-earmark-arrow-down', 'is-danger')),
+  ('websocket_session', 'websocket.svg', 'Websocket', 'Nodes containing a websocket session', ('broadcast', 'is-info')),
+  ('legitimate', None, 'Only known content', 'Nodes with only known (legitimate) content', ('patch-check-fill', 'is-success')),
 ] %}
 {# Hidden while the tree loads: js/tree.js (setupLegendFilter) opens it, with an entry animation #}
 <details class="lk-tree-legend" id="legend">
@@ -36,11 +40,18 @@
     <span class="lk-legend-active" id="legend-active" hidden></span></summary>
   <div class="lk-legend-body">
     <p class="lk-legend-hint">Click an icon to highlight the nodes that have it.</p>
+    {# Several icons: the nodes with any of them (or), or with all of them (and) (js/tree.js, legend_mode) #}
+    <div class="lk-legend-mode" id="legend-mode" role="group" aria-label="Nodes with any or all of the icons chosen" hidden>
+      <span>Nodes with</span>
+      <button type="button" data-mode="or" aria-pressed="true" title="The nodes with at least one of the icons chosen">any (or)</button>
+      <button type="button" data-mode="and" aria-pressed="false" title="The nodes with every icon chosen">all (and)</button>
+    </div>
     <ul class="lk-legend-list" id="legend-present">
-      {% for key, file, label, title in legend %}
+      {% for key, file, label, title, signal in legend %}
       <li>
         <button type="button" class="lk-legend-item" data-key="{{ key }}" title="{{ title }}" aria-pressed="false">
-          <img src="{{ url_for('static', filename='images/ui/' ~ file) }}" alt="" width="18" height="18">
+          {% if signal %}<span class="lk-legend-signal {{ signal[1] }}">{{ render_icon(signal[0]) }}</span>
+          {% else %}<img src="{{ url_for('static', filename='images/ui/' ~ file) }}" alt="" width="18" height="18">{% endif %}
           <span class="lk-legend-label">{{ label }}</span>
           <span class="lk-legend-count" aria-label="nodes"></span>
         </button>
@@ -51,6 +62,10 @@
       <summary>Not in this capture (<span id="legend-absent-count">0</span>)</summary>
       <ul class="lk-legend-list" id="legend-absent"></ul>
     </details>
+    {# The nodes of the filter as a selection (js/tree.js, setupSelection): then act on them #}
+    <button type="button" class="btn btn-sm btn-link lk-legend-clear" id="legend-select" hidden
+            title="Select every node of the filter, folded ones included, then act on them (bar at the bottom)">
+      {{ render_icon('check2-all') }} Select all matches</button>
     <button type="button" class="btn btn-sm btn-link lk-legend-clear" id="legend-clear" hidden>
       {{ render_icon('x-circle') }} Clear the filter</button>
   </div>
