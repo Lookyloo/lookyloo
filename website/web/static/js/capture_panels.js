@@ -38,6 +38,32 @@ const el = (tag, className, text) => {
 // Same date as the tables of the site (render_datetime_with_tz, js/generic.js)
 const datetime = (value) => (typeof render_datetime_with_tz === 'function' ? render_datetime_with_tz(value) : new Date(value).toString());
 
+// A date in a table cell: date, time and time zone of the reader, each styled (inline
+// styles on the --lk-* tokens: the cell is inside the shadow DOM of <vt-table>);
+// the full date, its zone name and UTC on hover. Its zone is the one of that day
+// (summer time: CEST, winter time: CET).
+const dateTimeCell = (value) => {
+    const date = new Date(typeof value === 'number' || /^\d+$/.test(String(value)) ? Number(value) : value);
+    if (isNaN(date)) return document.createTextNode(String(value));
+    const pad = (n) => String(n).padStart(2, '0');
+    const zone = (style) => new Intl.DateTimeFormat('en-GB', {timeZoneName: style}).formatToParts(date)
+        .find(part => part.type === 'timeZoneName')?.value || '';
+    const wrap = document.createElement('time');
+    wrap.dateTime = date.toISOString();
+    wrap.title = `${date.toString()}\nUTC: ${date.toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC')}`;
+    Object.assign(wrap.style, {display: 'inline-flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '6px',
+                               fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap'});
+    const day = el('span', null, `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`);
+    day.style.fontWeight = '600';
+    const time = el('span', null, `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`);
+    const tz = el('span', null, zone('short'));
+    tz.title = zone('long');
+    Object.assign(tz.style, {padding: '0 5px', border: '1px solid var(--lk-color-rule)', borderRadius: '4px',
+                             color: 'var(--lk-color-muted)', fontSize: '0.72rem', lineHeight: '1.4'});
+    wrap.append(day, time, tz);
+    return wrap;
+};
+
 // Copy to the clipboard, and say it on the button for 2 seconds
 function copyWithFeedback(button, text) {
     const label = button.querySelector('span') || button;
@@ -443,14 +469,7 @@ const TABLES = {
           render: (value, row) => {
               if (!value) return el('span', 'lk-tt-none', 'None');
               const wrap = el('span');
-              const date = new Date(value);
-              const pad = (n) => String(n).padStart(2, '0');
-              const text = isNaN(date) ? value
-                  : `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-              const time = el('time', null, text);
-              time.dateTime = value;
-              time.title = isNaN(date) ? value : date.toString();
-              wrap.append(time, ' ');
+              wrap.append(dateTimeCell(value), ' ');
               const tsr = el('a', 'lk-table-link', '.tsr');
               tsr.href = row.tsr;
               tsr.title = 'Download the timestamp response (.tsr)';
@@ -596,7 +615,8 @@ const TABLES = {
         { key: 'domain', label: 'Domain', width: 160, render: copyText },
         { key: 'partition', label: 'CHIPS', width: 160, render: literalsInText },
         { key: 'expires', label: 'Expires', type: 'date', width: 200,
-          format: (value) => (value > 0 ? datetime(value) : 'Session') },
+          format: (value) => (value > 0 ? datetime(value) : 'Session'),
+          render: (value) => (value > 0 ? dateTimeCell(value) : 'Session') },
         { key: 'path', label: 'Path', width: 90 },
         { key: 'httpOnly', label: 'HTTP only', ...yesNo },
         { key: 'secure', label: 'Secure', ...yesNo },
