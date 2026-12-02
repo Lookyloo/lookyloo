@@ -654,17 +654,8 @@
     document.getElementById('lk-side-panel-close-all').addEventListener('click', closeAll);
     document.getElementById('lk-side-panel-detach').addEventListener('click', () => detach(current));
 
-    // Esc closes the current tab (not while typing, not over a real modal)
-    window.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || panel.hidden || !current || document.querySelector('.modal.show')) {
-            return;
-        }
-        if (event.target.closest('input, textarea, select')) {
-            return;
-        }
-        event.stopImmediatePropagation();
-        closeTab(current);
-    }, true);
+    // No Esc shortcut: Esc belongs to the fields and menus inside the panels (the
+    // filters of the vitrine tables), it must not close the tab
 
     // ---- Width of the panel: drag the left edge (or arrows on the handle) ----
 

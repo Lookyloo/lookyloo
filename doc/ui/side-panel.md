@@ -56,8 +56,8 @@ phase, before Bootstrap) and opens a tab instead:
   vitrine components), and its tab closes. A panel written in the capture page
   (no URL) still moves into an empty window with the stylesheets of the page; it
   stays in the tab bar, in italics, and closing the window closes the tab.
-- **Close all** (`×` of the bar), **Esc** closes the current tab (not while
-  typing in a field).
+- **Close all** (`×` of the bar); the `×` of a tab closes it. No Esc shortcut:
+  Esc stays for the fields and menus inside the panels (the filters of the tables).
 
 ## Around the panel
 
