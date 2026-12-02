@@ -13,8 +13,8 @@
     address (the DNS request through the proxy worked) or a loopback one (127.0.0.0/8, no DNS lookup through the proxy).</p>
   {% endif %}
   {% if rows %}
-  <vt-table class="lk-vitrine" row-numbers="false" data-lk-table="ips" variant="full" selectable="none" reorderable="false" expandable="false"
-            wrap layout="table" filters="false" copy="false" download="false" fullscreen="false" page-size="25" label="IP addresses ({{ rows|length }})"></vt-table>
+  <vt-table class="lk-vitrine" header="false" search="false" column-chooser="false" density-toggle="false" shortcuts="false" badge="false" dot="false" filters="false" row-numbers="false" data-lk-table="ips" variant="full" selectable="none" reorderable="false" expandable="false"
+            wrap layout="table" copy="false" download="false" fullscreen="false" page-size="25" label="IP addresses ({{ rows|length }})"></vt-table>
   <script type="application/json">{{ rows | tojson }}</script>
   {% else %}
   {{ panel_empty('No IP address', 'No IP address was recorded for this capture.', icon_name='hdd-network') }}

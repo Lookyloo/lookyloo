@@ -346,7 +346,7 @@ const nodesCell = (nodes) => {
 // Text of the nodes for the filter of the column
 const nodesText = (nodes) => (Array.isArray(nodes) ? nodes.map(node => node.url).join(' ') : '');
 
-const capturesColumn = { key: 'captures', label: 'Captures', type: 'number', width: 110 };
+const capturesColumn = { key: 'captures', label: 'Captures', type: 'number' };
 // An IP with its flag and geolocation card (js/components/ip_geo.js), when enabled
 const geoIp = (node, ip) => (window.lkIpGeo ? window.lkIpGeo.decorate(node, ip) : node);
 
@@ -530,7 +530,7 @@ const TABLES = {
         viewCapturesColumn('cloudflareNSDetailsModal', 'Every capture with these name servers'),
     ],
     cookies: [
-        { key: 'frequency', label: 'Captures', type: 'number', width: 150 },
+        { key: 'frequency', label: 'Captures', type: 'number' },
         { key: 'name', label: 'Name', width: 180,
           render: (value, row) => withCopy(row.detail ? panelLink(value, 'cookieNameModal', row.detail) : value, value) },
         { key: 'value', label: 'Value', width: 280, render: (value) => withCopy(jsonOrText(value), value) },

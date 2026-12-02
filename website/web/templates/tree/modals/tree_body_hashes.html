@@ -9,8 +9,8 @@
 <div class="lk-panel">
   {{ panel_header('Analysis', 'Resources', 'Every resource (body of a response) of the capture, by its SHA-512: its type, the URLs that loaded it and the other captures with it.', icon_name='file-earmark-code') }}
   {% if rows %}
-  <vt-table class="lk-vitrine" row-numbers="false" data-lk-table="body_hashes" variant="full" selectable="none" reorderable="false" expandable="false"
-            wrap layout="table" filters="false" copy="false" download="false" fullscreen="false" page-size="25" label="Resources ({{ rows|length }})"></vt-table>
+  <vt-table class="lk-vitrine" header="false" search="false" column-chooser="false" density-toggle="false" shortcuts="false" badge="false" dot="false" filters="false" row-numbers="false" data-lk-table="body_hashes" variant="full" selectable="none" reorderable="false" expandable="false"
+            wrap layout="table" copy="false" download="false" fullscreen="false" page-size="25" label="Resources ({{ rows|length }})"></vt-table>
   <script type="application/json">{{ rows | tojson }}</script>
   {% else %}
   {{ panel_empty('No resource', icon_name='file-earmark-code') }}

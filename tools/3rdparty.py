@@ -28,9 +28,9 @@ jquery_json_viewer_version = "1.5.0"
 # panels (JSON viewer, tables, stats...). Each release tag of vitrine holds its built
 # dist/, so the archive of the tag is downloaded, checked against its SHA-256, and
 # only what the website uses is copied: neither Node nor npm is needed.
-VITRINE_VERSION = '0.15.0'
+VITRINE_VERSION = '0.16.4'
 VITRINE_TARBALL = f'https://codeload.github.com/ecrou-exact/vitrine/tar.gz/refs/tags/v{VITRINE_VERSION}'
-VITRINE_SHA256 = '9b14b0db5b9cb8f1956685f6e6dc18e8b03fe4a0a743c74d8c5075ce4e63dbde'
+VITRINE_SHA256 = '315c972125d869a1057cbb71be97761a776c85d059a14b6431ed1a3299498413'
 # The modules the website imports (js/capture_panels.js, js/components/): each one is
 # copied with the chunks it imports, nothing else of vitrine
 VITRINE_MODULES = ('api.js', 'vt-json.js', 'vt-table.js', 'vt-stats.js', 'vt-log.js',

@@ -9,8 +9,8 @@
 <div class="lk-panel">
   {{ panel_header('Analysis', '(Fuzzy) hashes types', 'Hashes of the rendered page (fuzzy and others): click one to see the captures with the same hash, often a page built the same way.', icon_name='fingerprint') }}
   {% if rows %}
-  <vt-table class="lk-vitrine" row-numbers="false" data-lk-table="hashes_types" variant="full" selectable="none" reorderable="false" expandable="false"
-            wrap layout="table" filters="false" copy="false" download="false" fullscreen="false" page-size="25" label="(Fuzzy) hashes types ({{ rows|length }})"></vt-table>
+  <vt-table class="lk-vitrine" header="false" search="false" column-chooser="false" density-toggle="false" shortcuts="false" badge="false" dot="false" filters="false" row-numbers="false" data-lk-table="hashes_types" variant="full" selectable="none" reorderable="false" expandable="false"
+            wrap layout="table" copy="false" download="false" fullscreen="false" page-size="25" label="(Fuzzy) hashes types ({{ rows|length }})"></vt-table>
   <script type="application/json">{{ rows | tojson }}</script>
   {% else %}
   {{ panel_empty('No hash', icon_name='fingerprint') }}
