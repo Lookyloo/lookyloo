@@ -1487,7 +1487,12 @@ def panel_page() -> str:
     src = request.args.get('src', '')
     if not src.startswith('/') or src.startswith('//') or '\\' in src:
         abort(400)
-    return render_template('panel_page.html', src=src, title=request.args.get('title', 'Panel')[:200])
+    # kind: the id of the panel on the capture page, to put the tab back in the side panel
+    kind = request.args.get('kind', '')
+    if not re.fullmatch(r'[A-Za-z][\w-]{0,100}', kind):
+        kind = ''
+    return render_template('panel_page.html', src=src, kind=kind,
+                           title=request.args.get('title', 'Panel')[:200])
 
 
 @app.route('/tree/<uuid:tree_uuid>/storage_state', methods=['GET'])

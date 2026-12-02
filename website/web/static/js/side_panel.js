@@ -434,6 +434,16 @@
         tabs.push(tab);
         activate(tab);
     }
+    // "Back to the panel" of a detached window (js/panel_page.js): the tab opens again
+    // here, under the same checks as the panels of the hash (allowedRemote)
+    window.addEventListener('message', (event) => {
+        if (event.origin !== location.origin || !event.data || event.data.type !== 'lk-reattach') return;
+        const {kind, src, title} = event.data;
+        const modal = typeof kind === 'string' && /^[A-Za-z][\w-]*$/.test(kind) && document.getElementById(kind);
+        if (!modal || !modal.classList.contains('modal') || KEPT_AS_MODALS.has(kind) || !allowedRemote(src)) return;
+        openModal(modal, src, typeof title === 'string' ? title.slice(0, 200) : 'Panel');
+    });
+
     window.lkSidePanel = { openPage, restore };
 
     function open(modal, opener) {
@@ -526,6 +536,7 @@
             const page = new URL('/panel', window.location.origin);
             page.searchParams.set('src', tab.url);
             page.searchParams.set('title', tab.title);
+            page.searchParams.set('kind', tab.kind);
             const popup = window.open(page, `lk-panel-${treeUUID}-${tab.id}`,
                                       `width=${Math.round(panel_width)},height=${Math.round(window.innerHeight * 0.8)}`);
             if (popup) {

@@ -24,3 +24,16 @@ if (box && src.origin === window.location.origin) {
             box.replaceChildren(error);
         });
 }
+
+// "Back to the panel": the capture page that opened this window opens the tab again
+// in its side panel (js/side_panel.js, message lk-reattach), then this window closes
+const reattach = document.getElementById('lk-panel-reattach');
+if (reattach && box && window.opener && !window.opener.closed) {
+    reattach.hidden = false;
+    reattach.addEventListener('click', () => {
+        window.opener.postMessage({type: 'lk-reattach', kind: box.dataset.kind, src: box.dataset.src,
+                                   title: box.dataset.title}, window.location.origin);
+        window.opener.focus();
+        window.close();
+    });
+}
