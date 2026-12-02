@@ -144,6 +144,8 @@ window.copyButton = copyButton;
 // A cell content (text or node) followed by its copy button
 const withCopy = (content, value) => {
     if (value === null || value === undefined || value === '') return content;
+    // A JSON value is shown in a <vt-json>: no copy button under it
+    if (content instanceof Element && content.localName === 'vt-json') return content;
     const wrap = el('span');
     wrap.append(content, copyButton(value));
     return wrap;

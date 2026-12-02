@@ -1640,6 +1640,16 @@ def videos(tree_uuid: str) -> str:
                            seed=session['known_private'].get(tree_uuid), from_popup=from_popup)
 
 
+@app.route('/panel', methods=['GET'])
+def panel_page() -> str:
+    '''A panel of the capture page in its own window (side panel, "Open this tab in its
+    own window"): js/panel_page.js loads the fragment at `src`, a path of this instance.'''
+    src = request.args.get('src', '')
+    if not src.startswith('/') or src.startswith('//') or '\\' in src:
+        abort(400)
+    return render_template('panel_page.html', src=src, title=request.args.get('title', 'Panel')[:200])
+
+
 @app.route('/tree/<uuid:tree_uuid>/storage_state', methods=['GET'])
 @app.route('/tree/<uuid:tree_uuid>/storage_state', methods=['GET'])
 def storage_state(tree_uuid: str) -> str:
