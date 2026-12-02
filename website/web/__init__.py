@@ -1477,7 +1477,7 @@ def stats(tree_uuid: str) -> str:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     stats = lookyloo.get_statistics(capture)
     # The sum of the load times is a timedelta as text ("0:00:05.123456", maybe
-    # "1 day, ..."): in seconds for the duration tile (tree/modals/statistics.html)
+    # "1 day, ..."): written as "1 min 1 s" for its tile (tree/modals/statistics.html)
     load_seconds: float | None = None
     if isinstance(stats.get('total_load_time'), str):
         try:
@@ -1491,7 +1491,22 @@ def stats(tree_uuid: str) -> str:
         except ValueError:
             load_seconds = None
     return render_template('tree/modals/statistics.html', uuid=tree_uuid, stats=stats,
-                           load_seconds=load_seconds)
+                           load_time=_readable_duration(load_seconds) if load_seconds is not None else None)
+
+
+def _readable_duration(seconds: float) -> str:
+    '''A duration as people read it: "14.8 s", "1 min 1 s", "2 h 5 min", "1 d 3 h".'''
+    if seconds < 60:
+        return f'{seconds:.1f} s' if seconds < 10 else f'{round(seconds)} s'
+    total = round(seconds)
+    days, rest = divmod(total, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes, secs = divmod(rest, 60)
+    if days:
+        return f'{days} d {hours} h' if hours else f'{days} d'
+    if hours:
+        return f'{hours} h {minutes} min' if minutes else f'{hours} h'
+    return f'{minutes} min {secs} s' if secs else f'{minutes} min'
 
 
 @app.route('/tree/<uuid:tree_uuid>/trusted_timestamp/<string:name>', methods=['GET'])
