@@ -480,3 +480,18 @@ form:not(:has(#private:checked)) .lk-seed-expire { opacity: 0.55; }
 }
 .lk-table-top.is-shown { opacity: 1; pointer-events: auto; }
 .lk-table-top:hover { border-color: var(--lk-color-accent); color: var(--lk-color-accent); }
+
+/* A panel in its own window (templates/panel_page.html): its title and "Back to the panel" */
+.lk-panel-page-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lk-space-3);
+  padding: var(--lk-space-2) var(--lk-space-4);
+  border-bottom: 1px solid var(--lk-color-rule);
+  background: var(--lk-color-surface);
+}
+.lk-panel-page-title { font-weight: var(--lk-font-weight-semibold); }

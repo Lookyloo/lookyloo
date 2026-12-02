@@ -6,11 +6,23 @@
 #}
 {% extends "layouts/page.html" %}
 {% from "macros/loader.html" import loader %}
+{% from 'bootstrap5/utils.html' import render_icon %}
 {% from "partials/capture_panels_assets.html" import panel_styles, panel_scripts with context %}
 {% block title %}{{ title }}{% endblock %}
-{% block styles %}{{ super() }}{{ panel_styles() }}{% endblock %}
+{% block styles %}{{ super() }}{{ panel_styles() }}
+{% endblock %}
+{# No site menu or footer: only the panel, with a button to put it back in the side panel #}
+{% block site_header %}{% endblock %}
+{% block site_footer %}{% endblock %}
 {% block content %}
-<div class="container-fluid py-3" id="lk-panel-page" data-src="{{ src }}">
+<div class="lk-panel-page-bar">
+  <span class="lk-panel-page-title">{{ title }}</span>
+  {% if kind %}
+  <button type="button" class="btn btn-outline-primary btn-sm" id="lk-panel-reattach" hidden
+          title="Put this tab back in the side panel of the capture page">{{ render_icon('box-arrow-in-left') }} Back to the panel</button>
+  {% endif %}
+</div>
+<div class="container-fluid py-3" id="lk-panel-page" data-src="{{ src }}" data-kind="{{ kind }}" data-title="{{ title }}">
   {{ loader('Loading the panel', size='md', show_label=True) }}
 </div>
 {% endblock %}

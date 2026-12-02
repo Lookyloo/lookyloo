@@ -53,7 +53,10 @@ phase, before Bootstrap) and opens a tab instead:
   in its own window as a real page, `/panel?src=<its URL>` (`panel_page()`,
   `templates/panel_page.html`, `js/panel_page.js`: the fragment fetched from this
   instance only, with the site styles, Bootstrap, the panels' scripts and the
-  vitrine components), and its tab closes. A panel written in the capture page
+  vitrine components; no site menu or footer), and its tab closes. **Back to the
+  panel** at the top of that window opens the tab again in the side panel of the
+  capture page (`postMessage` `lk-reattach`, the same checks as the panels of the
+  hash) and closes the window. A panel written in the capture page
   (no URL) still moves into an empty window with the stylesheets of the page; it
   stays in the tab bar, in italics, and closing the window closes the tab.
 - **Close all** (`×` of the bar); the `×` of a tab closes it. No Esc shortcut:
