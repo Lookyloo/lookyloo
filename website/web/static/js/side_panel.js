@@ -520,6 +520,20 @@
             }
             return;
         }
+        if (tab.url) {
+            // A panel loaded from the server: a real page that loads it again, with
+            // the site styles, Bootstrap and the panels' scripts (templates/panel_page.html)
+            const page = new URL('/panel', window.location.origin);
+            page.searchParams.set('src', tab.url);
+            page.searchParams.set('title', tab.title);
+            const popup = window.open(page, `lk-panel-${treeUUID}-${tab.id}`,
+                                      `width=${Math.round(panel_width)},height=${Math.round(window.innerHeight * 0.8)}`);
+            if (popup) {
+                popup.focus();
+                closeTab(tab);
+            }
+            return;
+        }
         const win = window.open('', `lk-panel-${treeUUID}-${tab.id}`,
                                 `width=${Math.round(panel_width)},height=${Math.round(window.innerHeight * 0.8)}`);
         if (!win) {

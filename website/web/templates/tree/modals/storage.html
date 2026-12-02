@@ -110,7 +110,7 @@
                   {% for store in db['stores'] %}
                   <div class="lk-store">
                     {% if store['records'] %}
-                    <vt-json class="lk-vitrine" variant="full" view="tree" depth="2" max-height="50vh"
+                    <vt-json class="lk-vitrine" variant="full" view="tree" depth="2" max-height="50vh" path="false"
                              label="{{ db['name'] }} (v{{ db['version'] }}) / {{ store['name'] }}">{{ store['records'] | tojson }}</vt-json>
                     {% else %}
                     <p class="lk-pivot-description">{{ db['name'] }} (v{{ db['version'] }}) / {{ store['name'] }}: no records</p>
