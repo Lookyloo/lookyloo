@@ -56,8 +56,8 @@
     {# Cookies: the name opens the other captures with this cookie name (#cookieNameModal) #}
     <div class="tab-pane fade show active" id="nav-cookies" role="tabpanel" aria-labelledby="nav-cookies-tab" tabindex="0">
       {% if cookie_rows %}
-      <vt-table class="lk-vitrine" row-numbers="false" data-lk-table="cookies" variant="full" selectable="none" reorderable="false" expandable="false"
-                wrap layout="table" filters="false" copy="false" download="false" fullscreen="false" page-size="25" label="Cookies"></vt-table>
+      <vt-table class="lk-vitrine" header="false" search="false" column-chooser="false" density-toggle="false" shortcuts="false" badge="false" dot="false" filters="false" row-numbers="false" data-lk-table="cookies" variant="full" selectable="none" reorderable="false" expandable="false"
+                wrap layout="table" copy="false" download="false" fullscreen="false" page-size="25" label="Cookies"></vt-table>
       <script type="application/json">{{ cookie_rows | tojson }}</script>
       {% else %}
       {{ panel_empty('No cookies', icon_name='cookie') }}
@@ -102,8 +102,8 @@
               {% for key, label, icon, n in parts %}
               <div class="tab-pane fade{{ ' show active' if loop.first }}" id="lk-origin-{{ o }}-{{ key }}" role="tabpanel" aria-labelledby="lk-origin-{{ o }}-{{ key }}-tab" tabindex="0">
                 {% if key == 'local' %}
-                <vt-table class="lk-vitrine" row-numbers="false" data-lk-table="local_storage" variant="full" selectable="none" reorderable="false" expandable="false"
-                          wrap layout="table" filters="false" copy="false" download="false" fullscreen="false" page-size="25" label="Local storage of {{ origin['origin'] }}"></vt-table>
+                <vt-table class="lk-vitrine" header="false" search="false" column-chooser="false" density-toggle="false" shortcuts="false" badge="false" dot="false" filters="false" row-numbers="false" data-lk-table="local_storage" variant="full" selectable="none" reorderable="false" expandable="false"
+                          wrap layout="table" copy="false" download="false" fullscreen="false" page-size="25" label="Local storage of {{ origin['origin'] }}"></vt-table>
                 <script type="application/json">{{ origin['localStorage'] | tojson }}</script>
                 {% elif key == 'idb' %}
                 {% for db in origin['indexedDB'] %}
@@ -119,8 +119,8 @@
                   {% endfor %}
                 {% endfor %}
                 {% else %}
-                <vt-table class="lk-vitrine" row-numbers="false" data-lk-table="opfs" variant="full" selectable="none" reorderable="false" expandable="false"
-                          wrap layout="table" filters="false" copy="false" download="false" fullscreen="false" page-size="25" label="OPFS of {{ origin['origin'] }}"></vt-table>
+                <vt-table class="lk-vitrine" header="false" search="false" column-chooser="false" density-toggle="false" shortcuts="false" badge="false" dot="false" filters="false" row-numbers="false" data-lk-table="opfs" variant="full" selectable="none" reorderable="false" expandable="false"
+                          wrap layout="table" copy="false" download="false" fullscreen="false" page-size="25" label="OPFS of {{ origin['origin'] }}"></vt-table>
                 <script type="application/json">{{ origin['opfs'] | tojson }}</script>
                 {% endif %}
               </div>
@@ -136,8 +136,8 @@
 
     {% if storage['credentials'] %}
     <div class="tab-pane fade" id="nav-credentials" role="tabpanel" aria-labelledby="nav-credentials-tab" tabindex="0">
-      <vt-table class="lk-vitrine" row-numbers="false" data-lk-table="credentials" variant="full" selectable="none" reorderable="false" expandable="false"
-                wrap layout="table" filters="false" copy="false" download="false" fullscreen="false" page-size="25" label="WebAuthn credentials"></vt-table>
+      <vt-table class="lk-vitrine" header="false" search="false" column-chooser="false" density-toggle="false" shortcuts="false" badge="false" dot="false" filters="false" row-numbers="false" data-lk-table="credentials" variant="full" selectable="none" reorderable="false" expandable="false"
+                wrap layout="table" copy="false" download="false" fullscreen="false" page-size="25" label="WebAuthn credentials"></vt-table>
       <script type="application/json">{{ storage['credentials'] | tojson }}</script>
     </div>
     {% endif %}

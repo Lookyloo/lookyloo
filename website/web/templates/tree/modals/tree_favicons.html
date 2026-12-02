@@ -9,8 +9,8 @@
 <div class="lk-panel">
   {{ panel_header('Analysis', 'Favicons', 'The favicons found on the rendered page. Click one to see the other captures with it.', icon_name='star') }}
   {% if rows %}
-  <vt-table class="lk-vitrine" row-numbers="false" data-lk-table="favicons" variant="full" selectable="none" reorderable="false" expandable="false"
-            wrap layout="table" filters="false" copy="false" download="false" fullscreen="false" page-size="25" label="Favicons ({{ rows|length }})"></vt-table>
+  <vt-table class="lk-vitrine" header="false" search="false" column-chooser="false" density-toggle="false" shortcuts="false" badge="false" dot="false" filters="false" row-numbers="false" data-lk-table="favicons" variant="full" selectable="none" reorderable="false" expandable="false"
+            wrap layout="table" copy="false" download="false" fullscreen="false" page-size="25" label="Favicons ({{ rows|length }})"></vt-table>
   <script type="application/json">{{ rows | tojson }}</script>
   {% else %}
   {{ panel_empty('No favicon', 'No favicon was found on the rendered page.', icon_name='star') }}

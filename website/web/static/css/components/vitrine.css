@@ -31,3 +31,11 @@
 /* Copy buttons with feedback (copyWithFeedback, js/capture_panels.js) */
 .btn.is-copied { border-color: var(--lk-color-success); color: var(--lk-color-success); }
 .btn.is-copy-failed { border-color: var(--lk-color-danger); color: var(--lk-color-danger); }
+
+/* The tables of the panels: no title in their header, only the search bar (open,
+   search-open) and the filter button; the label stays their accessible name */
+vt-table.lk-vitrine::part(title) { display: none; }
+
+/* The "more columns on the right" indicator only in the side panel of the capture
+   page, where a click widens the panel (js/side_panel.js); not on the pages */
+vt-table.lk-vitrine:not(#lk-side-panel vt-table)::part(more-indicator) { display: none; }

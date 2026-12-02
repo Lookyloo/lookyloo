@@ -31,8 +31,8 @@
   {% endif %}
 
   {% call panel_section('Elements with a trusted timestamp', 'patch-check', stamped_rows|length) %}
-    <vt-table class="lk-vitrine" data-lk-table="forensic" row-key="key" variant="full" row-numbers="false"
-              selectable="none" reorderable="false" expandable="false" wrap layout="table" filters="false"
+    <vt-table class="lk-vitrine" header="false" search="false" column-chooser="false" density-toggle="false" shortcuts="false" badge="false" dot="false" filters="false" data-lk-table="forensic" row-key="key" variant="full" row-numbers="false"
+              selectable="none" reorderable="false" expandable="false" wrap layout="table"
               copy="false" download="false" fullscreen="false" search="false" page-sizes="false" page-size="20"
               label="Elements with a trusted timestamp"></vt-table>
     <script type="application/json">{{ stamped_rows | tojson }}</script>

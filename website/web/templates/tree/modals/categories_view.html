@@ -33,11 +33,10 @@
         <div class="lk-chosen-list" data-lk-select-chips data-lk-empty="No category chosen: tick them in the table below." aria-live="polite"></div>
       {% endcall %}
       <p class="lk-field-label">{{ taxonomy.description }} — <em>{{ taxonomy.expanded }}</em>, version {{ taxonomy.version }}</p>
-      <vt-table class="lk-vitrine" data-lk-table="categories" data-lk-form-select="categories" data-lk-select-noun="category"
+      <vt-table class="lk-vitrine" header="false" search="false" column-chooser="false" density-toggle="false" shortcuts="false" badge="false" dot="false" filters="false" data-lk-table="categories" data-lk-form-select="categories" data-lk-select-noun="category"
                 data-lk-no-select-all select-menu="false"
                 row-key="tag" selectable="multiple" bulk-bar="false" group-by="type"
-                variant="full" row-numbers="false" reorderable="false" expandable="false" wrap layout="table"
-                filters="false" copy="false" download="false" fullscreen="false" page-size="100"
+                variant="full" row-numbers="false" reorderable="false" expandable="false" wrap layout="table" copy="false" download="false" fullscreen="false" page-size="100"
                 label="Categories ({{ rows|length }})"></vt-table>
       {# "selected": the attached ones, selected at first #}
       <script type="application/json">{{ rows_selected | tojson }}</script>
