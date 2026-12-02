@@ -8,9 +8,10 @@
                    else {'label': 'Hostname nodes', 'value': stats['total_hostnames']} %}
 {% set urls = {'label': 'Unique URLs', 'value': stats['total_unique_urls']} if 'total_unique_urls' in stats
               else {'label': 'URL nodes', 'value': stats['total_urls']} %}
-{% set load = {'label': 'Sum of load times', 'value': load_seconds, 'format': 'duration', 'digits': 2,
-               'description': stats['total_load_time'] | string} if load_seconds is not none
-              else {'label': 'Sum of load times', 'value': stats['total_load_time'] | string} %}
+{# The load times of all the resources added up (they load in parallel: more than
+   the time the page took), as "1 min 1 s" (_readable_duration()) #}
+{% set load = {'label': 'Sum of load times', 'value': load_time or (stats['total_load_time'] | string),
+               'description': 'Load times of all the resources, added up'} %}
 {% set figures = [
   hostnames, urls,
   {'label': 'Total nodes', 'value': stats['total_hostnames']},
