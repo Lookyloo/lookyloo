@@ -1,0 +1,136 @@
+{#
+  A row of the capture lists (the captures index and the pivot tables): rendered for
+  each row of the JSON by _capture_rows() in website/web/__init__.py, inserted as is
+  by js/components/capture_list.js. capture: uuid, title, href, url, steps (the
+  redirects: url, scheme, host, rest, insecure), trail, insecure, identicon, host,
+  redirects_href, categories, nodes, hostnames, hostnames_label, time.
+  Styles: css/components/capture-list.css, capture-preview.css. Doc: doc/ui/capture-list.md
+#}
+{% from 'bootstrap5/utils.html' import render_icon %}
+{% from 'macros/misp.html' import misp_tag %}
+
+{% macro copy_button(value, label='Copy the URL') -%}
+<button type="button" class="lk-copy js-copy" data-copy="{{ value }}" data-bs-toggle="tooltip" title="{{ label }}" aria-label="{{ label }}">{{ render_icon('copy') }}</button>
+{%- endmacro %}
+
+{# The screenshot, always blurred first (a captured page can show anything): a click
+   blurs it less, another one blurs it again; the identicon of the hostname when there
+   is no screenshot (js/components/capture_preview.js) #}
+{% macro preview(capture) -%}
+{%- set peek = 'Click to preview the screenshot (still slightly blurred)' -%}
+<span class="lk-capture-preview-slot">
+  <button type="button" class="lk-thumb is-blurred" aria-pressed="false" aria-label="{{ peek }}" title="{{ peek }}">
+    <img alt="" loading="lazy" decoding="async" width="128" height="80" src="{{ url_for('thumbnail', tree_uuid=capture.uuid, width=256) }}">
+  </button>
+  {%- if capture.identicon %}
+  <span class="lk-capture-preview" hidden style="--lk-preview-hue: {{ capture.identicon.hue }}" title="{{ capture.host }}">
+    <svg class="lk-identicon" viewBox="0 0 {{ capture.identicon.size }} {{ capture.identicon.size }}" aria-hidden="true" focusable="false">
+      {%- for x, y in capture.identicon.cells %}<rect x="{{ x }}" y="{{ y }}" width="1" height="1"/>{% endfor -%}
+    </svg>
+  </span>
+  {%- else %}
+  <span class="lk-capture-preview is-empty" hidden></span>
+  {%- endif %}
+</span>
+{%- endmacro %}
+
+{% macro route(capture) -%}
+<details class="lk-route-details">
+  <summary>Show the redirect chain <span class="lk-route-count">{{ capture.steps|length }} steps</span></summary>
+  <ol class="lk-route">
+    {%- for step in capture.steps %}
+    {%- set last = loop.last %}
+    <li class="lk-route-step{% if last %} is-last{% endif %}">
+      <div class="lk-route-head">
+        <span class="lk-route-label">{{ 'Start' if loop.first else ('Final page' if last else 'Redirect ' ~ loop.index0) }}</span>
+        {%- if not loop.first and step.host != loop.previtem.host %}<span class="lk-route-badge">new host</span>{% endif %}
+        {%- if step.insecure %}<span class="lk-route-badge is-warning">{{ render_icon('unlock') }} HTTP</span>{% endif %}
+      </div>
+      <div class="lk-route-url">
+        <span class="lk-route-text" title="{{ step.url }}"><span class="lk-route-host">{{ step.scheme }}{{ step.host }}</span><span class="lk-route-path">{{ step.rest }}</span></span>
+        {{- copy_button(step.url) }}
+      </div>
+    </li>
+    {%- endfor %}
+  </ol>
+  {%- if capture.redirects_href %}
+  <a class="lk-route-download" href="{{ capture.redirects_href }}">{{ render_icon('download') }} Download the redirects</a>
+  {%- endif %}
+</details>
+{%- endmacro %}
+
+{# The capture cell: preview, title, categories, URL, facts, redirect chain; on the
+   pivot pages, the hostnames and the nodes where the value was found #}
+{% macro capture_cell(capture) -%}
+<div class="lk-capture">
+  <div class="lk-capture-side">
+    {{ preview(capture) }}
+    {%- if capture.href %}
+    <a class="btn btn-sm btn-outline-primary lk-capture-view-side" href="{{ capture.href }}" aria-label="View capture">View {{ render_icon('arrow-right') }}</a>
+    {%- endif %}
+  </div>
+  <div class="lk-capture-body">
+    {%- if capture.href %}
+    <a class="lk-capture-title" href="{{ capture.href }}" title="{{ capture.title }}">{{ capture.title or 'No title' }}</a>
+    {%- else %}
+    <span class="lk-capture-title" title="{{ capture.title }}">{{ capture.title or 'No title' }}</span>
+    {%- endif %}
+    {%- if capture.categories %}
+    <div class="lk-capture-categories">
+      {%- for category in capture.categories %}
+      <a class="lk-category-tag" href="{{ url_for('index', category=category) }}" title="{{ category }}">{{ misp_tag(misp_tag_view(category, category_colour(category)), with_title=False) }}</a>
+      {%- endfor %}
+    </div>
+    {%- endif %}
+    {%- if capture.url %}
+    <div class="lk-capture-url"><span class="lk-capture-url-text" title="{{ capture.url }}">{{ capture.url }}</span>{{ copy_button(capture.url) }}</div>
+    {%- endif %}
+    {%- if capture.hostnames %}
+    <div class="lk-capture-hostnames">
+      <span class="lk-capture-hostnames-label">{{ render_icon('hdd-network') }} {{ capture.hostnames_label }}</span>
+      {%- for hostname in capture.hostnames %}
+      <a class="lk-hostname" href="{{ url_for('hostname_details', hostname=hostname, from_popup=True) }}" target="_blank" rel="noopener" title="Other captures with {{ hostname }}">{{ hostname }}</a>
+      {%- endfor %}
+    </div>
+    {%- endif %}
+    <ul class="lk-capture-facts">
+      {%- if capture.steps|length > 1 %}
+      {%- set redirects = capture.steps|length - 1 %}
+      <li class="lk-hop-trail" title="{{ redirects }} redirect{{ 's' if redirects > 1 }}">{{ render_icon('signpost-split') }}
+        {%- for host in capture.trail %}
+        {%- if not loop.first %}<span class="lk-hop-sep" aria-hidden="true">›</span>{% endif %}
+        {%- if loop.index == 2 and loop.length == 4 and host.startswith('+') %}<span class="lk-hop-more">{{ host }}</span>
+        {%- else %}<span class="lk-hop{% if loop.last %} is-final{% endif %}">{{ host }}</span>{% endif %}
+        {%- endfor %}
+      </li>
+      {%- if capture.insecure %}<li class="lk-capture-warning">{{ render_icon('unlock') }} Unencrypted hop</li>{% endif %}
+      {%- else %}
+      <li>{{ render_icon('check2') }} No redirect</li>
+      {%- endif %}
+      {%- if capture.nodes %}
+      <li>{{ render_icon('diagram-3') }} Found in {{ capture.nodes|length }} node{{ 's' if capture.nodes|length > 1 }}</li>
+      {%- endif %}
+    </ul>
+    {%- if capture.steps|length > 1 %}{{ route(capture) }}{% endif %}
+    {%- if capture.nodes %}
+    <details class="lk-route-details">
+      <summary>Show the node{{ 's' if capture.nodes|length > 1 }} with this value</summary>
+      <ol class="lk-route">
+        {%- for node in capture.nodes %}
+        <li class="lk-route-step"><div class="lk-route-url"><a class="lk-route-text" href="{{ node.href }}" title="{{ node.url }}">{{ node.url }}</a></div></li>
+        {%- endfor %}
+      </ol>
+    </details>
+    {%- endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{# The time cell: the date and time in the local time zone and "2 hours ago", filled by
+   js/components/capture_list.js from datetime; "View capture" at the bottom right #}
+{% macro time_cell(capture) -%}
+<time class="lk-relative-time" datetime="{{ capture.time }}"><span></span><span class="lk-absolute-time">{{ capture.time[:16]|replace('T', ' ') }}</span></time>
+{%- if capture.href %}
+<a class="btn btn-sm btn-outline-primary lk-capture-view" href="{{ capture.href }}">View capture {{ render_icon('arrow-right') }}</a>
+{%- endif %}
+{%- endmacro %}

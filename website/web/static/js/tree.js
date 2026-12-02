@@ -70,24 +70,49 @@ function setZoom(zoom, client_x=null, client_y=null) {
 // smooth: a short glide to the node (the Center button, the opening of the page);
 // instant when the user prefers reduced motion
 function centerOnRoot(align='middle', smooth=true, rendered=false) {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) smooth = false;
     let root_node = rendered && center_node ? document.getElementById(`node_${center_node}`) : null;
     // The first node of the tree: the one without parent (not the first <g> of
     // the SVG, whose order changes when nodes are expanded / collapsed)
     if (!root_node) root_node = node_container.selectAll('g.node').filter(d => !d.parent).node();
     if (!root_node) return;
+    scrollToNode(root_node, align, smooth);
+}
+
+// Scroll the page so that a node is in view: in the middle of the space left of
+// the side panel, under the capture bar ('left': near the left edge)
+function scrollToNode(node, align='middle', smooth=true) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) smooth = false;
     // The card of the node, not its group: Firefox gives the <g> a box that also
     // covers its hidden parts, and the view went far from the node
-    const card = root_node.querySelector('.node_data > rect') || root_node;
+    const card = node.querySelector('.node_data > rect') || node;
     const box = card.getBoundingClientRect();
     const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lk-capture-top-height')) || 0;
+    // Room taken by the side panel at the right (js/side_panel.js): centred in what is left
+    const panel = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lk-side-panel-space')) || 0;
     window.scrollTo({
-        // align 'left': the node near the left edge (opening of the page)
         left: align === 'left' ? window.scrollX + box.left - 40
-                               : window.scrollX + box.left + box.width / 2 - window.innerWidth / 2,
+                               : window.scrollX + box.left + box.width / 2 - (window.innerWidth - panel) / 2,
         top: window.scrollY + box.top + box.height / 2 - (top + window.innerHeight) / 2,
         behavior: smooth ? 'smooth' : 'instant'});
 }
+
+// The node whose details are shown in the side panel (js/side_panel.js): outlined
+// in the tree (css/tree.css, .is-selected) and scrolled into view
+let selected_node = null;
+function selectNode(hostnode_uuid) {
+    clearNodeSelection();
+    selected_node = hostnode_uuid;
+    const node = document.getElementById(`node_${hostnode_uuid}`);
+    if (!node) return;   // in a collapsed branch
+    node.classList.add('is-selected');
+    // After the panel has taken its room
+    requestAnimationFrame(() => scrollToNode(node));
+}
+function clearNodeSelection() {
+    selected_node = null;
+    document.querySelectorAll('g.node.is-selected').forEach(n => n.classList.remove('is-selected'));
+}
+window.lkTree = { selectNode, clearNodeSelection };
 
 // Show the zoom, and disable - / + at the limits
 function updateZoomButtons() {
@@ -107,6 +132,8 @@ function setupZoom() {
     // Ctrl + wheel over the tree: zoom the tree, not the page
     document.getElementById('tree_svg').addEventListener('wheel', (event) => {
         if (!event.ctrlKey) return;
+        // Not over the side panel, the legend or the controls: only over the tree
+        if (event.target.closest('#lk-side-panel, #legend, #tree-zoom')) return;
         event.preventDefault();
         setZoom(tree_zoom * Math.exp(-event.deltaY * 0.0015), event.clientX, event.clientY);
     }, {passive: false});
@@ -189,6 +216,55 @@ let node_container = main_svg.append("g")
 // declares a tree layout
 let tree = d3.tree();
 
+// Constants of the nodes (drawNode, below): defined before the tree is drawn
+const NODE_PAD = 12;         // inner margin of a card
+const NODE_ICON = 16;        // icons of the content
+const CARD_HEIGHT = node_height + 5;
+const THUMBNAIL_SIZE = 64;
+// Bootstrap Icons sprite of bootstrap-flask, as used by render_icon() in the page
+const ICON_SPRITE = (() => {
+    const use = document.querySelector('svg.bi use');
+    return (use?.getAttribute('href') || use?.getAttribute('xlink:href') || '/bootstrap/static/icons/bootstrap-icons.svg#').split('#')[0];
+})();
+
+// Kinds of content: data key of the node -> icon and explanation (the same keys as
+// the legend, tree/legend.html, and as nodeHas())
+const NODE_ICONS = new Map([
+    ['js', {path: "/static/images/ui/javascript.png", tooltip: "URL(s) loading Javascript"}],
+    ['exe', {path: "/static/images/ui/exe.png", tooltip: "URL(s) loading executables"}],
+    ['css', {path: "/static/images/ui/css.png", tooltip: "URL(s) loading CSS"}],
+    ['font', {path: "/static/images/ui/font.png", tooltip: "URL(s) loading fonts"}],
+    ['html', {path: "/static/images/ui/html.png", tooltip: "URL(s) loading HTML"}],
+    ['json', {path: "/static/images/ui/json.png", tooltip: "URL(s) loading Json"}],
+    ['iframe', {path: "/static/images/ui/ifr.png", tooltip: "URL(s) loaded from an Iframe"}],
+    ['image', {path: "/static/images/ui/img.png", tooltip: "URL(s) loading images"}],
+    ['unknown_mimetype', {path: "/static/images/ui/wtf.png", tooltip: "URL(s) loading contents of an unknown type"}],
+    ['video', {path: "/static/images/ui/video.png", tooltip: "URL(s) loading videos"}],
+    ['request_cookie', {path: "/static/images/ui/cookie_read.png", tooltip: "cookie(s) sent to the server in the request"}],
+    ['response_cookie', {path: "/static/images/ui/cookie_received.png", tooltip: "cookie(s) received in the response"}],
+    ['redirect', {path: "/static/images/ui/redirect.png", tooltip: "redirect(s)"}],
+    ['redirect_to_nothing', {path: "/static/images/ui/cookie_in_url.png", tooltip: "redirect(s) to URL(s) missing in the capture"}],
+    ['empty', {path: "/static/images/ui/empty.svg", tooltip: "URL(s) returning no content"}],
+    ['downloaded_filename', {path: "/static/images/ui/download.png", tooltip: "contains a downloaded file."}],
+    ['websocket_session', {path: "/static/images/ui/websocket.svg", tooltip: "contains a websocket session."}],
+    ['posted_data', {path: "/static/images/ui/send-arrow-up.svg", tooltip: "POSTs content."}]
+]);
+
+// Value of a data key of a node: present or not, and a count when it is one
+function nodeValue(d, key) {
+    const value = d.data[key];
+    if (value instanceof Array) return {has: value.length > 0, count: value.length};
+    if (typeof value === 'number') return {has: value > 0, count: value};
+    return {has: Boolean(value), count: 0};
+}
+
+// ---- Tooltip of the tree (the page has no other one) ----
+const tree_tooltip = document.createElement('div');
+tree_tooltip.className = 'lk-tree-tooltip';
+tree_tooltip.setAttribute('role', 'tooltip');
+tree_tooltip.hidden = true;
+document.body.append(tree_tooltip);
+
 try {
   const treeDumpURL = document.getElementById('tree_js').dataset.remote;
   const response = await fetch(treeDumpURL);
@@ -210,11 +286,30 @@ try {
   if (document.getElementById('tree_js').dataset.urlnode != null){
     history.scrollRestoration = "manual";
     LocateNode(document.getElementById('tree_js').dataset.urlnode);
+    window.lkSidePanel?.restore();
   } else {
     // Open on the first node, near the left edge, the tree going right (it used
     // to scroll smoothly to the node of the rendered page, at the bottom)
     history.scrollRestoration = "manual";
-    centerOnRoot('left');
+    // Once the layout is settled: the SVG still shrinks right after the first
+    // draw, and the node ended up under the left edge
+    // In a tab opened in the background ("open in a new tab"), nothing can be
+    // placed while it is hidden (the page stayed at the top left): once it is shown
+    const place = (smooth) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      centerOnRoot('left', smooth);
+      // The tabs of the side panel kept in the URL (#panels=..., js/side_panel.js), once
+      // the tree is drawn and placed: the node of a node tab is then selected (scrolled to)
+      window.lkSidePanel?.restore();
+    }));
+    if (document.visibilityState === 'visible') {
+      place(true);
+    } else {
+      document.addEventListener('visibilitychange', function shown() {
+        if (document.visibilityState !== 'visible') return;
+        document.removeEventListener('visibilitychange', shown);
+        place(false);
+      });
+    }
   }
 
   if (parent_uuid != null) {
@@ -222,16 +317,12 @@ try {
       let parent_box_y = root.y - 70;
       let parent_box_x = root.x - 150;
 
+      // Card and arrow themed in css/tree.css (.lk-tree-parent)
       let parent_rect = node_container.append('rect')
-        .attr("rx", 6)
-        .attr("ry", 6)
+        .attr('class', 'lk-tree-parent')
+        .attr("rx", 8)
+        .attr("ry", 8)
         .attr("transform", `translate(${parent_box_y}, ${parent_box_x})`)
-        .style("opacity", "0.5")
-        .attr("stroke", 'black')
-        .attr('stroke-opacity', "0.8")
-        .attr("stroke-width", "2")
-        .attr("stroke-linecap", "round")
-        .attr("fill", "white")
 
       let text = node_container
           .data([
@@ -243,9 +334,8 @@ try {
               }
           ])
           .append('text')
+          .attr('class', 'lk-tree-parent-text')
           .attr("dy", 0)
-          .style("font-size", "12px")
-          .style('text-align', 'center')
           .attr("transform", `translate(${parent_box_y + 3}, ${parent_box_x + 15})`);
 
       text
@@ -263,8 +353,7 @@ try {
           .attr("x", 30)
           .attr("dy", 20)
           .text(d => d.line3)
-          .style('fill', '#0000EE')
-          .attr('cursor', 'pointer')
+          .attr('class', 'lk-tree-parent-link')
           .on('click', (event, d) => { openTreeInNewTab(d.parent_uuid) } );
 
       parent_rect
@@ -288,15 +377,11 @@ try {
 
       line_arrow
           .append("path")
-          .attr('stroke-opacity', "0.7")
-          .attr("stroke-width", "2")
-          .attr("stroke", "black")
-          .attr("fill", "none")
+          .attr('class', 'lk-tree-parent-arrow is-line')
           .data([{
               source: {x: 0, y: parent_box_x + parent_rect.node().getBBox().height},
               target: {x: 50, y: parent_box_x + parent_rect.node().getBBox().height + 42}
           }])
-          .attr("class", "line")
           .attr("d", d => line(
               [{lx: d.source.x, ly: d.source.y},
                {lx: d.target.x, ly: d.source.y},
@@ -307,10 +392,7 @@ try {
       line_arrow
           .append("path")
           .attr("d", line_tip)
-          .attr("stroke", 'black')
-          .attr('stroke-opacity', "0.8")
-          .style('stroke-width', '1.5')
-          .attr("fill-opacity", '0')
+          .attr('class', 'lk-tree-parent-arrow')
           .attr("transform", `translate(50, ${parent_box_x + parent_rect.node().getBBox().height + 48}) rotate(60)`);
   };
 } catch (error) {
@@ -359,6 +441,7 @@ function setupLegendFilter(root) {
         const key = button.dataset.key;
         const count = nodes.filter(d => nodeHas(d, key)).length;
         button.querySelector('.lk-legend-count').textContent = count;
+        button.closest('li').dataset.count = count;
         if (count === 0) {
             // Icons that are not in this capture: in the collapsed "Not in this capture"
             button.disabled = true;
@@ -376,7 +459,7 @@ function setupLegendFilter(root) {
     });
     // Most frequent first
     [...present.children]
-        .sort((a, b) => b.querySelector('.lk-legend-count').textContent - a.querySelector('.lk-legend-count').textContent)
+        .sort((a, b) => b.dataset.count - a.dataset.count)
         .forEach(li => present.appendChild(li));
     document.getElementById('legend-absent-count').textContent = absent_count;
     document.getElementById('legend-absent-panel').hidden = absent_count === 0;
@@ -391,30 +474,81 @@ function setupLegendFilter(root) {
     requestAnimationFrame(() => legend.classList.add('is-ready'));
 }
 
-function open_hostnode_popup(hostnode_uuid) {
-    // /tree is kept, append the paramaters (seed, if present)
-    let win = window.open(`/tree/${treeUUID}/host/${hostnode_uuid}${document.location.search}`, '_blank', 'width=1024,height=768,left=200,top=100');
+function open_hostnode_popup(hostnode_uuid, name=null) {
+    // /tree is kept, with the seed of the capture (if present); the same URL as
+    // the one restored by js/side_panel.js (hostPageURL)
+    const seed = new URLSearchParams(document.location.search).get('seed');
+    const url = `/tree/${treeUUID}/host/${hostnode_uuid}${seed ? `?seed=${encodeURIComponent(seed)}` : ''}`;
+    // In a tab of the side panel (js/side_panel.js); the ⇱ button of the tab
+    // opens it in its own window
+    if (window.lkSidePanel) {
+        window.lkSidePanel.openPage(url, name ? `Node: ${name}` : 'Node', 'hostnode', hostnode_uuid);
+        return;
+    }
+    let win = window.open(url, '_blank', 'width=1024,height=768,left=200,top=100');
     if (win == null) {
         alert("The browser didn't allow Lookyloo to open a pop-up. There should be an icon on the right of your URL bar to allow it.");
+        return;
     }
     win.focus();
 }
 
-function UnbookmarkAllNodes() {
-    d3.selectAll('.node_data').select('rect').style('fill', 'white');
-    d3.selectAll('.node_data').select('text').style('fill', 'black');
-    d3.selectAll('.node_data').select("#bookmark")
-        .text("🏁")
-        .on('click', (event, d) => NodeHighlight(d.data.uuid))
-        .on('mouseover', (event, d) => {
-            d3.select('#tooltip')
-                .style('opacity', 1)
-                .style('left', `${event.pageX + 10}px`)
-                .style('top', `${event.pageY + 10}px`)
-                .text('Bookmark this node');
+// ****************** Nodes of the tree ******************
+// Each host node is a card (css/tree.css, .lk-node-card): the hostname (and its
+// punycode), the number of URLs, one icon per kind of content (with a count),
+// badges for what needs attention (unencrypted, known malicious / known content
+// only / empty), a bookmark button, the button that folds its children, and the
+// thumbnail of the screenshot on the node of the final page. A click or Enter on
+// the card opens its details (open_hostnode_popup). Doc: doc/ui/tree.md, "Nodes"
+
+
+function moveTooltip(event) {
+    const room = 12;
+    const box = tree_tooltip.getBoundingClientRect();
+    tree_tooltip.style.left = `${Math.min(event.clientX + room, window.innerWidth - box.width - room)}px`;
+    tree_tooltip.style.top = `${Math.min(event.clientY + room, window.innerHeight - box.height - room)}px`;
+}
+function hideTooltip() { tree_tooltip.hidden = true; }
+// text: a string, or a function of the data of the node
+function withTooltip(selection, text) {
+    return selection
+        .on('mouseover.tooltip', (event, d) => {
+            tree_tooltip.textContent = typeof text === 'function' ? text(d) : text;
+            tree_tooltip.hidden = false;
+            moveTooltip(event);
         })
-        .on('mouseout', (event, d) => d3.select('#tooltip').style('opacity', 0));
-};
+        .on('mousemove.tooltip', moveTooltip)
+        .on('mouseout.tooltip', hideTooltip);
+}
+
+// A Bootstrap icon in the SVG of the tree (sprite of render_icon)
+function appendIcon(parent, name, size, x, y) {
+    const icon = parent.append('svg')
+        .attr('class', 'lk-node-bi')
+        .attr('x', x).attr('y', y)
+        .attr('width', size).attr('height', size)
+        .attr('viewBox', '0 0 16 16')
+        .attr('aria-hidden', 'true');
+    icon.append('use').attr('href', `${ICON_SPRITE}#${name}`);
+    return icon;
+}
+
+// ---- Bookmarks: highlighted cards (css/tree.css, .is-bookmarked) ----
+function setBookmark(hostnode_uuid, bookmarked) {
+    const node = document.getElementById(`node_${hostnode_uuid}`);
+    if (!node) return;
+    node.classList.toggle('is-bookmarked', bookmarked);
+    const button = d3.select(node).select('.lk-node-bookmark');
+    button.attr('aria-pressed', bookmarked ? 'true' : 'false')
+          .attr('aria-label', bookmarked ? 'Remove the bookmark' : 'Bookmark this node');
+    button.select('use').attr('href', `${ICON_SPRITE}#${bookmarked ? 'flag-fill' : 'flag'}`);
+    if (bookmarked) node.scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
+}
+function NodeHighlight(hostnode_uuid) { setBookmark(hostnode_uuid, true); }
+function UnbookmarkHostNode(hostnode_uuid) { setBookmark(hostnode_uuid, false); }
+function UnbookmarkAllNodes() {
+    document.querySelectorAll('g.node.is-bookmarked').forEach(node => setBookmark(node.id.replace('node_', ''), false));
+}
 
 function MarkAsKnown(capture_uuid, hostnode_uuid=null, urlnode_uuid=null) {
   let data = {};
@@ -423,176 +557,180 @@ function MarkAsKnown(capture_uuid, hostnode_uuid=null, urlnode_uuid=null) {
   $.post(`/tree/${capture_uuid}/mark_as_legitimate`, data);
 };
 
-function UnbookmarkHostNode(hostnode_uuid) {
-    d3.select(`#node_${hostnode_uuid}`).select('rect').style('fill', 'white');
-    d3.select(`#node_${hostnode_uuid}`).select('text').style('fill', 'black');
-    d3.select(`#node_${hostnode_uuid}`).select("#bookmark")
-        .text("🏁")
-        .on('click', (event, d) => NodeHighlight(d.data.uuid))
-        .on('mouseover', (event, d) => {
-            d3.select('#tooltip')
-                .style('opacity', 1)
-                .style('left', `${event.pageX + 10}px`)
-                .style('top', `${event.pageY + 10}px`)
-                .text('Bookmark this node');
-        })
-        .on('mouseout', (event, d) => d3.select('#tooltip').style('opacity', 0));
-};
-
-function NodeHighlight(hostnode_uuid) {
-    let element = document.getElementById(`node_${hostnode_uuid}`);
-    element.scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
-
-    d3.select(`#node_${hostnode_uuid}`).select('rect').style('fill', 'black');
-    d3.select(`#node_${hostnode_uuid}`).select('text').style('fill', 'white');
-    d3.select(`#node_${hostnode_uuid}`).select("#bookmark")
-        .text('❌')
-        .on('click', (event, d) => UnbookmarkHostNode(d.data.uuid))
-        .on('mouseover', (event, d) => {
-            d3.select('#tooltip')
-                .style('opacity', 1)
-                .style('left', `${event.pageX + 10}px`)
-                .style('top', `${event.pageY + 10}px`)
-                .text('Remove bookmark on this node');
-        })
-        .on('mouseout', (event, d) => d3.select('#tooltip').style('opacity', 0));
-};
-
-function icon_list(relative_x_pos, relative_y_pos, d) {
-    const icon_size = 16;
-    const icon_options = new Map([
-        ['js', {path: "/static/images/ui/javascript.png", tooltip: "URL(s) loading Javascript"}],
-        ['exe', {path: "/static/images/ui/exe.png", tooltip: "URL(s) loading executables"}],
-        ['css', {path: "/static/images/ui/css.png", tooltip: "URL(s) loading CSS"}],
-        ['font', {path: "/static/images/ui/font.png", tooltip: "URL(s) loading fonts"}],
-        ['html', {path: "/static/images/ui/html.png", tooltip: "URL(s) loading HTML"}],
-        ['json', {path: "/static/images/ui/json.png", tooltip: "URL(s) loading Json"}],
-        ['iframe', {path: "/static/images/ui/ifr.png", tooltip: "URL(s) loaded from an Iframe"}],
-        ['image', {path: "/static/images/ui/img.png", tooltip: "URL(s) loading images"}],
-        ['unknown_mimetype', {path: "/static/images/ui/wtf.png", tooltip: "URL(s) loading contents of an unknown type"}],
-        ['video', {path: "/static/images/ui/video.png", tooltip: "URL(s) loading videos"}],
-        ['request_cookie', {path: "/static/images/ui/cookie_read.png", tooltip: "cookie(s) sent to the server in the request"}],
-        ['response_cookie', {path: "/static/images/ui/cookie_received.png", tooltip: "cookie(s) received in the response"}],
-        ['redirect', {path: "/static/images/ui/redirect.png", tooltip: "redirect(s)"}],
-        ['redirect_to_nothing', {path: "/static/images/ui/cookie_in_url.png", tooltip: "redirect(s) to URL(s) missing in the capture"}],
-        ['empty', {path: "/static/images/ui/empty.svg", tooltip: "URL(s) returning no content"}],
-        ['downloaded_filename', {path: "/static/images/ui/download.png", tooltip: "contains a downloaded file."}],
-        ['websocket_session', {path: "/static/images/ui/websocket.svg", tooltip: "contains a websocket session."}],
-        ['posted_data', {path: "/static/images/ui/send-arrow-up.svg", tooltip: "POSTs content."}]
-    ]);
-
-    // Put all the icone in one sub svg document
-    let icons = d3.create("svg")
-          .attr('x', relative_x_pos)
-          .attr('y', relative_y_pos)
-          .attr('class', 'icons_list');
-
-    icon_options.forEach(function(icon_details, key) {
-        let has_icon = false;
-        let counter = 0;
-        if (typeof d.data[key] === 'boolean') {
-          has_icon = d.data[key];
-        } else if (typeof d.data[key] === 'string') {
-            has_icon = d.data[key];
-        } else if (typeof d.data[key] === 'number') {
-          has_icon = d.data[key] > 0;
-          counter = d.data[key];
-        } else if (d.data[key] instanceof Array) {
-          has_icon = d.data[key].length > 0;
-          counter = d.data[key].length;
-        };
-        if (has_icon) {
-          let icon_group = icons
-                .append("svg")
-                .attr('class', 'icon')
-                .attr("id", `icons_${key}`);
-          icon_group
-              .append('image')
-              .attr("width", icon_size)
-              .attr("height", icon_size)
-              .attr("xlink:href", icon_details.path)
-              .on('mouseover', (event, d) => {
-                  d3.select('#tooltip')
-                      .style('opacity', 1)
-                      .style('left', `${event.pageX + 10}px`)
-                      .style('top', `${event.pageY + 10}px`)
-                      .text(counter? `${counter} ${icon_details.tooltip}`:icon_details.tooltip);
-              })
-              .on('mouseout', (event, d) => d3.select('#tooltip').style('opacity', 0));
-          if (counter > 0) {
-            icon_group
-                .append('text')
-                .attr("dy", 8)
-                .style("font-size", "10px")
-                .attr('x', icon_size + 1)
-                .text(counter);
-          };
-        };
-    })
-    return icons.node();
+// Name shown on the card: the Unicode name, the end of a very long one
+function nodeLabel(d) {
+    if (d.data.idna) return d.data.idna;
+    return d.data.name.length > 50 ? `…${d.data.name.substring(d.data.name.length - 50)}` : d.data.name;
 }
 
-function text_entry(relative_x_pos, relative_y_pos, d) {
-    // Avoid hiding the content after the circle
-    let nodeContent = d3.create("svg")  // WARNING: svg is required there, "g" doesn't have getBBox
-          .attr('height', node_height)
-          .attr('x', relative_x_pos)
-          .attr('y', relative_y_pos)
-          .datum(d);
+// Draw the card of a node (once, when it enters the tree). toggle: folds / unfolds its children
+function drawNode(group, d, toggle) {
+    const card = group.append('svg')
+        .attr('class', 'node_data')
+        .attr('x', 0)
+        .attr('y', -30);
+    // First child of .node_data: the legend filter and the selection outline it (css/tree.css)
+    const rect = card.append('rect')
+        .attr('class', 'lk-node-card')
+        .attr('rx', 8).attr('ry', 8)
+        .attr('x', 1).attr('y', 1)
+        .attr('height', CARD_HEIGHT - 2)
+        .attr('width', 10);
 
-    // Add labels for the nodes
-    nodeContent.append("text")
-          .attr('dy', '.9em')
-          .attr("stroke", "white")
-          .style("font-size", "16px")
-          .attr("stroke-width", ".2px")
-          .style("opacity", .9)
-          .attr('cursor', 'pointer')
-          .on('click', (event, d) => open_hostnode_popup(d.data.uuid))
-          .on('mouseover', (event, d) => {
-              d3.select('#tooltip')
-                  .style('opacity', 1)
-                  .style('left', `${event.pageX + 10}px`)
-                  .style('top', `${event.pageY + 10}px`)
-                  .text('Open investigation pop-up.');
-          })
-          .on('mouseout', (event, d) => d3.select('#tooltip').style('opacity', 0))
-          .text(d => {
-            let to_print;
-            if (d.data.idna) {
-                to_print = d.data.idna;
+    // The card opens the details of the node, by mouse or keyboard
+    const open = () => open_hostnode_popup(d.data.uuid, d.data.idna || d.data.name);
+    card.attr('tabindex', 0)
+        .attr('role', 'button')
+        .attr('aria-label', `Details of ${d.data.idna || d.data.name}`)
+        .on('click', (event) => { if (!event.target.closest('.lk-node-control')) open(); })
+        .on('keydown', (event) => {
+            if ((event.key === 'Enter' || event.key === ' ') && event.target === card.node()) {
+                event.preventDefault();
+                open();
             }
-            else if (d.data.name.length > 50) {
-                to_print = `[...] ${d.data.name.substring(d.data.name.length - 50, d.data.name.length)}`;
-            } else {
-                to_print = d.data.name
-            };
-            return to_print;
-          });
+        });
+    withTooltip(rect, 'Open the details of this node');
 
+    // Hostname, number of URLs, punycode
+    const name = card.append('text')
+        .attr('class', 'lk-node-name')
+        .attr('x', NODE_PAD).attr('y', 20)
+        .text(nodeLabel(d));
+    withTooltip(name, `${d.data.name}: open the details`);
+    let right = NODE_PAD + name.node().getBBox().width;
+    if (d.data.urls_count > 1) {
+        const pill = card.append('g').attr('class', 'lk-node-count').attr('transform', `translate(${right + 8}, 7)`);
+        const label = pill.append('text').attr('x', 7).attr('y', 12).text(d.data.urls_count);
+        const width = label.node().getBBox().width + 14;
+        pill.insert('rect', 'text').attr('rx', 8).attr('height', 17).attr('width', width);
+        withTooltip(pill, `This node contains ${d.data.urls_count} URLs`);
+        right += 8 + width;
+    }
     if (d.data.idna) {
-    nodeContent.append("text")
-          .attr('dy', '2.6em')
-          .attr('dx', '2em')
-          .attr("stroke", "white")
-          .style("font-size", "10px")
-          .attr("stroke-width", ".2px")
-          .style("opacity", .9)
-          .attr('cursor', 'pointer')
-          .on('click', (event, d) => open_hostnode_popup(d.data.uuid))
-          .on('mouseover', (event, d) => {
-              d3.select('#tooltip')
-                  .style('opacity', 1)
-                  .style('left', `${event.pageX + 10}px`)
-                  .style('top', `${event.pageY + 10}px`)
-                  .text('Open investigation pop-up.');
-          })
-          .on('mouseout', (event, d) => d3.select('#tooltip').style('opacity', 0))
-          .text(d => { return d.data.name }
-      );
+        const sub = card.append('text')
+            .attr('class', 'lk-node-sub')
+            .attr('x', NODE_PAD).attr('y', 33)
+            .text(d.data.name);
+        right = Math.max(right, NODE_PAD + sub.node().getBBox().width);
     }
 
-    return nodeContent.node();
+    // Kinds of content, with their count
+    let x = NODE_PAD;
+    const icons_y = d.data.idna ? 39 : 32;
+    NODE_ICONS.forEach((info, key) => {
+        const {has, count} = nodeValue(d, key);
+        if (!has) return;
+        const icon = card.append('g')
+            .attr('class', 'lk-node-icon')
+            .attr('id', `icons_${key}`)
+            .attr('transform', `translate(${x}, ${icons_y})`);
+        icon.append('image')
+            .attr('width', NODE_ICON).attr('height', NODE_ICON)
+            .attr('href', info.path);
+        if (count > 0) {
+            icon.append('text').attr('class', 'lk-node-icon-count').attr('x', NODE_ICON + 2).attr('y', 12).text(count);
+        }
+        withTooltip(icon, count ? `${count} ${info.tooltip}` : info.tooltip);
+        x += icon.node().getBBox().width + 6;
+    });
+    right = Math.max(right, x - 6);
+
+    // Badges: what needs attention, after the content
+    const badges = [];
+    if (d.data.http_content) badges.push({id: 'insecure_image', name: 'unlock-fill', kind: 'is-warning', text: 'This node contains insecure (HTTP) requests'});
+    if (d.data.malicious) badges.push({id: 'malicious_image', name: 'radioactive', kind: 'is-danger', text: 'This node contains known malicious content'});
+    else if (d.data.legitimate) badges.push({id: 'known_image', name: 'check-lg', kind: 'is-success', text: 'This node has only known content'});
+    else if (d.data.all_empty && !d.data.contains_rendered_urlnode) badges.push({id: 'empty_image', name: 'dash-circle', kind: 'is-muted', text: 'This node has only empty content'});
+    let badge_x = right + 12;
+    badges.forEach(info => {
+        const badge = card.append('g')
+            .attr('class', `lk-node-badge ${info.kind}`)
+            .attr('id', info.id)
+            .attr('transform', `translate(${badge_x}, ${(CARD_HEIGHT - 24) / 2})`);
+        badge.append('rect').attr('width', 24).attr('height', 24).attr('rx', 12);
+        appendIcon(badge, info.name, 14, 5, 5);
+        withTooltip(badge, info.text);
+        badge_x += 28;
+    });
+
+    // Bookmark (instance setting enable_bookmark)
+    if (enable_bookmark) {
+        const bookmark = card.append('g')
+            .attr('class', 'lk-node-bookmark lk-node-control')
+            .attr('role', 'button')
+            .attr('tabindex', 0)
+            .attr('aria-pressed', 'false')
+            .attr('aria-label', 'Bookmark this node')
+            .attr('transform', `translate(${badge_x}, ${(CARD_HEIGHT - 24) / 2})`);
+        bookmark.append('rect').attr('width', 24).attr('height', 24).attr('rx', 6);
+        appendIcon(bookmark, 'flag', 14, 5, 5);
+        const flip = () => setBookmark(d.data.uuid, !group.classed('is-bookmarked'));
+        bookmark.on('click', flip)
+                .on('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); flip(); } });
+        withTooltip(bookmark, () => group.classed('is-bookmarked') ? 'Remove the bookmark' : 'Bookmark this node');
+        badge_x += 28;
+    }
+
+    // Width of the card: the layout of the tree uses the widest one
+    const width = (badges.length || enable_bookmark ? badge_x - 4 : right) + NODE_PAD;
+    rect.attr('width', width - 2);
+    d.node_width = width;
+    node_width = Math.max(node_width, width);
+
+    // Final page: thumbnail of the screenshot (blurred like it, js/tree_modals.js) and favicon
+    if (d.data.contains_rendered_urlnode) {
+        center_node = d.data.uuid;
+        group.classed('is-final-page', true);
+        const shot = card.append('g')
+            .attr('class', 'lk-node-thumbnail lk-node-control')
+            .attr('transform', `translate(${NODE_PAD}, ${CARD_HEIGHT + 6})`);
+        shot.append('rect').attr('width', THUMBNAIL_SIZE).attr('height', THUMBNAIL_SIZE).attr('rx', 6);
+        shot.append('image')
+            .attr('id', 'screenshot_thumbnail')
+            .attr('class', document.getElementById('screenshot')?.classList.contains('blur') === false ? null : 'blur')
+            .attr('width', THUMBNAIL_SIZE).attr('height', THUMBNAIL_SIZE)
+            .attr('href', `data:image/png;base64,${screenshot_thumbnail}`)
+            .on('click', () => new bootstrap.Modal('#screenshotModal').show(document.getElementById('screenshotModal')));
+        withTooltip(shot, d.data.downloaded_filename
+            ? 'Final page: the page shown in the browser at the end of the capture. It also downloaded a file. Click for the screenshot.'
+            : 'Final page: the page shown in the browser at the end of the capture. Click for the screenshot.');
+        if (favicon) {
+            const icon = card.append('image')
+                .attr('id', 'favicon')
+                .attr('class', 'lk-node-favicon')
+                .attr('x', NODE_PAD + THUMBNAIL_SIZE + 8).attr('y', CARD_HEIGHT + 6)
+                .attr('width', 24).attr('height', 24)
+                .attr('href', `data:${mime_favicon};base64,${favicon}`);
+            withTooltip(icon, 'Potential favicon of the page');
+        }
+    }
+
+    // Fold / unfold the children: a button on the right edge, + and the count when folded
+    if (d.children || d._children) {
+        const fold = card.append('g')
+            .attr('class', 'lk-node-toggle lk-node-control')
+            .attr('role', 'button')
+            .attr('tabindex', 0)
+            .attr('transform', `translate(${width - 1}, ${CARD_HEIGHT / 2})`);
+        fold.append('circle').attr('r', 10);
+        fold.append('text').attr('class', 'lk-node-toggle-sign').attr('y', 4);
+        fold.on('click', (event) => toggle(event, d))
+            .on('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(event, d); } });
+        withTooltip(fold, () => d.children ? 'Fold the URLs loaded by this node' : `Unfold the ${d._children.length} node(s) loaded by this node`);
+    }
+}
+
+// State of the fold button of a node (after each update)
+function updateToggle(selection) {
+    selection.each(function(d) {
+        const fold = d3.select(this).select('.lk-node-toggle');
+        if (fold.empty()) return;
+        const folded = Boolean(d._children);
+        fold.classed('is-folded', folded)
+            .attr('aria-expanded', folded ? 'false' : 'true')
+            .attr('aria-label', folded ? 'Unfold the children of this node' : 'Fold the children of this node');
+        fold.select('text').text(folded ? `+${d._children.length}` : '−');
+    });
 }
 
 // Recursively generate the tree
@@ -679,289 +817,7 @@ function update(root, computed_node_width=0) {
                 .attr('class', 'node')
                 .attr("id", d => `node_${d.data.uuid}`)
                 .attr("transform", `translate(${root.y0}, ${root.x0})`);
-
-            let node_data = node_group
-              .append('svg')
-              .attr('class', 'node_data')
-              .attr('x', 0)
-              .attr('y', -30);
-
-            node_data.append('rect')
-              .attr("rx", 6)
-              .attr("ry", 6)
-              .attr('x', 0)
-              .attr('y', 0)
-              .attr('width', 10)
-              .style("opacity", "0.5")
-              .attr("stroke", 'black')
-              .attr('stroke-opacity', "0.8")
-              .attr("stroke-width", "2")
-              .attr("stroke-linecap", "round")
-              .attr("fill", "white")
-
-            // Set Hostname text
-            node_data
-              .append(d => text_entry(10, 5, d));  // Popup
-            // Set list of icons
-            node_data
-              .append(d => icon_list(12, 35, d));
-
-            node_group.select('.node_data').each(function(d){
-                // set position of icons based of their length
-                let cur_icon_list_len = 0;
-                d3.select(this).selectAll('.icon').each(function(){
-                    d3.select(this).attr('x', cur_icon_list_len);
-                    cur_icon_list_len += d3.select(this).node().getBBox().width;
-                });
-
-                // Rectangle around the domain name & icons
-                d3.select(this).select('rect')
-                  .attr('height', node_height + 5)
-                  .attr('width', d3.select(this).node().getBBox().width + 60);
-
-                // Set the width for all the nodes
-                // Required, as the node width need to include the rectangle
-                // Note: removing .select('rect') breaks rendering on firefox but not on chrome.
-                let selected_node_bbox = d3.select(this).select('rect').node().getBBox();
-                d.node_width = selected_node_bbox.width;
-                node_width = node_width > selected_node_bbox.width ? node_width : selected_node_bbox.width;
-
-                // Set number of URLs after the hostname
-                if (d.data.urls_count > 1) {
-                    d3.select(this).append("text")
-                        .attr('x', d => d3.select(this).select('text').node().getBBox().width + 13)
-                        .attr('y', 5)
-                        .attr('dy', '.9em')
-                        .attr("stroke", "white")
-                        .style("font-size", "16px")
-                        .attr("stroke-width", ".2px")
-                        .style("opacity", .9)
-                        .on('mouseover', (event, d) => {
-                            d3.select('#tooltip')
-                                .style('opacity', 1)
-                                .style('left', `${event.pageX + 10}px`)
-                                .style('top', `${event.pageY + 10}px`)
-                                .text(`This node contains ${d.data.urls_count} URLs.`);
-                        })
-                        .on('mouseout', (event, d) => d3.select('#tooltip').style('opacity', 0))
-                        .text(d => {
-                            return `(${d.data.urls_count})`;
-                        });
-                };
-
-                // Set Bookmark
-                if (enable_bookmark) {
-                    d3.select(this).append("text")
-                        .attr('x', `${selected_node_bbox.width - 12}px`)
-                        .attr('y', '20px')
-                        .style("font-size", "16px")
-                        .attr("id", "bookmark")
-                        .text("🏁")
-                        .attr('cursor', 'pointer')
-                        .on('click', (event, d) => NodeHighlight(d.data.uuid))
-                        .on('mouseover', (event, d) => {
-                            d3.select('#tooltip')
-                                .style('opacity', 1)
-                                .style('left', `${event.pageX + 10}px`)
-                                .style('top', `${event.pageY + 10}px`)
-                                .text('Bookmark this node');
-                        })
-                        .on('mouseout', (event, d) => d3.select('#tooltip').style('opacity', 0));
-                };
-
-                const thumbnail_size = 64;
-                if (d.data.contains_rendered_urlnode) {
-                  center_node = d.data.uuid;
-                  if (favicon) {
-                    d3.select(this).append('image')
-                      .attr('x', selected_node_bbox.width/6)
-                      .attr('y', node_height - 1)
-                      .attr('id', 'favicon')
-                      .attr("width", 32)
-                      .attr("height", 32)
-                      .attr("xlink:href", `data:${mime_favicon};base64,${favicon}`)
-                      .attr('cursor', 'pointer')
-                      .on('mouseover', (event, d) => {
-                          d3.select('#tooltip')
-                            .style('opacity', 1)
-                            .style('left', `${event.pageX + 10}px`)
-                            .style('top', `${event.pageY + 10}px`)
-                            .text('Potential favicon.');
-                      });
-                  }
-                  d3.select(this).append("svg").append('rect')
-                    .attr('x', selected_node_bbox.width/2)
-                    .attr('y', node_height - 3)
-                    .attr('width', thumbnail_size)
-                    .attr('height', thumbnail_size)
-                    .attr('fill', 'white')
-                    .attr('stroke', 'black');
-
-                  d3.select(this).append('image')
-                    .attr('x', selected_node_bbox.width/2)
-                    .attr('y', node_height - 3)
-                    .attr('id', 'screenshot_thumbnail')
-                    // blurred like the screenshot, until it is unblurred (js/tree_modals.js)
-                    .attr('class', document.getElementById('screenshot')?.classList.contains('blur') === false ? null : 'blur')
-                    .attr("width", thumbnail_size)
-                    .attr("height", thumbnail_size)
-                    .attr("xlink:href",`data:image/png;base64,${screenshot_thumbnail}`)
-                    .attr('cursor', 'pointer')
-                    .on('mouseover', (event, d) => {
-                        d3.select('#tooltip')
-                          .data(d)
-                          .style('opacity', 1)
-                          .style('left', `${event.pageX + 10}px`)
-                          .style('top', `${event.pageY + 10}px`)
-                          .text(d => d.data.downloaded_filename ? 'Contains the URL rendered in the browser. It also downloaded a file.': 'Contains the URL rendered in the browser.');
-                    })
-                    .on('click', (event, d) => {
-                        new bootstrap.Modal('#screenshotModal')
-                            .show(document.getElementById('screenshotModal'));
-                    })
-                    .on('mouseout', (event, d) => {
-                        d3.select('#tooltip').style('opacity', 0)
-                    });
-                };
-
-                const http_icon_size = 24;
-                if (d.data.http_content) {
-                    // set lock insecure connection
-                    d3.select(this).append("svg").append('rect')
-                        .attr('x', selected_node_bbox.width - 22)
-                        .attr('y', selected_node_bbox.height - 13)
-                        .attr('width', http_icon_size)
-                        .attr('height', http_icon_size)
-                        .attr('fill', 'white')
-                        .attr('stroke', 'black');
-
-                    d3.select(this).append('image')
-                        .attr('x', selected_node_bbox.width - 22)
-                        .attr('y', selected_node_bbox.height - 13)
-                        .attr('id', 'insecure_image')
-                        .attr("width", http_icon_size)
-                        .attr("height", http_icon_size)
-                        .attr("xlink:href", '/static/images/ui/insecure.svg')
-                        .on('mouseover', (event, d) => {
-                            d3.select('#tooltip')
-                                .style('opacity', 1)
-                                .style('left', `${event.pageX + 10}px`)
-                                .style('top', `${event.pageY + 10}px`)
-                                .text('This node containts insecure requests');
-                        })
-                        .on('mouseout', (event, d) => d3.select('#tooltip').style('opacity', 0));
-                };
-                const context_icon_size = 24;
-                if (d.data.malicious) {
-                    // set bomb
-                    d3.select(this).append("svg").append('rect')
-                        .attr('x', selected_node_bbox.width - 22 - http_icon_size)
-                        .attr('y', selected_node_bbox.height - 13)
-                        .attr('width', context_icon_size)
-                        .attr('height', context_icon_size)
-                        .attr('fill', 'white')
-                        .attr('stroke', 'black');
-
-                    d3.select(this).append('image')
-                        .attr('x', selected_node_bbox.width - 22 - http_icon_size)
-                        .attr('y', selected_node_bbox.height - 13)
-                        .attr('id', 'malicious_image')
-                        .attr("width", context_icon_size)
-                        .attr("height", context_icon_size)
-                        .attr("xlink:href", '/static/images/ui/bomb.svg')
-                        .on('mouseover', (event, d) => {
-                            d3.select('#tooltip')
-                                .style('opacity', 1)
-                                .style('left', `${event.pageX + 10}px`)
-                                .style('top', `${event.pageY + 10}px`)
-                                .text('This node containts known malicious content');
-                        })
-                        .on('mouseout', (event, d) => d3.select('#tooltip').style('opacity', 0));
-                } else if (d.data.legitimate) {
-                    // set checkmark
-                    d3.select(this).append("svg").append('rect')
-                        .attr('x', selected_node_bbox.width - 22 - http_icon_size)
-                        .attr('y', selected_node_bbox.height - 13)
-                        .attr('width', context_icon_size)
-                        .attr('height', context_icon_size)
-                        .attr('fill', 'white')
-                        .attr('stroke', 'black');
-
-                    d3.select(this).append('image')
-                        .attr('x', selected_node_bbox.width - 22 - http_icon_size)
-                        .attr('y', selected_node_bbox.height - 13)
-                        .attr('id', 'known_image')
-                        .attr("width", context_icon_size)
-                        .attr("height", context_icon_size)
-                        .attr("xlink:href", '/static/images/ui/check.svg')
-                        .on('mouseover', (event, d) => {
-                            d3.select('#tooltip')
-                                .style('opacity', 1)
-                                .style('left', `${event.pageX + 10}px`)
-                                .style('top', `${event.pageY + 10}px`)
-                                .text('This node has only known content');
-                        })
-                        .on('mouseout', (event, d) => d3.select('#tooltip').style('opacity', 0));
-              } else if (d.data.all_empty && !d.data.contains_rendered_urlnode) {
-                // set empty
-                d3.select(this).append("svg").append('rect')
-                    .attr('x', selected_node_bbox.width - 22 - http_icon_size)
-                    .attr('y', selected_node_bbox.height - 13)
-                    .attr('width', context_icon_size)
-                    .attr('height', context_icon_size)
-                    .attr('fill', 'white')
-                    .attr('stroke', 'black');
-
-                d3.select(this).append('image')
-                    .attr('x', selected_node_bbox.width - 22 - http_icon_size)
-                    .attr('y', selected_node_bbox.height - 13)
-                    .attr('id', 'empty_image')
-                    .attr("width", context_icon_size)
-                    .attr("height", context_icon_size)
-                    .attr("xlink:href", '/static/images/ui/empty.svg')
-                    .on('mouseover', (event, d) => {
-                        d3.select('#tooltip')
-                            .style('opacity', 1)
-                            .style('left', `${event.pageX + 10}px`)
-                            .style('top', `${event.pageY + 10}px`)
-                            .text('This node has only empty content');
-                    })
-                    .on('mouseout', (event, d) => d3.select('#tooltip').style('opacity', 0));
-              };
-              if (d.children || d._children) {
-                d3.select(this)
-                  // Add Circle for the nodes
-                  .append('circle')
-                  .attr('class', 'node')
-                  .attr('r', 1e-6)
-                  .attr('cx', d => d.node_width)
-                  .attr('cy', d => node_height/2)
-                  .style("fill", d => d._children ? "lightsteelblue" : "#fff")
-                  .on('mouseover', (event, d) => {
-                      if (d.children || d._children) {
-                        d3.select('#tooltip')
-                          .style('opacity', 1)
-                          .style('left', `${event.pageX + 10}px`)
-                          .style('top', `${event.pageY + 10}px`)
-                          .text(d.children ? 'Collapse the URLs loaded by this node.' : 'Expand the URLs loaded by this node.');
-                      };
-                    }
-                  )
-                  .on('mouseout', (event, d) => {
-                      if (d.children || d._children) {
-                        d3.select('#tooltip').style('opacity', 0)
-                      };
-                    }
-                  )
-                  .on('click', (event, d) => {
-                      if (d.children || d._children) {
-                        toggle_children_collapse(event, d)
-                      };
-                    }
-                  );
-              };
-            });
-
+            node_group.each(function(d) { drawNode(d3.select(this), d, toggle_children_collapse); });
             return node_group;
         },
         update => update,
@@ -978,16 +834,7 @@ function update(root, computed_node_width=0) {
       node
         // Transition to the proper position for the node
         .attr("transform", node => `translate(${node.y}, ${node.x})`)
-        // Update the node attributes and style
-        .select('circle.node')
-          .attr('r', 10)
-          .style("fill", node => node._children ? "lightsteelblue" : "#fff")
-          .attr('cursor', (d) => {
-            if (d.children || d._children) {
-              return 'pointer';
-            }
-          });
-
+        .call(updateToggle);
     });
 
   nodes.forEach(d => {
@@ -1010,11 +857,8 @@ function update(root, computed_node_width=0) {
     enter => enter
         // Enter any new links at the parent's previous position.
         .insert('path', "g")
-        .attr("class", "link")
-        .attr('d', diagonal)
-        .style('fill', 'none')
-        .style('stroke', '#ccc')
-        .style('stroke-width', '2px'),
+        .attr("class", "link")   // css/tree.css
+        .attr('d', diagonal),
     update => update,
     exit => exit.call(exit => exit.attr('d', diagonal).remove())
   ).call(link => link.attr('d', diagonal));

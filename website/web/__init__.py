@@ -12,6 +12,8 @@ import ipaddress
 import logging
 import logging.config
 import os
+import re
+import types
 import time
 
 import markdown
@@ -22,7 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 from difflib import Differ
 from importlib.metadata import version
 from io import BytesIO, StringIO
-from pathlib import PurePath
+from pathlib import Path, PurePath
 from typing import Any, TypedDict, Literal
 from collections.abc import Sequence, Iterable, Collection
 from urllib.parse import unquote_plus, urlparse, urlencode, urlsplit
@@ -32,7 +34,7 @@ from zoneinfo import ZoneInfo
 
 from har2tree import HostNode, URLNode
 import flask_login  # type: ignore[import-untyped]
-from flask import (Flask, Response, Request, abort, flash, jsonify, redirect, render_template,
+from flask import (Flask, Response, Request, abort, flash, get_template_attribute, jsonify, redirect, render_template,
                    request, send_file, url_for, make_response, send_from_directory, session)
 from flask_bootstrap import Bootstrap5  # type: ignore[import-untyped]
 from flask_caching import Cache
@@ -63,6 +65,8 @@ from lookyloo.helpers import (UserAgents,
                               load_user_config,
                               get_taxonomies,
                               mimetype_to_generic,
+                              get_useragent_for_requests,
+                              global_proxy_for_requests,
                               )
 from pylacus import RemoteHeadedSessionResponse, PyLacus
 from zoneinfo import available_timezones
@@ -482,7 +486,8 @@ app.jinja_env.globals.update(
      'details_modal_button': details_modal_button,
      'load_custom_css': load_custom_css,
      'load_custom_js': load_custom_js,
-     'lookyloo_version': pkg_version
+     'lookyloo_version': pkg_version,
+     'ip_geo_enabled': lambda: lookyloo.ip_geolookup.available,
      }
 )
 
@@ -1188,6 +1193,174 @@ def urls_hostnode(tree_uuid: str, node_uuid: str) -> Response:
                      mimetype='test/plain', as_attachment=True, download_name=f'{tree_uuid}_urls.{node_uuid}.txt')
 
 
+@app.route('/tree/<uuid:tree_uuid>/host/<uuid:node_uuid>/har', methods=['GET'])
+def har_hostnode(tree_uuid: str, node_uuid: str) -> Response:
+    '''The HAR entries of the URLs of a host node, without the bodies: the
+    network waterfall of the details of a node (tree/hostname_popup.html, <vt-waterfall>).'''
+    cache = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+    hostnode = lookyloo.get_hostnode_from_tree(cache.tree, node_uuid)
+    return jsonify({'log': lookyloo.get_har_entries(cache, hostnode.urls)})
+
+
+# Bodies given with an exchange (url/<node_uuid>/exchange): at most 1 MiB each,
+# under the size vitrine reads by default (2 MB); larger ones are downloaded.
+EXCHANGE_BODY_MAX = 1024 * 1024
+
+
+def _is_text_mimetype(mimetype: str) -> bool:
+    return (mimetype_to_generic(mimetype) in ('js', 'css', 'json', 'html')
+            or mimetype.startswith('text/') or 'xml' in mimetype or 'x-www-form-urlencoded' in mimetype)
+
+
+@app.route('/tree/<uuid:tree_uuid>/url/<uuid:node_uuid>/exchange', methods=['GET'])
+def urlnode_exchange(tree_uuid: str, node_uuid: str) -> Response:
+    '''The HAR entry of a URL (headers, timings, TLS details), with the bodies when they
+    are text or an image of at most EXCHANGE_BODY_MAX bytes: the request and the response
+    of a URL in the details of a node (tree/hostname_popup.html, <vt-http>).
+    "lookyloo" says why a body is missing: "empty", "too_large" or "binary".'''
+    cache = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+    urlnode = lookyloo.get_urlnode_from_tree(cache.tree, node_uuid)
+    entries = lookyloo.get_har_entries(cache, [urlnode])['entries']
+    if not entries:
+        return make_response(jsonify({'error': 'This URL is not in the HAR file of the capture.'}), 404)
+    entry = entries[0]
+    about: dict[str, str] = {}
+
+    # Body of the request (POST): the text kept in the tree
+    post_data = urlnode.request.get('postData')
+    if post_data and post_data.get('text'):
+        if len(post_data['text']) <= EXCHANGE_BODY_MAX:
+            entry['request'].setdefault('postData', {})['text'] = post_data['text']
+        else:
+            about['request_body'] = 'too_large'
+
+    # Body of the response: the body kept in the tree (decoded)
+    mimetype = urlnode.mimetype if 'mimetype' in urlnode.features else ''
+    body = urlnode.body.getvalue() if 'body' in urlnode.features else b''
+    content = entry['response'].setdefault('content', {})
+    if not body:
+        about['response_body'] = 'empty'
+    elif len(body) > EXCHANGE_BODY_MAX:
+        about['response_body'] = 'too_large'
+    elif _is_text_mimetype(mimetype):
+        content['text'] = body.decode(errors='replace')
+        content.pop('encoding', None)
+    elif mimetype_to_generic(mimetype) == 'image':
+        content['text'] = base64.b64encode(body).decode()
+        content['encoding'] = 'base64'
+    else:
+        about['response_body'] = 'binary'
+    return jsonify({'entry': entry, 'lookyloo': about})
+
+
+def hostnode_dns_records(hostnode: HostNode) -> list[dict[str, str]]:
+    '''The DNS answers Lookyloo got for a hostname (standalone queries made when the
+    tree is built: CNAME chain, A / AAAA, SOA, MX, NS), as records for <vt-dns>
+    ({name, type, data}; the TTLs are not kept).'''
+    records: list[dict[str, str]] = []
+    name = hostnode.name
+    for cname in getattr(hostnode, 'cname', None) or []:
+        records.append({'name': name, 'type': 'CNAME', 'data': cname})
+        name = cname
+    resolved = getattr(hostnode, 'resolved_ips', None) or {}
+    if isinstance(resolved, dict):
+        ips = [('A', ip) for ip in resolved.get('v4') or []] + [('AAAA', ip) for ip in resolved.get('v6') or []]
+    else:
+        ips = [('AAAA' if ':' in str(ip) else 'A', ip) for ip in resolved]
+    records += [{'name': name, 'type': rtype, 'data': str(ip)} for rtype, ip in ips]
+    if (soa := getattr(hostnode, 'soa', None)) and soa[1]:
+        records.append({'name': soa[0], 'type': 'SOA', 'data': soa[1]})
+    for rtype in ('mx', 'ns'):
+        if (answer := getattr(hostnode, rtype, None)) and answer[1]:
+            records += [{'name': answer[0], 'type': rtype.upper(), 'data': str(value)} for value in answer[1]]
+    return records
+
+
+# Flags of a host node shown at the top of its details (<vt-tags>): (feature of the
+# node, label, kind of the tag (css/components/node-panel.css), description).
+# The same features as the icons of the nodes in the tree (js/tree.js, NODE_FLAGS).
+HOSTNODE_FLAGS: list[tuple[str, str, str, str]] = [
+    ('malicious', 'Known malicious', 'danger', 'Content of this node is known as malicious'),
+    ('legitimate', 'Known content only', 'success', 'All the content of this node is known'),
+    ('contains_rendered_urlnode', 'Final page', 'accent', 'Holds the page the browser showed at the end of the capture (after the redirects)'),
+    ('http_content', 'Unencrypted', 'warning', 'At least one request in plain HTTP'),
+    ('mixed_content', 'Mixed content', 'warning', 'HTTP requests from an HTTPS page'),
+    ('third_party_cookies_received', 'Third-party cookies', 'warning', 'Cookies set for another domain'),
+    ('downloaded_filename', 'Downloaded a file', 'warning', 'The capture downloaded a file from this node'),
+    ('posted_data', 'Sends data (POST)', 'info', 'At least one request posts content'),
+    ('redirect', 'Redirects', 'info', 'At least one response redirects'),
+    ('redirect_to_nothing', 'Redirect to nowhere', 'info', 'A redirect to a URL missing in the capture'),
+    ('iframe', 'iFrame', 'info', 'Resources loaded from an iFrame'),
+    ('websocket_session', 'WebSocket', 'info', 'A WebSocket session'),
+    ('all_empty', 'Only empty responses', 'neutral', 'Every response of this node is empty'),
+]
+
+
+def hostnode_summary(hostnode: HostNode, urls: list[dict[str, Any]]) -> dict[str, Any]:
+    '''What the top of the details of a node shows, from the tree only: figures for
+    <vt-stats>, flags for <vt-tags>, and per URL the data of the vitrine components
+    that need no request (response headers, Set-Cookie headers, WebSocket messages).'''
+    sizes = [url['url_object'].body.getbuffer().nbytes for url in urls if 'body' in url['url_object'].features]
+    times = [url['url_object'].time.total_seconds() for url in urls if 'time' in url['url_object'].features]
+    # A URL without answer has no server IP (no serverIPAddress in the HAR)
+    ips = {str(ip) for url in urls if (ip := getattr(url['url_object'], 'ip_address', None))}
+    cookies_sent = sum(len(url.get('cookies_sent') or {}) for url in urls)
+    cookies_received = sum(len(cookies) for url in urls for cookies in (url.get('cookies_received') or {}).values())
+    stats = [
+        {'label': 'URLs', 'value': len(urls)},
+        {'label': 'Bodies', 'value': sum(sizes), 'format': 'bytes'},
+        {'label': 'Longest load', 'value': max(times) if times else 0, 'format': 'duration', 'digits': 2},
+        {'label': 'IP addresses', 'value': len(ips)},
+        {'label': 'Cookies sent', 'value': cookies_sent},
+        {'label': 'Cookies received', 'value': cookies_received},
+    ]
+
+    def _has(feature: str) -> bool:
+        value = getattr(hostnode, feature, None)
+        if isinstance(value, (list, tuple, set, dict)):
+            return len(value) > 0
+        return bool(value)
+
+    flags = [{'value': feature, 'label': label, 'kind': kind, 'description': description}
+             for feature, label, kind, description in HOSTNODE_FLAGS if _has(feature)]
+
+    per_url: dict[str, dict[str, Any]] = {}
+    for url in urls:
+        urlnode = url['url_object']
+        response_headers = urlnode.response.get('headers', [])
+        per_url[urlnode.uuid] = {
+            'url': urlnode.name,
+            'status': urlnode.response.get('status'),
+            'http_version': urlnode.response.get('httpVersion'),
+            'headers': [{'name': h['name'], 'value': h['value']} for h in response_headers],
+            'set_cookie': [h['value'] for h in response_headers if h['name'].lower() == 'set-cookie'],
+            'websocket': [{'time': message.get('time'), 'type': message.get('type'), 'data': message.get('data')}
+                          for message in (getattr(urlnode, 'websocket_messages', None) or [])],
+        }
+    # Everything the node loaded, in one list (Resources tab): the body of each URL,
+    # then the resources embedded in it (data: URIs, inline images...)
+    resources: list[dict[str, Any]] = []
+    for url in urls:
+        urlnode = url['url_object']
+        if not urlnode.empty_response:
+            resources.append({'urlnode': urlnode.uuid, 'url': urlnode.name, 'embedded': False,
+                              'name': urlnode.name.rstrip('/').rsplit('/', 1)[-1].split('?')[0] or urlnode.hostname,
+                              'mimetype': urlnode.mimetype, 'type': mimetype_to_generic(urlnode.mimetype),
+                              'size': urlnode.body.getbuffer().nbytes, 'hash': urlnode.body_hash,
+                              'occurrences': url.get('body_hash_freq', 0),
+                              'malicious': bool(url.get('legitimacy') and url['legitimacy'][0] is False),
+                              'known': bool(url.get('known_content') or (url.get('legitimacy') and url['legitimacy'][0]))})
+        for h, details in (url.get('embedded_ressources') or {}).items():
+            resources.append({'urlnode': urlnode.uuid, 'url': urlnode.name, 'embedded': True,
+                              'name': f'Embedded in {urlnode.name.rsplit("/", 1)[-1].split("?")[0] or urlnode.hostname}',
+                              'mimetype': details['type'], 'type': mimetype_to_generic(details['type']),
+                              'size': details['body_size'], 'hash': h,
+                              'occurrences': details.get('hash_freq', 0),
+                              'malicious': bool(details.get('legitimacy') and details['legitimacy'][0] is False),
+                              'known': bool(details.get('known_content') or (details.get('legitimacy') and details['legitimacy'][0]))})
+    return {'stats': stats, 'flags': flags, 'urls': per_url, 'resources': resources}
+
+
 @app.route('/tree/<uuid:tree_uuid>/host/<uuid:node_uuid>', methods=['GET'])
 def hostnode_popup(tree_uuid: str, node_uuid: str) -> str | WerkzeugResponse | Response:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
@@ -1212,6 +1385,8 @@ def hostnode_popup(tree_uuid: str, node_uuid: str) -> str | WerkzeugResponse | R
                            last_url_in_address_bar=url_in_address_bar,
                            last_url_diff=diff,
                            urls=urls,
+                           dns_records=hostnode_dns_records(hostnode),
+                           summary=hostnode_summary(hostnode, urls),
                            has_pandora=lookyloo.pandora.available,
                            circl_pdns_available=lookyloo.circl_pdns.available,
                            enable_context_by_users=enable_context_by_users,
@@ -1237,11 +1412,12 @@ def historical_lookups(tree_uuid: str) -> str | WerkzeugResponse | Response:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     triggered = lookyloo.circl_pdns.capture_default_trigger(capture, force=force, auto_trigger=auto_trigger,
                                                             as_admin=flask_login.current_user.is_authenticated)
-    if 'error' in triggered:
-        flash(Markup('Unable to trigger the historical lookup: {}').format(triggered["error"]), 'error')
-    else:
+    # Said in the panel (tree/modals/historical_lookups.html), not flashed on the next page
+    error = triggered.get('error') if isinstance(triggered, dict) else None
+    if not error:
         circl_pdns_queries = {urlparse(url).hostname for url in capture.redirects if urlparse(url).scheme in ['http', 'https'] and urlparse(url).hostname is not None}
-    return render_template('tree/modals/historical_lookups.html', circl_pdns_queries=circl_pdns_queries)
+    return render_template('tree/modals/historical_lookups.html', circl_pdns_queries=sorted(q for q in circl_pdns_queries if q),
+                           error=error, available=lookyloo.circl_pdns.available)
 
 
 @app.route('/tree/<uuid:tree_uuid>/categories_capture', methods=['GET', 'POST'])
@@ -1249,13 +1425,15 @@ def categories_capture(tree_uuid: str) -> str | WerkzeugResponse | Response:
     if not enable_categorization:
         return render_template('tree/modals/categories_view.html', not_enabled=True)
 
+    # For the panel (GET) and for the categories sent (POST: it was only set in the GET
+    # branch, the save failed with UnboundLocalError)
+    capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     if request.method == 'GET':
         taxonomies = get_taxonomies()
         if flask_login.current_user.is_authenticated:
             can_categorize = True
         else:
             can_categorize = False
-        capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
         if not hasattr(capture, 'timestamp'):
             flash(f'No timestamp in capture {tree_uuid}')
             app.logger.warning(f'No timestamp in capture {tree_uuid}')
@@ -1264,11 +1442,23 @@ def categories_capture(tree_uuid: str) -> str | WerkzeugResponse | Response:
         # only allow categorizing as user if the capture is less than 24h old
         if not flask_login.current_user.is_authenticated and capture.timestamp >= datetime.now().astimezone() - timedelta(days=1):
             can_categorize = True
-        return render_template('tree/modals/categories_view.html', tree_uuid=tree_uuid,
-                               seed=session['known_private'].get(tree_uuid),
+        taxonomy = taxonomies['content-classification']
+        # One row per category, for the vitrine table of the panel: the machinetag as a
+        # MISP tag (misp_tag_view), its type and meaning, attached or not
+        rows = []
+        for predicate in taxonomy.predicates.values():
+            for entry in predicate.entries.values():
+                tag = taxonomy.make_machinetag(predicate.predicate, entry)
+                rows.append({'tag': tag, 'chip': misp_tag_view(tag, category_colour(tag, predicate.predicate)),
+                             'type': predicate.expanded or predicate.predicate,
+                             'description': entry.description or entry.expanded or '',
+                             'attached': tag in current_categories})
+        return render_template('tree/modals/categories_view.html', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid),
                                current_categories=current_categories,
-                               can_categorize=can_categorize,
-                               taxonomy=taxonomies.get('content-classification'))
+                               current_chips=[misp_tag_view(c, category_colour(c)) for c in current_categories],
+                               can_categorize=can_categorize, rows=rows,
+                               rows_selected=[{**row, 'selected': row['attached']} for row in rows],
+                               taxonomy=taxonomy)
 
     # Got a POST
     # If admin, we can remove categories, otherwise, we only add new ones.
@@ -1286,7 +1476,37 @@ def categories_capture(tree_uuid: str) -> str | WerkzeugResponse | Response:
 def stats(tree_uuid: str) -> str:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     stats = lookyloo.get_statistics(capture)
-    return render_template('tree/modals/statistics.html', uuid=tree_uuid, stats=stats)
+    # The sum of the load times is a timedelta as text ("0:00:05.123456", maybe
+    # "1 day, ..."): written as "1 min 1 s" for its tile (tree/modals/statistics.html)
+    load_seconds: float | None = None
+    if isinstance(stats.get('total_load_time'), str):
+        try:
+            days = 0
+            text = stats['total_load_time']
+            if ',' in text:
+                day_part, text = text.split(',', 1)
+                days = int(day_part.split()[0])
+            hours, minutes, seconds = text.strip().split(':')
+            load_seconds = days * 86400 + int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+        except ValueError:
+            load_seconds = None
+    return render_template('tree/modals/statistics.html', uuid=tree_uuid, stats=stats,
+                           load_time=_readable_duration(load_seconds) if load_seconds is not None else None)
+
+
+def _readable_duration(seconds: float) -> str:
+    '''A duration as people read it: "14.8 s", "1 min 1 s", "2 h 5 min", "1 d 3 h".'''
+    if seconds < 60:
+        return f'{seconds:.1f} s' if seconds < 10 else f'{round(seconds)} s'
+    total = round(seconds)
+    days, rest = divmod(total, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes, secs = divmod(rest, 60)
+    if days:
+        return f'{days} d {hours} h' if hours else f'{days} d'
+    if hours:
+        return f'{hours} h {minutes} min' if minutes else f'{hours} h'
+    return f'{minutes} min {secs} s' if secs else f'{minutes} min'
 
 
 @app.route('/tree/<uuid:tree_uuid>/trusted_timestamp/<string:name>', methods=['GET'])
@@ -1323,8 +1543,31 @@ def download_elements(tree_uuid: str) -> str:
     parent_uuid = True if capture.parent else False
     has_downloads, _, _ = lookyloo.get_data(capture)
     has_video, _, _ = lookyloo.get_video(capture)
+    seed = session['known_private'].get(tree_uuid)
+
+    # One row per element with a trusted timestamp (RFC 3161), for the vitrine table of
+    # the panel (TABLES.forensic in js/capture_panels.js): its download, the time, the
+    # .tsr and the validation. Plain values, written with textContent.
+    def stamp(name: str) -> dict[str, Any]:
+        if entry := tt_entries.get(name):
+            return {'time': entry[0].isoformat() if isinstance(entry[0], datetime) else str(entry[0]),
+                    'status': str(entry[1]), 'valid': bool(entry[2]),
+                    'tsr': url_for('trusted_timestamp_tsr', tree_uuid=tree_uuid, name=name, seed=seed)}
+        return {'time': None, 'status': 'No trusted timestamp', 'valid': None, 'tsr': None}
+    stamped = [('Screenshot', 'png', url_for('image', tree_uuid=tree_uuid, seed=seed)),
+               ('Storage (cookies, local storage, IndexedDB, OPFS, WebAuthn)', 'storage', url_for('storage_state_download', tree_uuid=tree_uuid, seed=seed)),
+               ('Frames contents', 'frames', url_for('frames_download', tree_uuid=tree_uuid, seed=seed)),
+               ('HTTP Archive (HAR)', 'har', url_for('har_download', tree_uuid=tree_uuid, seed=seed)),
+               ('Rendered HTML page', 'html', url_for('html', tree_uuid=tree_uuid, seed=seed))]
+    if has_downloads:
+        stamped += [('Downloaded file: name', 'downloaded_filename', url_for('data', tree_uuid=tree_uuid, seed=seed)),
+                    ('Downloaded file: content', 'downloaded_file', url_for('data', tree_uuid=tree_uuid, seed=seed))]
+    if has_video:
+        stamped += [('Video: name', 'video_filename', url_for('video', tree_uuid=tree_uuid, seed=seed)),
+                    ('Video: content', 'video_file', url_for('video', tree_uuid=tree_uuid, seed=seed))]
+    stamped_rows = [{'key': name, 'element': label, 'download': href, **stamp(name)} for label, name, href in stamped]
     return render_template('tree/modals/download_elements.html', tree_uuid=tree_uuid,
-                           seed=session['known_private'].get(tree_uuid),
+                           seed=seed, stamped_rows=stamped_rows,
                            tt_entries=tt_entries, parent_uuid=parent_uuid,
                            b64_certificate=cert, error=error,
                            has_downloads=has_downloads,
@@ -1348,7 +1591,8 @@ def downloads(tree_uuid: str) -> str:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     success, filename, file = lookyloo.get_data(capture)
     if not success:
-        return render_template('tree/modals/downloads.html', uuid=tree_uuid, files=None, seed=session['known_private'].get(tree_uuid))
+        return render_template('tree/modals/downloads.html', tree_uuid=tree_uuid, files=None, seed=session['known_private'].get(tree_uuid),
+                               from_popup=from_popup)
     if filename and file:
         if filename.strip() == f'{tree_uuid}_multiple_downloads.zip':
             # We have a zipfile containing all the files downloaded during the capture
@@ -1388,7 +1632,8 @@ def videos(tree_uuid: str) -> str:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     success, filename, file = lookyloo.get_video(capture)
     if not success:
-        return render_template('tree/modals/video.html', uuid=tree_uuid, files=None, seed=session['known_private'].get(tree_uuid))
+        return render_template('tree/modals/video.html', tree_uuid=tree_uuid, files=None, seed=session['known_private'].get(tree_uuid),
+                               from_popup=from_popup)
     if filename and file:
         if filename.strip() == f'{tree_uuid}_multiple_videos.zip':
             # We have a zipfile containing all the videos generated during the capture
@@ -1403,6 +1648,16 @@ def videos(tree_uuid: str) -> str:
 
     return render_template('tree/modals/video.html', tree_uuid=tree_uuid, files=files,
                            seed=session['known_private'].get(tree_uuid), from_popup=from_popup)
+
+
+@app.route('/panel', methods=['GET'])
+def panel_page() -> str:
+    '''A panel of the capture page in its own window (side panel, "Open this tab in its
+    own window"): js/panel_page.js loads the fragment at `src`, a path of this instance.'''
+    src = request.args.get('src', '')
+    if not src.startswith('/') or src.startswith('//') or '\\' in src:
+        abort(400)
+    return render_template('panel_page.html', src=src, title=request.args.get('title', 'Panel')[:200])
 
 
 @app.route('/tree/<uuid:tree_uuid>/storage_state', methods=['GET'])
@@ -1425,10 +1680,34 @@ def storage_state(tree_uuid: str) -> str:
                         if opfs.get('base64'):
                             m = magicdb.best_magic_buffer(base64.b64decode(opfs['base64']), None)
                             opfs['mimetype'] = m.mime_type
-                            opfs['filename'] = PurePath(opfs['path']).name
+                            # Downloaded as <capture uuid>_<name> (js/capture_panels.js, TABLES.opfs)
+                            opfs['filename'] = f'{tree_uuid}_{PurePath(opfs["path"]).name}'
 
+    # Rows of the vitrine tables of the panel (js/capture_panels.js, TABLES)
+    cookie_rows: list[dict[str, Any]] = []
+    for cookie in storage.get('cookies', []):
+        partition = cookie.get('partitionKey') or ''
+        if partition:
+            # Details of the partitioned cookie (keys starting with "_")
+            extra = ', '.join(f'{k}: {v}' for k, v in cookie.items() if k.startswith('_'))
+            partition = f'{partition} ({extra})' if extra else str(partition)
+        cookie_rows.append({
+            'frequency': cookie.get('frequency', 0),
+            'name': cookie.get('name', ''),
+            # Other captures with this cookie name: a panel (#cookieNameModal)
+            'detail': url_for('cookies_name_detail', cookie_name=cookie['name']) if cookie.get('name') else '',
+            'value': cookie.get('value', ''),
+            'domain': cookie.get('domain', ''),
+            'partition': partition,
+            # Seconds since the epoch, -1 for a session cookie: milliseconds for the dates
+            'expires': int(cookie['expires'] * 1000) if isinstance(cookie.get('expires'), (int, float)) and cookie['expires'] > 0 else -1,
+            'path': cookie.get('path', ''),
+            'httpOnly': bool(cookie.get('httpOnly')),
+            'secure': bool(cookie.get('secure')),
+            'sameSite': cookie.get('sameSite', ''),
+        })
     return render_template('tree/modals/storage.html', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid),
-                           storage=storage, from_popup=from_popup)
+                           storage=storage, cookie_rows=cookie_rows, from_popup=from_popup)
 
 
 @app.route('/tree/<uuid:tree_uuid>/console_messages', methods=['GET'])
@@ -1439,8 +1718,22 @@ def console_messages(tree_uuid: str) -> str:
     success, console_messages = lookyloo.get_console_messages(capture)
     if success and console_messages and console_messages.getvalue():
         messages = orjson.loads(console_messages.getvalue())
+    # JSON lines for the vitrine <vt-log> of the panel (js/capture_panels.js): the
+    # level from the console type (kept as a field), the source as fields
+    levels = {'error': 'error', 'assert': 'error', 'warning': 'warn', 'warn': 'warn', 'info': 'info',
+              'log': 'info', 'debug': 'debug', 'trace': 'trace', 'verbose': 'debug'}
+    log_lines: list[dict[str, Any]] = []
+    for message in messages:
+        line: dict[str, Any] = {'level': levels.get(str(message.get('type', '')).lower(), 'none'),
+                                'msg': message.get('text', ''), 'type': message.get('type', '')}
+        if message.get('timestamp'):
+            line['time'] = int(message['timestamp'])
+        for key in ('url', 'line', 'column'):
+            if message.get(key) not in (None, ''):
+                line[key] = message[key]
+        log_lines.append(line)
     return render_template('tree/modals/console_messages.html', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid),
-                           messages=messages, from_popup=from_popup)
+                           messages=messages, log_lines=log_lines, from_popup=from_popup)
 
 
 @app.route('/tree/<uuid:tree_uuid>/misp_lookup', methods=['GET'])
@@ -1469,10 +1762,174 @@ def web_misp_lookup_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
         if occurrences := lookyloo.get_misp_occurrences(capture,
                                                         as_admin=as_admin,
                                                         instance_name=instance_name):
-            misps_occurrences[instance_name] = occurrences
+            hits, root_url = occurrences
+            misps_occurrences[instance_name] = (_misp_events(instance, hits, root_url, tree_uuid), root_url)
     return render_template('tree/modals/misp_lookup.html', uuid=tree_uuid,
                            current_misp=current_misp,
                            misps_occurrences=misps_occurrences)
+
+
+# Tags shown as markings (like the Markings column of the events index of MISP 3)
+MISP_MARKINGS = ('tlp:', 'pap:')
+
+
+def misp_tag_view(name: str, colour: str | None=None) -> dict[str, Any]:
+    '''A tag given by its name (and colour), split like MISP 3 shows it (_misp_tag):
+    for the categories of Lookyloo (machinetags) and the favourite tags of MISP.'''
+    return _misp_tag(types.SimpleNamespace(name=name, colour=colour))
+
+
+app.jinja_env.globals['misp_tag_view'] = misp_tag_view
+
+
+@app.template_filter('misp_tag_option')
+def misp_tag_option(tag: dict[str, Any]) -> dict[str, Any]:
+    '''A tag of misp_tag_view() as an option of a vitrine <vt-tags>: the full name is
+    the value, its colour the accent, grouped by lane (Push to MISP).'''
+    # kind: the lane, styled like MISP 3 (vt-tags::part(tag-kind-<lane>), capture-panels.css)
+    prefix = ' '.join(part for part in (tag['namespace'], tag['predicate']) if part)
+    option: dict[str, Any] = {'value': tag['name'], 'label': f"{prefix} {tag['value']}" if prefix else tag['value'],
+                              # the parts, for the labels rebuilt by js/capture_panels.js
+                              'namespace': tag['namespace'], 'predicate': tag['predicate'], 'shown': tag['value'],
+                              'group': tag['lane'].capitalize(), 'description': tag['name'],
+                              'kind': 'markings-clear' if tag.get('clear') else tag['lane']}
+    if tag.get('colour'):
+        option['color'] = tag['colour']
+    return option
+
+
+@functools.cache
+def category_colours() -> dict[str, Any]:
+    '''All the colours of the categories (website/web/category_colours.json), read once:
+    for category_colour() and js/components/misp_tag.js (layouts/main.html).'''
+    with (Path(__file__).parent / 'category_colours.json').open('rb') as f:
+        return orjson.loads(f.read()).get('content-classification', {})
+
+
+app.jinja_env.globals['category_colours'] = category_colours
+
+
+def category_colour(machinetag: str, predicate: str | None=None) -> str | None:
+    '''The colour of a category of Lookyloo (website/web/category_colours.json): the one
+    of the category itself, or of its type (predicate). Doc: doc/ui/misp-tags.md'''
+    colours = category_colours()
+    if colour := colours.get('entries', {}).get(machinetag):
+        return str(colour)
+    if predicate is None and ':' in machinetag:
+        predicate = machinetag.split(':', 1)[1].split('=', 1)[0]
+    return colours.get('predicates', {}).get(predicate)
+
+
+app.jinja_env.globals['category_colour'] = category_colour
+
+
+# namespace:predicate="value", namespace:value or value (the predicate only after a namespace)
+MISP_TAG_PARTS = re.compile(r'(?:(?P<namespace>[^:]*):(?:(?P<predicate>[^=]*)=)?)?"?(?P<value>.*?)"?', re.DOTALL)
+
+
+def _misp_tag(tag: Any) -> dict[str, Any]:
+    '''A MISP tag split like the events index of MISP 3 shows it, in one of its lanes:
+    - markings: tlp:* and pap:* ("tlp amber", amber+strict as "amber*");
+    - attribution: the galaxy clusters of actors, malware and tools (misp-galaxy:...);
+    - behaviour: the ATT&CK techniques, as their ID (T1566.002);
+    - classification: the other tags.
+    The parts of the name are kept apart: "circl:incident-classification="phishing""
+    is namespace "circl", predicate "incident-classification", value "phishing"
+    ("tlp:amber": no predicate). The colour goes in a style attribute: a hex colour only.'''
+    name = str(tag.name)
+    colour = str(getattr(tag, 'colour', '') or '')
+    parts = MISP_TAG_PARTS.fullmatch(name)
+    namespace, predicate, value = (parts.group('namespace') or '', parts.group('predicate') or '',
+                                   parts.group('value')) if parts else ('', '', name)
+    # kind: actor / tool (attribution); cluster: the full name of the technique (behaviour)
+    lane, kind, cluster = 'classification', '', ''
+    lowered = name.lower()
+    if lowered.startswith(MISP_MARKINGS):
+        lane = 'markings'
+        namespace = namespace.lower()
+        value = value.lower().replace('+strict', '*')
+    elif lowered.startswith('misp-galaxy:'):
+        # misp-galaxy:<galaxy>="<cluster>": the galaxy is the predicate
+        if predicate.startswith('mitre-') and (technique := re.search(r'\bT\d{4}(?:\.\d{3})?\b', value)):
+            lane, cluster, value = 'behaviour', value, technique.group(0)
+        else:
+            lane = 'attribution'
+            kind = 'actor' if predicate in ('threat-actor', 'groups', 'intrusion-set', 'mitre-intrusion-set') else 'tool'
+    return {'name': name, 'namespace': namespace, 'predicate': predicate, 'value': value,
+            'lane': lane, 'kind': kind, 'cluster': cluster,
+            'colour': colour if re.fullmatch(r'#[0-9a-fA-F]{3,8}', colour) else None,
+            # tlp:clear / tlp:white are white: a grey border instead, like MISP 3
+            'clear': lowered in ('tlp:clear', 'tlp:white')}
+
+
+def _misp_when(value: Any) -> dict[str, str]:
+    '''A date of MISP as the events index of MISP 3 shows it: "11 min ago", the full
+    date in the title.'''
+    if not isinstance(value, datetime):
+        return {'ago': str(value or ''), 'full': str(value or '')}
+    seconds = (datetime.now(timezone.utc) - value).total_seconds()
+    for unit, size in (('day', 86400), ('hour', 3600), ('min', 60)):
+        if seconds >= size:
+            count = int(seconds // size)
+            ago = f'{count} {unit}{"s" if count > 1 and unit != "min" else ""} ago'
+            break
+    else:
+        ago = 'just now'
+    return {'ago': ago, 'full': value.strftime('%Y-%m-%d %H:%M UTC')}
+MISP_ANALYSIS = {0: 'Initial', 1: 'Ongoing', 2: 'Complete'}
+
+
+def _misp_events(instance: Any, hits: dict[int, set[tuple[str, datetime]]], root_url: str, tree_uuid: str) -> list[dict[str, Any]]:
+    '''The events of a MISP with values of the capture (Analysis > Search events on MISP):
+    their metadata (title, tags...) in one request, and each value found
+    with the host node of the capture that has it (to show it in the tree).'''
+    # Values looked up by get_misp_occurrences (the nodes up to the rendered page) -> host node
+    where: dict[str, str] = {}
+    try:
+        hartree = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid)).tree.root_hartree
+        for node in hartree.rendered_node.get_ancestors() + [hartree.rendered_node]:
+            hostnode = hartree.get_host_node_by_uuid(node.hostnode_uuid)
+            looked_up = [node.name, hostnode.name, getattr(hostnode, 'domain', None),
+                      *getattr(hostnode, 'resolved_ips', {}).get('v4', []),
+                      *getattr(hostnode, 'resolved_ips', {}).get('v6', []),
+                      *getattr(hostnode, 'cnames', []), getattr(node, 'body_hash', None)]
+            for value in looked_up:
+                if value:
+                    where.setdefault(str(value), node.hostnode_uuid)
+    except Exception as e:
+        app.logger.warning(f'Unable to map the MISP hits of {tree_uuid} to the tree: {e}')
+    metadata: dict[int, Any] = {}
+    try:
+        found = instance.client.search(controller='events', eventid=list(hits), metadata=True, pythonify=True)
+        metadata = {int(event.id): event for event in found} if isinstance(found, list) else {}
+    except Exception as e:
+        app.logger.warning(f'Unable to get the MISP events {list(hits)}: {e}')
+    events = []
+    for event_id, values in hits.items():
+        event = metadata.get(int(event_id))
+        tags = [_misp_tag(tag) for tag in getattr(event, 'tags', [])]
+        events.append({
+            'id': event_id,
+            'url': f'{root_url}/events/view/{event_id}',
+            'info': getattr(event, 'info', None) or f'Event {event_id}',
+            'date': str(getattr(event, 'date', '') or ''),
+            'analysis': MISP_ANALYSIS.get(int(getattr(event, 'analysis', 0) or 0), ''),
+            'published': bool(getattr(event, 'published', False)),
+            'org': (org := getattr(getattr(event, 'Orgc', None), 'name', None) or ''),
+            # Like MISP 3: two letters, the first of two words or the two first of one
+            'org_initials': (''.join(word[0] for word in org.split()[:2]) if len(org.split()) > 1 else org[:2]).upper(),
+            # The colour of the org tile, one of the six of MISP 3 (.dk-logo.m0 to m5)
+            'org_mono': sum(map(ord, org)) % 6,
+            'attribute_count': getattr(event, 'attribute_count', None),
+            'changed': _misp_when(getattr(event, 'timestamp', None)),
+            # The lanes of the events index of MISP 3
+            **{lane: [tag for tag in tags if tag['lane'] == lane]
+               for lane in ('markings', 'attribution', 'behaviour', 'classification')},
+            'values': [{'value': value, 'seen': timestamp.strftime('%Y-%m-%d %H:%M'), 'hostnode': where.get(value)}
+                       for value, timestamp in sorted(values)],
+        })
+    # The most recent first
+    return sorted(events, key=lambda e: e['date'], reverse=True)
 
 
 @app.route('/tree/<uuid:tree_uuid>/lookyloo_push', methods=['GET', 'POST'])
@@ -1487,22 +1944,29 @@ def web_lookyloo_push_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
         return make_response(redirect(url_for('tree', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid))), 405)
 
     if remote_lookyloo_url := request.form.get('remote_lookyloo_url'):
-        pylookyloo = PyLookyloo(remote_lookyloo_url)
-        if pylookyloo.is_up:
-            capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
-            success, to_push = lookyloo.get_capture(capture)
-            if success:
-                try:
-                    uuid = pylookyloo.upload_capture(full_capture=to_push, quiet=True)
-                    flash(Markup('Successfully pushed the capture: <a href="{root_url}/tree/{uuid}" target="_blank">{uuid}</a>.').format(root_url=pylookyloo.root_url, uuid=uuid), 'success')
-                except PyLookylooError as e:
+        capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+        success, to_push = lookyloo.get_capture(capture)
+        if success:
+            # PyLookyloo only, with the global proxy of this instance (no direct request)
+            pylookyloo = PyLookyloo(remote_lookyloo_url, useragent=get_useragent_for_requests(),
+                                    proxies=global_proxy_for_requests())
+            not_lookyloo = Markup('{url} does not look like a Lookyloo instance: give the address of its home page, like https://lookyloo.example.org (not a page of it, nor another tool).').format(url=remote_lookyloo_url)
+            try:
+                if not pylookyloo.is_up:
+                    flash(Markup('Unable to reach a Lookyloo at {url}: is it the address of its home page, and is the instance up?').format(url=remote_lookyloo_url), 'error')
+                    return redirect(url_for('tree', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid)))
+                uuid = pylookyloo.upload_capture(full_capture=to_push, quiet=True)
+                flash(Markup('Successfully pushed the capture: <a href="{root_url}/tree/{uuid}" target="_blank">{uuid}</a>.').format(root_url=pylookyloo.root_url, uuid=uuid), 'success')
+            except PyLookylooError as e:
+                # The answer was not the JSON of the Lookyloo API (an HTML page): not a Lookyloo
+                if 'Expecting value' in str(e):
+                    flash(not_lookyloo, 'error')
+                else:
                     flash(Markup('Error while pushing capture: {}').format(e), 'error')
-                except Exception as e:
-                    flash(Markup('Unable to push capture: {}').format(e), 'error')
-            else:
-                flash(f'Capture {tree_uuid} does not exist ?!', 'error')
+            except Exception as e:
+                flash(Markup('Unable to push capture: {}').format(e), 'error')
         else:
-            flash('Remote Lookyloo URL invalid or instance not up.', 'error')
+            flash(f'Capture {tree_uuid} does not exist ?!', 'error')
     else:
         flash('Remote Lookyloo URL missing.', 'error')
     return redirect(url_for('tree', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid)))
@@ -1510,20 +1974,19 @@ def web_lookyloo_push_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
 
 @app.route('/tree/<uuid:tree_uuid>/misp_push', methods=['GET', 'POST'])
 def web_misp_push_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
+    # The reasons are said in the panel (tree/modals/misp_push_view.html), not flashed
     if not lookyloo.misps.available:
-        flash('There are no MISP instances available.', 'error')
-        return render_template('tree/modals/misp_push_view.html', nothing_to_see=True, seed=session['known_private'].get(tree_uuid))
+        return render_template('tree/modals/misp_push_view.html', nothing_to_see='No MISP instance is configured on this Lookyloo.', seed=session['known_private'].get(tree_uuid))
 
-    if not flask_login.current_user.is_authenticated and not lookyloo.misps.has_public_misp:
-        flash('You need to be authenticated to push to MISP.', 'error')
-        return render_template('tree/modals/misp_push_view.html', nothing_to_see=True, seed=session['known_private'].get(tree_uuid))
+    as_admin = flask_login.current_user.is_authenticated
+    if not as_admin and not lookyloo.misps.has_public_misp:
+        return render_template('tree/modals/misp_push_view.html', nothing_to_see='You need to be logged in to push to MISP.', seed=session['known_private'].get(tree_uuid))
 
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     event = lookyloo.misp_export(capture, session_known_private=session['known_private'],
                                  session_is_admin=flask_login.current_user.is_authenticated)
     if isinstance(event, dict):
-        flash(Markup('Unable to generate the MISP export: {}').format(event), 'error')
-        return render_template('tree/modals/misp_push_view.html', nothing_to_see=True, seed=session['known_private'].get(tree_uuid))
+        return render_template('tree/modals/misp_push_view.html', nothing_to_see=f'Unable to generate the MISP export: {event}', seed=session['known_private'].get(tree_uuid))
 
     if request.method == 'GET':
         # Initialize settings that will be displayed on the template
@@ -1543,7 +2006,8 @@ def web_misp_push_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
             # the 1st attribute in the event is the link to lookyloo
             misp_instances_settings[name] = {
                 'default_tags': instance.default_tags,
-                'fav_tags': [tag.name for tag in instance.get_fav_tags()],
+                # name + colour, shown as MISP tags (misp_tag_view)
+                'fav_tags': [misp_tag_view(tag.name, getattr(tag, 'colour', None)) for tag in instance.get_fav_tags()],
                 'auto_publish': instance.auto_publish
             }
             if existing_misp_url := instance.get_existing_event_url(event[-1].attributes[0].value):
@@ -1867,15 +2331,20 @@ def urls_rendered_page(tree_uuid: str) -> WerkzeugResponse | str | Response:
         capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
         urls = lookyloo.get_urls_rendered_page(capture)
         guessed_urls = lookyloo.get_guessed_urls(capture)
+        # One row per URL for the vitrine table of the panel; field / value are the
+        # fields bulk_captures() reads (the index of the URL in its list, from 1)
+        rows = [{'key': f'g{index}', 'field': 'guessed_url', 'value': index, 'url': url, 'source': 'Guessed during the redirects'}
+                for index, url in enumerate(guessed_urls, start=1)]
+        rows += [{'key': f'u{index}', 'field': 'url', 'value': index, 'url': url, 'source': 'In the rendered page'}
+                 for index, url in enumerate(urls, start=1)]
         return render_template('tree/modals/urls_rendered.html', base_tree_uuid=tree_uuid,
-                               seed=session['known_private'].get(tree_uuid),
+                               seed=session['known_private'].get(tree_uuid), rows=rows,
                                urls=urls, guessed_urls=guessed_urls)
     except LookylooException:
-        flash('Unable to find the rendered node in this capture, cannot get the URLs.', 'error')
-        return render_template('tree/modals/urls_rendered.html', error='Unable to find the rendered node in this capture.', seed=session['known_private'].get(tree_uuid))
+        # Said in the panel, not flashed on the next page
+        return render_template('tree/modals/urls_rendered.html', error='Unable to find the rendered node in this capture, cannot get the URLs.', seed=session['known_private'].get(tree_uuid))
     except Exception as e:
         app.logger.warning(f'Unable to get URLs: {e}')
-        flash('Unable to find the rendered node in this capture.', 'error')
         return render_template('tree/modals/urls_rendered.html', error='Unable to find the rendered node in this capture.', seed=session['known_private'].get(tree_uuid))
 
 
@@ -1884,13 +2353,17 @@ def hashlookup(tree_uuid: str) -> str | WerkzeugResponse | Response:
     try:
         capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
         merged, total_ressources = lookyloo.merge_hashlookup_tree(capture, as_admin=flask_login.current_user.is_authenticated)
-        # We only want unique URLs for the template
-        for sha1, entries in merged.items():
-            entries['nodes'] = {node.name for node in entries['nodes']}
+        enabled = True
     except Exception:  # error or module not enabled
-        merged = {}
-        total_ressources = 0
-    return render_template('tree/modals/hashlookup.html', merged=merged, total_ressources=total_ressources)
+        merged, total_ressources, enabled = {}, 0, False
+    # One hit per SHA-1: its entry on hashlookup, and the URL nodes of the capture with it
+    # (each URL once, with its host node to show it in the tree)
+    hits = []
+    for sha1, entries in merged.items():
+        nodes = {node.name: node.hostnode_uuid for node in entries['nodes']}
+        hits.append({'sha1': sha1, 'entry': entries['hashlookup'],
+                     'nodes': [{'url': url, 'hostnode': hostnode} for url, hostnode in nodes.items()]})
+    return render_template('tree/modals/hashlookup.html', hits=hits, total_ressources=total_ressources, enabled=enabled)
 
 
 @app.route('/bulk_captures/<uuid:tree_uuid>', methods=['POST'])
@@ -2288,22 +2761,146 @@ def mark_as_legitimate(tree_uuid: str) -> Response:
 
 @app.route('/tree/<uuid:tree_uuid>/identifiers', methods=['GET'])
 def tree_identifiers(tree_uuid: str) -> str:
-    return render_template('tree/modals/tree_identifiers.html', tree_uuid=tree_uuid)
+    return render_template('tree/modals/tree_identifiers.html', tree_uuid=tree_uuid, rows=analysis_rows('identifiers', tree_uuid))
 
 
 @app.route('/tree/<uuid:tree_uuid>/favicons', methods=['GET'])
 def tree_favicons(tree_uuid: str) -> str:
-    return render_template('tree/modals/tree_favicons.html', tree_uuid=tree_uuid)
+    return render_template('tree/modals/tree_favicons.html', tree_uuid=tree_uuid, rows=analysis_rows('favicons', tree_uuid))
 
 
 @app.route('/tree/<uuid:tree_uuid>/hashes_types', methods=['GET'])
 def tree_capture_hashes_types(tree_uuid: str) -> str:
-    return render_template('tree/modals/tree_hashes_types.html', tree_uuid=tree_uuid)
+    return render_template('tree/modals/tree_hashes_types.html', tree_uuid=tree_uuid, rows=analysis_rows('hashes_types', tree_uuid))
 
 
 @app.route('/tree/<uuid:tree_uuid>/body_hashes', methods=['GET'])
 def tree_body_hashes(tree_uuid: str) -> str:
-    return render_template('tree/modals/tree_body_hashes.html', tree_uuid=tree_uuid)
+    return render_template('tree/modals/tree_body_hashes.html', tree_uuid=tree_uuid, rows=analysis_rows('body_hashes', tree_uuid))
+
+
+# ---- Analysis > In this capture: rows of the panels (tree/modals/tree_*.html) ----
+# Plain values only: the panels show them in vitrine <vt-table> (js/capture_panels.js,
+# TABLES), written with textContent; the links open the details panels (detail: URL
+# of the pivot fragment) or locate the node in the tree (hostnode). Doc:
+# doc/ui/analysis-panels.md
+
+
+def _analysis_nodes(nodes: Iterable[Any]) -> list[dict[str, Any]]:
+    """The URL nodes of the capture with the value: their URL and their host node in the tree."""
+    to_return = []
+    for entry in nodes:
+        node, embedded = entry if isinstance(entry, tuple) else (entry, False)
+        # detail: the panel of the URL (every capture with it), one per URL of the cell
+        to_return.append({'url': node.name, 'hostnode': node.hostnode_uuid, 'embedded': embedded,
+                          'detail': url_for('url_details', url=base64.urlsafe_b64encode(node.name.encode()).decode())})
+    return to_return
+
+
+def analysis_rows(kind: str, tree_uuid: str) -> list[dict[str, Any]]:
+    indexing = get_indexing(flask_login.current_user)
+    rows: list[dict[str, Any]] = []
+    if kind == 'urls':
+        for url, _info in get_all_urls(tree_uuid).items():
+            rows.append({'captures': _info['total_captures'], 'url': url,
+                         'detail': url_for('url_details', url=_info['quoted_url'])})
+    elif kind == 'identifiers':
+        for id_type, identifiers in indexing.get_identifiers_capture(tree_uuid).items():
+            for identifier in identifiers:
+                rows.append({'captures': indexing.get_captures_identifier_count(id_type, identifier),
+                             'identifier': identifier, 'type': id_type,
+                             'detail': url_for('identifier_details', identifier_type=id_type, identifier=identifier)})
+    elif kind == 'hostnames':
+        for hostname, _info in get_all_hostnames(tree_uuid).items():
+            ip = str(_info['ip'])
+            rows.append({'captures': _info['total_captures'], 'hostname': hostname,
+                         'detail': url_for('hostname_details', hostname=hostname),
+                         'ip': ip, 'ip_detail': url_for('ip_details', ip=ip) if ip != 'N/A' else None,
+                         'nodes': _analysis_nodes(_info['nodes'])})  # type: ignore[arg-type]
+    elif kind == 'hashes_types':
+        for hash_type, h in indexing.get_hashes_types_capture(tree_uuid).items():
+            rows.append({'captures': indexing.get_captures_hash_type_count(hash_type, h),
+                         'hash': h, 'type': hash_type,
+                         'detail': url_for('capture_hash_details', hash_type=hash_type, h=h)})
+    elif kind == 'favicons':
+        capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+        success, favicons_zip = lookyloo.get_potential_favicons(capture, all_favicons=True, for_datauri=False)
+        if success:
+            with ZipFile(favicons_zip, 'r') as myzip:
+                for name in myzip.namelist():
+                    if not name.endswith('.ico'):
+                        continue
+                    favicon = myzip.read(name)
+                    if not favicon:
+                        continue
+                    try:
+                        mimetype = magicdb.best_magic_buffer(favicon, None).mime_type
+                    except Exception as e:
+                        app.logger.info(f'Unable to get the mimetype of a favicon: {e}')
+                        continue
+                    sha512 = hashlib.sha512(favicon).hexdigest()
+                    rows.append({'captures': indexing.get_captures_favicon_count(sha512),
+                                 'favicon': base64.b64encode(favicon).decode(), 'mimetype': mimetype,
+                                 'sha512': sha512, 'mmh3': lookyloo.compute_mmh3_shodan(favicon),
+                                 'detail': url_for('favicon_detail', favicon_sha512=sha512)})
+    elif kind == 'cloudflare_ns':
+        for cf_ns, _info in get_all_cloudflare_ns(tree_uuid).items():
+            rows.append({'captures': _info['total_captures'], 'ns': cf_ns,
+                         'detail': url_for('cloudflare_ns_details', cloudflare_ns_key=cf_ns),
+                         'hostnames': sorted(_info['hostnames'])})
+    elif kind == 'ips':
+        for ip, _info in get_all_ips(tree_uuid).items():
+            if ip.startswith('127'):
+                continue  # loopback entries
+            rows.append({'captures': _info['total_captures'], 'ip': ip,
+                         'detail': url_for('ip_details', ip=ip),
+                         'hostname': _info['hostname'],
+                         'hostname_detail': url_for('hostname_details', hostname=_info['hostname']),
+                         'nodes': _analysis_nodes(_info['nodes'])})
+    elif kind == 'body_hashes':
+        for body_hash, _info in get_all_body_hashes(tree_uuid).items():
+            first = _info['nodes'][0][0]
+            generic = mimetype_to_generic(_info['mimetype'])
+            rows.append({'captures': _info['total_captures'], 'mimetype': _info['mimetype'], 'generic': generic,
+                         'sha512': body_hash, 'detail': url_for('body_hash_details', body_hash=body_hash),
+                         'resource': url_for('get_ressource', tree_uuid=tree_uuid, node_uuid=first.uuid),
+                         'nodes': _analysis_nodes(_info['nodes'])})
+    return sorted(rows, key=lambda row: row['captures'], reverse=True)
+
+
+@app.route('/ip_geolookup', methods=['GET'])
+def ip_geolookup() -> Response:
+    '''Geolocation of IPs for the flags and cards next to the IPs
+    (js/components/ip_geo.js): ?ip=1.2.3.4&ip=..., at most 50, global IPs only.
+    Asked to the mmdb-server of the IPGeolookup module (config/modules.json) by
+    this server, cached (lookyloo/modules/ip_geolookup.py). Logged in users (admins) only, for now.
+    Doc: doc/ui/ip-geolocation.md'''
+    if not lookyloo.ip_geolookup.available:
+        return jsonify({'error': 'IP geolocation is disabled on this instance.'})
+    # For the moment, for the logged in users (admins) only
+    if not flask_login.current_user.is_authenticated:
+        return make_response(jsonify({'error': 'Only for logged in users.'}), 403)
+    return jsonify(lookyloo.ip_geolookup.lookup(request.args.getlist('ip')))
+
+
+def country_flag(iso_code: str | None) -> str:
+    '''🇺🇸 from "US": the two regional indicator symbols.'''
+    if not iso_code or len(iso_code) != 2 or not iso_code.isascii() or not iso_code.isalpha():
+        return ''
+    return ''.join(chr(0x1F1E6 + ord(char) - ord('A')) for char in iso_code.upper())
+
+
+@app.route('/ip_geolookup/<string:ip>/card', methods=['GET'])
+def ip_geolookup_card(ip: str) -> Response | str:
+    '''The card of the geolocation of an IP (templates/partials/ip_geo_card.html), shown
+    next to the IP by js/components/ip_geo.js. Same rules as ip_geolookup().'''
+    if not lookyloo.ip_geolookup.available:
+        return make_response('IP geolocation is disabled on this instance.', 404)
+    if not flask_login.current_user.is_authenticated:
+        return make_response('Only for logged in users.', 403)
+    data = lookyloo.ip_geolookup.lookup([ip]).get(ip)
+    return render_template('partials/ip_geo_card.html', ip=ip, data=data,
+                           flag=country_flag(data.get('iso_code')) if data else '')
 
 
 @app.route('/tree/<uuid:tree_uuid>/ips', methods=['GET'])
@@ -2312,22 +2909,22 @@ def tree_ips(tree_uuid: str) -> str:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     if capture.capture_settings and capture.capture_settings.proxy:
         proxified = True
-    return render_template('tree/modals/tree_ips.html', tree_uuid=tree_uuid, proxified=proxified)
+    return render_template('tree/modals/tree_ips.html', tree_uuid=tree_uuid, proxified=proxified, rows=analysis_rows('ips', tree_uuid))
 
 
 @app.route('/tree/<uuid:tree_uuid>/hostnames', methods=['GET'])
 def tree_hostnames(tree_uuid: str) -> str:
-    return render_template('tree/modals/tree_hostnames.html', tree_uuid=tree_uuid)
+    return render_template('tree/modals/tree_hostnames.html', tree_uuid=tree_uuid, rows=analysis_rows('hostnames', tree_uuid))
 
 
 @app.route('/tree/<uuid:tree_uuid>/urls', methods=['GET'])
 def tree_urls(tree_uuid: str) -> str:
-    return render_template('tree/modals/tree_urls.html', tree_uuid=tree_uuid)
+    return render_template('tree/modals/tree_urls.html', tree_uuid=tree_uuid, rows=analysis_rows('urls', tree_uuid))
 
 
 @app.route('/tree/<uuid:tree_uuid>/cloudflare_ns', methods=['GET'])
 def tree_cloudflare_ns(tree_uuid: str) -> str:
-    return render_template('tree/modals/tree_cloudflare_ns.html', tree_uuid=tree_uuid)
+    return render_template('tree/modals/tree_cloudflare_ns.html', tree_uuid=tree_uuid, rows=analysis_rows('cloudflare_ns', tree_uuid))
 
 
 @app.route('/tree/<uuid:tree_uuid>/pandora', methods=['GET', 'POST'])
@@ -3053,8 +3650,15 @@ def body_hash_details(body_hash: str) -> str:
     if uuids := get_indexing(flask_login.current_user).get_hash_uuids(body_hash):
         # got UUIDs for this hash
         capture_uuid, urlnode_uuid = uuids
-        capture = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
-        if ressource := lookyloo.get_ressource(capture, urlnode_uuid, body_hash):
+        try:
+            capture = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
+            ressource = lookyloo.get_ressource(capture, urlnode_uuid, body_hash)
+        except (UUIDMissingInCache, UnknownUUID):
+            # The capture the index gives as sample is not available (not in the cache yet,
+            # removed...): the page is shown without the file, the list of the captures works
+            ressource = None
+            capture_uuid = urlnode_uuid = ''
+        if ressource:
             filename, body, mimetype = ressource
             ressource_size = body.getbuffer().nbytes
             if mimetype_to_generic(mimetype) == 'image':
@@ -3529,6 +4133,79 @@ def get_index(offset: int, limit: int, public: bool=True, show_error: bool=False
     return total, total_filtered, [(cache.uuid, cache.title, cache.redirects, cache.timestamp) for cache in cached_captures]
 
 
+# The hostnames line of the rows of these pivot tables (the hostnames of the capture
+# the value is related to)
+CAPTURE_ROWS_HOSTNAMES_LABEL = {'cloudflareNSDetailsTable': 'Hostnames on these name servers',
+                                'ipTable': 'Hostnames resolving to this IP'}
+
+
+def identicon(seed: str, size: int=5) -> dict[str, Any]:
+    '''Identicon of a hostname, like the GitHub avatars (same site, same icon): the
+    cells of the left half from a 32-bit FNV-1a hash, mirrored on the right, and a hue.'''
+    def fnv1a(text: str) -> int:
+        h = 0x811c9dc5
+        for char in text:
+            h = ((h ^ ord(char)) * 0x01000193) & 0xffffffff
+        return h
+    h = fnv1a(seed)
+    cells: set[tuple[int, int]] = set()
+    bit = 0
+    for x in range((size + 1) // 2):
+        for y in range(size):
+            if (h >> bit) & 1:
+                cells.update({(x, y), (size - 1 - x, y)})
+            bit += 1
+    return {'size': size, 'cells': sorted(cells), 'hue': fnv1a(f'hue:{seed}') % 360}
+
+
+app.jinja_env.globals['identicon'] = identicon
+
+
+def _split_url(url: str) -> dict[str, Any]:
+    '''scheme://, host and the rest of a URL, and whether it is plain HTTP.'''
+    parsed = urlparse(url)
+    if not parsed.scheme or not parsed.netloc:
+        return {'url': url, 'scheme': '', 'host': url, 'rest': '', 'insecure': False}
+    start = f'{parsed.scheme}://{parsed.netloc}'
+    return {'url': url, 'scheme': f'{parsed.scheme}://', 'host': parsed.netloc,
+            'rest': url[len(start):], 'insecure': parsed.scheme == 'http'}
+
+
+def _hop_trail(hops: list[dict[str, Any]]) -> list[str]:
+    '''google.be › www.google.be › www.google.com: the hosts, consecutive duplicates
+    merged, at most 4 ("+N" for the ones not shown).'''
+    hosts = [hop['host'] for i, hop in enumerate(hops) if i == 0 or hop['host'] != hops[i - 1]['host']]
+    return hosts if len(hosts) <= 4 else [hosts[0], f'+{len(hosts) - 3}', hosts[-2], hosts[-1]]
+
+
+def _capture_rows(table_name: str, rows: list[Any]) -> list[Any]:
+    '''The rows of the capture lists (the captures index and the pivot tables) with
+    their cells rendered by templates/macros/capture_row.html: the browser only inserts
+    them (js/components/capture_list.js). The values stay in the JSON.'''
+    capture_cell = get_template_attribute('macros/capture_row.html', 'capture_cell')
+    time_cell = get_template_attribute('macros/capture_row.html', 'time_cell')
+    hostnames_label = CAPTURE_ROWS_HOSTNAMES_LABEL.get(table_name, 'Hostnames')
+    for row in rows:
+        info = row['page'] if 'page' in row else row['capture_info']
+        display = info['display']
+        uuid = display.get('capture_uuid') or display['capture_url'].rstrip('/').rsplit('/', 1)[-1]
+        url = display.get('submitted_url') or display.get('landing_page') or ''
+        hops = display.get('redirects') or []
+        steps = [_split_url(hop) for hop in hops]
+        capture = {'steps': steps, 'trail': _hop_trail(steps) if len(steps) > 1 else [],
+                   'insecure': any(step['insecure'] for step in steps),
+                   'identicon': identicon(host) if (host := urlparse(hops[-1] if hops else url).hostname or '') else None,
+                   'host': host,
+                   'uuid': uuid, 'title': display.get('title') or '', 'href': display['capture_url'],
+                   'url': url, 'hops': hops,
+                   'redirects_href': display.get('download_redirects'),
+                   'categories': row.get('categories', []), 'nodes': display.get('nodes', []),
+                   'hostnames': display.get('hostnames', []), 'hostnames_label': hostnames_label,
+                   'time': row['capture_time']}
+        row['html'] = {'capture': str(capture_cell(capture)), 'time': str(time_cell(capture))}
+    return rows
+
+
 @app.route('/tables/<string:table_name>/', methods=['POST'])
 @app.route('/tables/<string:table_name>/<string:value>', methods=['POST'])
 @cache.cached(timeout=60, unless=lambda: flask_login.current_user.is_authenticated)
@@ -3552,11 +4229,17 @@ def post_table(table_name: str, value: str='') -> Response:
             return jsonify({'error': f'Missing start {start} or length {length}.'})
 
         total, total_filtered, captures = get_index(public=show_hidden is False, show_error=show_error, category=category, offset=start, limit=length, search=search)
+        # The categories of the captures of this page only, from the index (one round trip,
+        # no file read), for the logged in users (admins) for now (js/components/capture_list.js)
+        categories: dict[str, set[str]] = {}
+        if enable_categorization and flask_login.current_user.is_authenticated and captures:
+            categories = get_indexing(flask_login.current_user).get_captures_categories([c[0] for c in captures])
         prepared_captures: list[Any] = []
         for capture_uuid, title, redirects, capture_time in captures:
             prepared_captures.append({
                 'page': {'display': {'title': title,
                                      'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                                      'submitted_url': redirects[0],
                                      'redirects': redirects[1:] if len(redirects) > 1 else [],
                                      'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -3566,7 +4249,9 @@ def post_table(table_name: str, value: str='') -> Response:
                          },
                 'capture_time': capture_time.isoformat()
             })
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+            if capture_uuid in categories:
+                prepared_captures[-1]['categories'] = sorted(categories[capture_uuid])
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'categoriesTable':
         prepared_captures = []
@@ -3596,6 +4281,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -3605,7 +4291,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'cookieNameTable':
         cookie_name = unquote_plus(value.strip())
@@ -3622,6 +4308,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -3631,7 +4318,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'bodyHashDetailsTable':
         body_hash = value.strip()
@@ -3648,6 +4335,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -3657,7 +4345,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'identifierDetailsTable':
         identifier_type, identifier = unquote_plus(value.strip()).split('|')
@@ -3674,6 +4362,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid)
@@ -3682,7 +4371,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'hashTypeDetailsTable':
         hash_type, h = value.strip().split('|')
@@ -3699,6 +4388,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid)
@@ -3707,7 +4397,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'faviconDetailsTable':
         total, captures = get_favicon_investigator(value.strip(), offset=start, limit=length, search=search)
@@ -3723,6 +4413,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid)
@@ -3731,7 +4422,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'cloudflareNSDetailsTable':
         cloudflare_ns = value.strip()
@@ -3749,6 +4440,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -3758,7 +4450,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'ipTable':
         total, captures = get_ip_investigator(value.strip(), offset=start, limit=length, search=search)
@@ -3775,6 +4467,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -3785,7 +4478,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'hostnameTable':
         total, captures = get_hostname_investigator(value.strip(), offset=start, limit=length, search=search)
@@ -3801,6 +4494,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -3810,7 +4504,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'tldTable':
         total, captures = get_tld_investigator(value.strip(), offset=start, limit=length, search=search)
@@ -3826,6 +4520,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -3835,7 +4530,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'domainTable':
         total, captures = get_domain_investigator(value.strip(), offset=start, limit=length, search=search)
@@ -3851,6 +4546,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -3860,7 +4556,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'urlTable':
         url = base64.urlsafe_b64decode(value.strip()).decode()
@@ -3877,6 +4573,7 @@ def post_table(table_name: str, value: str='') -> Response:
                     'display': {
                         'title': title,
                         'capture_url': url_for('tree', tree_uuid=capture_uuid),
+                        'capture_uuid': capture_uuid,
                         'landing_page': landing_page,
                         'redirects': redirects,
                         'download_redirects': url_for('redirects', tree_uuid=capture_uuid),
@@ -3886,7 +4583,7 @@ def post_table(table_name: str, value: str='') -> Response:
                 }
             }
             prepared_captures.append(to_append)
-        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': prepared_captures})
+        return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
     if table_name == 'urlsTable':
         tree_uuid = value.strip()

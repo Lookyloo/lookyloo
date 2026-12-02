@@ -1,0 +1,12 @@
+/* Favicons too light (or too dark, in the dark theme) to be seen on the page:
+   a backdrop behind them (js/components/favicon_contrast.js, doc/ui/favicons.md) */
+img.lk-favicon-light,
+img.lk-favicon-dark {
+  border-radius: 4px;
+  padding: 2px;
+  box-sizing: content-box;
+}
+/* Also over the checkerboard of the zoomable favicons and of their large view
+   (.lk-pivot-zoom img, .lk-zoom-dialog img, css/components/pivot.css) */
+img.lk-favicon-light, .lk-pivot-zoom img.lk-favicon-light, .lk-zoom-dialog img.lk-favicon-light { background: var(--lk-favicon-light-backdrop); }
+img.lk-favicon-dark, .lk-pivot-zoom img.lk-favicon-dark, .lk-zoom-dialog img.lk-favicon-dark { background: var(--lk-favicon-dark-backdrop); }

@@ -13,9 +13,18 @@
   --lk-tree-stripe: #EEEEEE;
   --lk-color-ink: #171717;
   --lk-color-muted: #6B6B6B;
+  /* Behind a favicon too light (white) to be seen (js/components/favicon_contrast.js) */
+  --lk-favicon-light-backdrop: #3A3A3A;
+  --lk-favicon-dark-backdrop: transparent;
   --lk-color-rule: #E6E6E6;
   --lk-color-rule-strong: #C9C9C9;
   --lk-color-accent: #1D4ED8;
+  /* Org tiles of MISP 3 (.dk-logo.m0 to m5), for Analysis > Search events on MISP */
+  --lk-misp-org-0: #655B8A; --lk-misp-org-1: #885159; --lk-misp-org-2: #835836;
+  --lk-misp-org-3: #41704E; --lk-misp-org-4: #33715A; --lk-misp-org-5: #865163;
+  --lk-misp-on-org: #FFFFFF;
+  /* Galaxy chips of MISP 3 (.dk-chip.is-gx) */
+  --lk-misp-gx: #8B5CF6; --lk-misp-gx-ink: #6B34CE; --lk-misp-gx-wash: #F5F0FE;
   --lk-color-accent-soft: #EBEFFE;
   --lk-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
   --lk-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
@@ -35,16 +44,15 @@
   --lk-color-success: #15803D;
   /* Category tags (css/components/tag.css) */
   --lk-tag-blue: #1D4ED8;    --lk-tag-blue-bg: #E6EDFD;
-  --lk-tag-teal: #0F766E;    --lk-tag-teal-bg: #DDF3F0;
   --lk-tag-green: #15803D;   --lk-tag-green-bg: #E1F5E7;
   --lk-tag-red: #B91C1C;     --lk-tag-red-bg: #FDE6E6;
   --lk-tag-amber: #A16207;   --lk-tag-amber-bg: #FDF1D6;
-  --lk-tag-pink: #BE185D;    --lk-tag-pink-bg: #FCE4EF;
   --lk-tag-violet: #6D28D9;  --lk-tag-violet-bg: #EEE7FD;
   --lk-tag-slate: #475569;   --lk-tag-slate-bg: #EBEEF2;
 }
 
 [data-bs-theme="dark"] {
+  --lk-misp-gx-ink: #AB91FF; --lk-misp-gx-wash: #2A223C;
   /* Dark navy blue */
   --lk-color-page: #172033;
   --lk-color-surface: #1E293D;
@@ -52,6 +60,9 @@
   --lk-tree-stripe: #2B3035;
   --lk-color-ink: #E8ECF4;
   --lk-color-muted: #9AA6BD;
+  /* Dark theme: a light favicon is seen, a dark one (black) is not */
+  --lk-favicon-light-backdrop: transparent;
+  --lk-favicon-dark-backdrop: #E8ECF4;
   --lk-color-rule: #2F3B55;
   --lk-color-rule-strong: #3E4B68;
   --lk-color-accent: #7B93F5;
@@ -73,11 +84,9 @@
   --lk-tour-veil: rgba(0, 0, 0, 0.6);
   --lk-color-success: #6EDC93;
   --lk-tag-blue: #93B4FF;    --lk-tag-blue-bg: #1A2747;
-  --lk-tag-teal: #5ED3C4;    --lk-tag-teal-bg: #12302D;
   --lk-tag-green: #6EDC93;   --lk-tag-green-bg: #14301F;
   --lk-tag-red: #FF8A8A;     --lk-tag-red-bg: #3A1A1C;
   --lk-tag-amber: #F5C35B;   --lk-tag-amber-bg: #33280F;
-  --lk-tag-pink: #F58CBF;    --lk-tag-pink-bg: #3A1729;
   --lk-tag-violet: #B9A2FF;  --lk-tag-violet-bg: #2A1F4A;
   --lk-tag-slate: #B4BECC;   --lk-tag-slate-bg: #262A31;
 }

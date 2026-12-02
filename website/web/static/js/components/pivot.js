@@ -36,6 +36,10 @@ document.addEventListener('click', (event) => {
     const image = document.createElement('img');
     image.src = source.src;
     image.alt = 'Image in large';
+    // A favicon too light / too dark to be seen keeps its backdrop (js/components/favicon_contrast.js)
+    ['lk-favicon-light', 'lk-favicon-dark'].forEach(name => {
+        if (source.classList.contains(name)) image.classList.add(name);
+    });
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'btn-close';

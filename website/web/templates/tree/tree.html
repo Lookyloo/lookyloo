@@ -2,8 +2,11 @@
 
 {% from 'bootstrap5/utils.html' import render_icon %}
 {% from 'bootstrap5/utils.html' import render_messages %}
+{% from "macros/panel.html" import panel_header, panel_section %}
+{% from 'macros/misp.html' import misp_tag %}
+{% from 'macros/loader.html' import loader %}
 {% from "macros/macros.html" import monitoring_form %}
-{% from "macros/macros.html" import notify_form %}
+{% from "macros/macros.html" import boat_form %}
 
 {% block title %}Capture of {{info.url}}{% endblock %}
 
@@ -29,13 +32,21 @@
 
 {% block scripts %}
   {{ super() }}
-  {# Captures rows of the pivot pages shown in the modals (lkPivotColumns) #}
-  {% for script in ['js/components/capture_preview.js', 'js/components/capture_list.js'] %}
+  {# Captures rows of the pivot pages shown in the side panel (lkPivotColumns), with the
+     eyes of the logo while they load (loader.js, DataTables defaults of datatables.js),
+     like on the pages of layouts/page.html #}
+  {% for script in ['js/components/loader.js', 'js/components/datatables.js',
+                    'js/components/capture_preview.js', 'js/components/capture_list.js'] %}
   <script src="{{ url_for('static', filename=script) }}"
           {{get_sri('static', script)}}
           nonce="{{ csp_nonce() }}"
           crossorigin="anonymous"></script>
   {% endfor %}
+  {# Placeholders in the shape of the captures while those lists load (vitrine, module) #}
+  <script src="{{ url_for('static', filename='js/components/table_skeleton.js') }}"
+          {{get_sri('static', 'js/components/table_skeleton.js')}}
+          nonce="{{ csp_nonce() }}"
+          crossorigin="anonymous" type="module"></script>
   {# Fold button of the capture bar (tree/capture_bar.html) #}
   <script src='{{ url_for('static', filename='js/capture_page.js') }}'
           {{get_sri('static', 'js/capture_page.js')}}
@@ -54,6 +65,16 @@
   </script>
   <script src='{{ url_for('static', filename='js/tree_modals.js') }}'
           {{get_sri('static', 'js/tree_modals.js')}}
+          nonce="{{ csp_nonce() }}"
+          crossorigin="anonymous"></script>
+  {# Panels of the Capture menu: vitrine components (js/capture_panels.js, module) #}
+  <script src='{{ url_for('static', filename='js/capture_panels.js') }}'
+          {{get_sri('static', 'js/capture_panels.js')}}
+          nonce="{{ csp_nonce() }}"
+          crossorigin="anonymous" type="module"></script>
+  {# Panels of the menus in tabs at the right of the tree (tree/side_panel.html) #}
+  <script src='{{ url_for('static', filename='js/side_panel.js') }}'
+          {{get_sri('static', 'js/side_panel.js')}}
           nonce="{{ csp_nonce() }}"
           crossorigin="anonymous"></script>
 
@@ -94,7 +115,9 @@
 
 {% block styles %}
   {{ super() }}
-  {% for stylesheet in ['css/components/header.css', 'css/components/capture-bar.css'] %}
+  {% for stylesheet in ['css/components/header.css', 'css/components/capture-bar.css', 'css/components/side-panel.css',
+                        'css/components/capture-panels.css', 'css/components/vitrine.css',
+                        'css/components/loader.css'] %}
   <link rel="stylesheet"
         {{get_sri('static', stylesheet)}}
         href="{{ url_for('static', filename=stylesheet) }}">
@@ -108,7 +131,7 @@
      so the tree itself is not restyled); tag.css the hostname chips. #}
   {% for stylesheet in ['css/components/site.css', 'css/components/tag.css',
                         'css/components/pivot.css', 'css/components/capture-list.css',
-                        'css/components/capture-preview.css'] %}
+                        'css/components/capture-preview.css', 'css/components/datatables.css'] %}
   <link rel="stylesheet"
         {{get_sri('static', stylesheet)}}
         href="{{ url_for('static', filename=stylesheet) }}">
@@ -173,12 +196,16 @@
   </div>
 </div>
 
+{# Panels of the menus, as tabs (js/side_panel.js) #}
+{% include 'tree/side_panel.html' %}
+
 {# Legend & icon filter (js/tree.js, setupLegendFilter) #}
 {% include 'tree/legend.html' %}
 
-{{ render_messages(container=True, dismissible=True) }}
-<div class="spinner-border" role="status" id='tree-loading' alt="Tree loading spinner">
-  <span class="visually-hidden">Tree loading, please wait</span>
+{# While the tree dump is fetched and drawn (js/tree.js hides it): the eyes of the
+   logo, in the middle of the screen. alt is kept for tests/test_generic.py #}
+<div class="lk-tree-loading" id="tree-loading" alt="Tree loading spinner">
+  {{ loader('Building the capture tree', size='lg', show_label=True) }}
 </div>
 </div>
 
@@ -188,59 +215,70 @@
   <div class="modal-dialog modal-xl" role="document">
   <div class="modal-content">
     <div class="modal-header">
-      <h5 class="modal-title" id="detailsModalLabel">Details of the capture at the time it happened</h5>
+      <h5 class="modal-title" id="detailsModalLabel">Capture details &amp; statistics</h5>
         <button type="button" class="btn btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
+    {# Restyled panel (macros/panel.html, css/components/capture-panels.css); IDs start_time and
+       seed_expire_at are filled by the script at the top of the page #}
     <div class="modal-body">
-      <dl class="row">
-        <dt class="col-sm-2">URL captured</dt>
-        <dd class="col-sm-10 d-inline-block text-break">{{ shorten_string(info.url, with_copy_button=True) }}</dd>
-
-        <dt class="col-sm-2">Page title</dt>
-        <dd class="col-sm-10">{{ info.title }}</dd>
-
-        <dt class="col-sm-2">Capture time</dt>
-        <dd class="col-sm-10" id="start_time"></dd>
-
-        <dt class="col-sm-2">User Agent</dt>
-        <dd class="col-sm-10">{{ info.user_agent }}</dd>
-
-        {% if info.referer %}
-        <dt class="col-sm-2">Referer</dt>
-        <dd class="col-sm-10">{{ info.referer }}</dd>
-        {%endif%}
-
-        {% if meta %}
-          {% for k, v in meta.items() if k not in ['user_agent'] %}
-            <dt class="col-sm-2">{{k.title()}}</dt>
-            <dd class="col-sm-10">{{ v }}</dd>
-          {% endfor %}
-        {%endif%}
-        {% if capture_settings %}
-          {% for k, v in capture_settings.items() if v and k in ['proxy']%}
-            <dt class="col-sm-2">{{k.title()}}</dt>
-            <dd class="col-sm-10">{{ v }}</dd>
-          {% endfor %}
-        {%endif%}
-        {% if seed %}
-          <dt class="col-sm-2">Seed expire at</dt>
-          <dd class="col-sm-10" id="seed_expire_at"></dd>
-        {%endif%}
+      <div class="lk-panel">
+        {{ panel_header('Capture', 'Details of the capture', 'How the capture was made, at the time it happened, and the capture in numbers.',
+                        icon_name='info-circle') }}
+        {% call panel_section('Page', icon_name='window') %}
+        <dl class="lk-panel-facts">
+          <dt>URL captured</dt>
+          <dd class="lk-mono">{{ shorten_string(info.url, with_copy_button=True) }}</dd>
+          <dt>Page title</dt>
+          <dd>{{ info.title }}</dd>
+          <dt>Capture time</dt>
+          <dd id="start_time"></dd>
+          {% if info.referer %}
+          <dt>Referer</dt>
+          <dd class="lk-mono">{{ info.referer }}</dd>
+          {% endif %}
+          {% if seed %}
+          <dt>Seed expires at</dt>
+          <dd id="seed_expire_at"></dd>
+          {% endif %}
+        </dl>
+        {% endcall %}
+        {# Statistics of the capture (tree/modals/statistics.html, embedded): loaded the first
+           time the panel is shown (js/capture_panels.js, setupRemoteParts) #}
+        {# A card like Page and Browser (the tiles have no frame of their own: capture-panels.css) #}
+        {% call panel_section('In numbers', icon_name='bar-chart') %}
+        <div data-lk-remote-part="{{ url_for('stats', tree_uuid=tree_uuid, seed=seed, embedded=1) }}">
+          <div class="lk-side-panel-loading">{{ loader('Loading the statistics', size='md', show_label=True) }}</div>
+        </div>
+        {% endcall %}
+        {% call panel_section('Browser', icon_name='browser-chrome') %}
+        <dl class="lk-panel-facts">
+          <dt>User agent</dt>
+          <dd class="lk-mono">{{ info.user_agent }}</dd>
+          {% if meta %}
+            {% for k, v in meta.items() if k not in ['user_agent'] %}
+            <dt>{{ k.replace('_', ' ').capitalize() }}</dt>
+            <dd>{{ v }}</dd>
+            {% endfor %}
+          {% endif %}
+          {% if capture_settings %}
+            {% for k, v in capture_settings.items() if v and k in ['proxy'] %}
+            <dt>{{ k.capitalize() }}</dt>
+            <dd class="lk-mono">{{ v }}</dd>
+            {% endfor %}
+          {% endif %}
+        </dl>
+        {% endcall %}
         {% if info.categories %}
-          <dt class="col-sm-2">Categories</dt>
-          <dd class="col-sm-10">
-            <ul>
-              {%for c in info.categories %}
-              <li>
-                {{ c }} (<a href="{{ url_for('index', category=c) }}">See more</a>)
-              </li>
-              {%endfor%}
-            </ul>
-          </dd>
-        {%endif%}
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        {% call panel_section('Categories', icon_name='tags', count=info.categories|length) %}
+        {# A click lists the captures in this category (index page) #}
+        <div class="lk-panel-tags">
+          {% for c in info.categories|sort %}
+          <a class="lk-category-tag" href="{{ url_for('index', category=c) }}" data-bs-toggle="tooltip" title="See other captures with {{ c }}">{{ misp_tag(misp_tag_view(c, category_colour(c)), with_title=False) }}</a>
+          {% endfor %}
+        </div>
+        {% endcall %}
+        {% endif %}
+      </div>
     </div>
   </div>
   </div>
@@ -267,7 +305,7 @@
   <div class="modal-dialog modal-xl" role="document">
       <div class="modal-content">
           <div class="modal-header">
-              <h5 class="modal-title" id="storageStateModalLabel">Storage State </h5>
+              <h5 class="modal-title" id="storageStateModalLabel">Storage state</h5>
               <button type="button" class="btn btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
@@ -284,7 +322,7 @@
   <div class="modal-dialog modal-xl" role="document">
       <div class="modal-content">
           <div class="modal-header">
-              <h5 class="modal-title" id="consoleMessagesModalLabel">Console Messages</h5>
+              <h5 class="modal-title" id="consoleMessagesModalLabel">Console messages</h5>
               <button type="button" class="btn btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
@@ -691,29 +729,92 @@
   <div class="modal-dialog modal-xl" role="document">
   <div class="modal-content">
     <div class="modal-header">
-      <h5 class="modal-title" id="screenshotModalLabel">Screenshot</h5>
+      <h5 class="modal-title" id="screenshotModalLabel">Page screenshot</h5>
         <button type="button" class="btn btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
     <div class="modal-body">
-    <center>
       {% set screenshot_too_big = screenshot_size > 10 * 1024 * 1024 %}
-      {% if screenshot_too_big %}
-        Image too big ({{ sizeof_fmt(screenshot_size) }}) to display in the browser, the screenshot below is cropped.
-        <br>
-      {% endif %}
-      {# Always blurred at first: a capture can show shocking content (doc/ui/screenshot-blur.md) #}
-      <button type="button" class="btn btn-primary" id="blurScreenshot" aria-pressed="true">Unblur</button>
-      <a href="{{ url_for('image', tree_uuid=tree_uuid, seed=seed) }}" role="button" class="btn btn-primary">Download</a>
-      <br>
-      <br>
-      <img src="{{ url_for('image', tree_uuid=tree_uuid, width=1024 if screenshot_too_big else '', seed=seed) }}" class="img-fluid blur" id="screenshot"/>
-      <br>
-    </center>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      <div class="lk-panel">
+        {% call panel_header('Capture', 'Screenshot of the rendered page',
+                             'The page as the browser rendered it. Blurred at first: a capture can show shocking content.',
+                             icon_name='image') %}
+          {# Always blurred at first; Unblur / Blur in one click, finer controls below (js/tree_modals.js) #}
+          <button type="button" class="btn btn-outline-primary btn-sm" id="blurScreenshot" aria-pressed="true">{{ render_icon('eye') }} <span>Unblur</span></button>
+          <a href="{{ url_for('image', tree_uuid=tree_uuid, seed=seed) }}" role="button" class="btn btn-primary btn-sm"
+             title="Download the full screenshot (PNG)">{{ render_icon('download') }} Download</a>
+        {% endcall %}
+        {% if screenshot_too_big %}
+        <p class="lk-shot-note">{{ render_icon('exclamation-triangle') }} Image too big ({{ sizeof_fmt(screenshot_size) }}) to display
+          in the browser: the screenshot below is cropped. Download it to see it all.</p>
+        {% endif %}
+        {# Always blurred at first, then revealed as the analyst wants: blur level in %,
+           slow reveal, clear spot under the mouse (js/tree_modals.js, doc/ui/screenshot-blur.md) #}
+        <div class="lk-shot-blur" id="screenshotBlur">
+          <label class="lk-shot-blur-level" for="blurLevel">{{ render_icon('eye-slash') }} Blur
+            <input type="range" class="form-range" id="blurLevel" min="0" max="100" step="1" value="100">
+            <output id="blurLevelValue" for="blurLevel">100%</output></label>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Blur presets">
+            <button type="button" class="btn btn-outline-secondary" data-blur-preset="100">100%</button>
+            <button type="button" class="btn btn-outline-secondary" data-blur-preset="50">50%</button>
+            <button type="button" class="btn btn-outline-secondary" data-blur-preset="25">25%</button>
+            <button type="button" class="btn btn-outline-secondary" data-blur-preset="0">0%</button>
+          </div>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="revealScreenshot"
+                  title="Lower the blur little by little; click again to pause">{{ render_icon('play') }} <span>Reveal slowly</span></button>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="spotlightScreenshot" aria-pressed="false"
+                  title="A clear circle follows the mouse over the blurred screenshot">{{ render_icon('bullseye') }} Spotlight</button>
+        </div>
+        <div class="lk-shot-frame" id="screenshotFrame">
+          <img src="{{ url_for('image', tree_uuid=tree_uuid, width=1024 if screenshot_too_big else '', seed=seed) }}"
+               class="img-fluid blur" id="screenshot" alt="Screenshot of the rendered page"/>
+          <img src="{{ url_for('image', tree_uuid=tree_uuid, width=1024 if screenshot_too_big else '', seed=seed) }}"
+               class="lk-shot-spot" id="screenshotSpot" alt="" aria-hidden="true" hidden/>
+        </div>
+      </div>
     </div>
   </div>
+  </div>
+</div>
+
+{# MISP export of the capture (Capture > MISP export): loaded the first time the panel is
+   shown, displayed in a vitrine <vt-json> with Copy and Download (js/capture_panels.js) #}
+<div class="modal fade" id="mispExportModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-xl" role="document">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title" id="mispExportModalLabel">MISP export</h5>
+        <button type="button" class="btn btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+    <div class="modal-body">
+      <div class="lk-panel" data-lk-misp-export="{{ url_for('GenericAPI_misp_export', capture_uuid=tree_uuid, seed=seed) }}"
+           data-lk-capture="{{ tree_uuid }}">
+        {% call panel_header('Capture', 'MISP export',
+                             'The capture as a MISP event (JSON), ready to import in MISP.', icon_name='box-arrow-up-right') %}
+          <button type="button" class="btn btn-outline-primary btn-sm" data-lk-misp-copy disabled>{{ render_icon('clipboard') }} <span>Copy</span></button>
+          <button type="button" class="btn btn-primary btn-sm" data-lk-misp-download disabled>{{ render_icon('download') }} <span>Download</span></button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-lk-misp-reload title="Export again">{{ render_icon('arrow-clockwise') }}</button>
+        {% endcall %}
+        {# While the export is generated: the eyes of the logo (macros/loader.html) #}
+        <div class="lk-misp-loading" data-lk-misp-loading hidden>{{ loader('Preparing the MISP export', size='lg', show_label=True) }}</div>
+        <p class="lk-misp-status" role="status" hidden></p>
+        <p class="lk-misp-status" data-lk-misp-size-line hidden>Size: <span class="lk-misp-size" data-lk-misp-size></span></p>
+        <vt-json class="lk-vitrine" variant="full" view="tree" depth="2" max-height="65vh" path="false" label="MISP event" hidden></vt-json>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+
+{# Other captures with a cookie name (the names in Capture > Storage state) #}
+<div class="modal fade" id="cookieNameModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-xl" role="document">
+      <div class="modal-content">
+          <div class="modal-header">
+              <h5 class="modal-title" id="cookieNameModalLabel">Other captures with the cookie</h5>
+              <button type="button" class="btn btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">... loading ...</div>
+      </div>
   </div>
 </div>
 
@@ -763,22 +864,6 @@
   </div>
 </div>
 
-<div class="modal fade" id="statsModal" tabindex="-1" role="dialog">
-  <div class="modal-dialog modal-xl" role="document">
-      <div class="modal-content">
-          <div class="modal-header">
-              <h5 class="modal-title" id="statsModalLabel">Statistics</h5>
-              <button type="button" class="btn btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <div class="modal-body">
-              ... loading statistics ...
-          </div>
-          <div class="modal-footer">
-              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-          </div>
-      </div>
-  </div>
-</div>
 
 <div class="modal fade" id="downloadModal" tabindex="-1" role="dialog">
   <div class="modal-dialog modal-xl" role="document">
@@ -813,57 +898,47 @@
           </div>
           <br>
           <div class="modal-body">
-              <div class="alert alert-info" role="alert">
-                The capture is currently
-                  {%if not info %}
-                    {% set visibility = 'public' %}
-                    <b>in an unknown state</b>, assuming public
-                  {%elif info.private is true %}
-                    {% set visibility = 'private' %}
-                    <b>private</b>
-                  {%elif info.no_index is true %}
-                    {% set visibility = 'unlisted' %}
-                    <b>unlisted</b>
-                  {%else%}
-                    {% set visibility = 'public' %}
-                    <b>public</b>
-                  {%endif%}
-                  .
-              </div>
-
+            {# Actions > Visibility and sharing: three choices as cards, the current one
+               marked; the fields are the ones visibility() reads (visibility, seed_expire).
+               Doc: doc/ui/actions-panels.md #}
+            {% if not info %}{% set visibility = 'public' %}{% set unknown = True %}
+            {% elif info.private is true %}{% set visibility = 'private' %}
+            {% elif info.no_index is true %}{% set visibility = 'unlisted' %}
+            {% else %}{% set visibility = 'public' %}{% endif %}
+            <div class="lk-panel">
+              {{ panel_header('Actions', 'Visibility and sharing',
+                              'Who can find and open this capture. A private capture is only opened with its link and seed.',
+                              icon_name='eye') }}
+              <p class="lk-visibility-now">Now: <span class="lk-visibility-badge is-{{ visibility }}">{{ render_icon({'public': 'globe2', 'unlisted': 'eye-slash', 'private': 'lock-fill'}[visibility]) }} {{ visibility|capitalize }}</span>
+                {% if unknown %}<span class="lk-pivot-description">(unknown state, assumed public)</span>{% endif %}</p>
               <form role="form" action="{{ url_for('visibility', tree_uuid=tree_uuid, seed=seed) }}"
-                    method=post enctype=multipart/form-data>
-                  <div class="row mb-3">
-                    <div class="col-sm-2 col-form">New visibility level:</div>
-                    <div class="col-sm-10">
-                      <div class="form-check">
-                        <input class="form-check-input" type="radio" id="public" name="visibility" value="public"
-                          {% if visibility == 'public' %}checked="checked"{% endif %}>
-                        <label for="public" class="form-check-label">Display capture on public index</label>
-                      </div>
-
-                      <div class="form-check">
-                        <input class="form-check-input" type="radio" id="unlisted" name="visibility" value="unlisted"
-                          {% if visibility == 'unlisted' %}checked="checked"{% endif %}>
-                        <label for="unlisted" class="form-check-label">Do not display capture on public index</label>
-                      </div>
-
-                      <div class="form-check">
-                        <input class="form-check-input" type="radio" id="private" name="visibility" value="private"
-                          {% if visibility == 'private' %}checked="checked"{% endif %}>
-                        <label for="private" class="form-check-label">Make capture private, only accessible with a seed. Keep this box selected if the capture is already private and you want a new seed.</label>
-                        <br>
-                        <label for="seed_expire" class="form-check-label">When should the seed expire?</label>
-                        <input type="text" id="seed_expire" name="seed_expire" value="{{default_seed_expire}}">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="alert alert-info" role="alert">
-                      All the captures are always visible by the platform administrators. If you want a truly
-                      private capture, you need to run your own instance of lookyloo.
-                  </div>
-                  <button type="submit" class="btn btn-primary">Change</button>
+                    method="post" enctype="multipart/form-data">
+                <fieldset class="lk-choice-cards">
+                  <legend class="visually-hidden">New visibility</legend>
+                  {% for value, icon_name, title, text in [
+                       ('public', 'globe2', 'Public', 'Listed on the public index of the captures, found by the search.'),
+                       ('unlisted', 'eye-slash', 'Unlisted', 'Not on the public index, but anyone with the link can open it.'),
+                       ('private', 'lock-fill', 'Private', 'Only with its link and a seed. Keep it chosen on a private capture to get a new seed.')] %}
+                  <label class="lk-choice-card" for="{{ value }}">
+                    <input class="form-check-input" type="radio" id="{{ value }}" name="visibility" value="{{ value }}"
+                           {% if visibility == value %}checked="checked"{% endif %}>
+                    <span class="lk-choice-icon">{{ render_icon(icon_name) }}</span>
+                    <span class="lk-choice-text"><strong>{{ title }}{% if visibility == value %} <small>(now)</small>{% endif %}</strong><span>{{ text }}</span></span>
+                  </label>
+                  {% endfor %}
+                </fieldset>
+                <div class="lk-seed-expire">
+                  <label for="seed_expire" class="form-label">Seed of a private capture: expires in</label>
+                  <input type="text" class="form-control form-control-sm" id="seed_expire" name="seed_expire" value="{{ default_seed_expire }}">
+                </div>
+                <p class="lk-panel-note">{{ render_icon('info-circle') }} The administrators of this instance always see every capture.
+                  For a truly private capture, run your own Lookyloo.</p>
+                <div class="lk-panel-submit">
+                  <span></span>
+                  <button type="submit" class="btn btn-primary">{{ render_icon('check2') }} Change the visibility</button>
+                </div>
               </form>
+            </div>
           </div>
       </div>
   </div>
@@ -881,12 +956,25 @@
           </div>
           <br>
           <div class="modal-body">
+            {# Actions > Push to another Lookyloo: the capture is sent to the instance
+               given (web_lookyloo_push_view). Doc: doc/ui/actions-panels.md #}
+            <div class="lk-panel">
+              {{ panel_header('Actions', 'Push to another Lookyloo',
+                              'Send this capture to another Lookyloo instance: it gets the whole capture, as if it had made it.',
+                              icon_name='cloud-upload') }}
               <form role="form" action="{{ url_for('web_lookyloo_push_view', tree_uuid=tree_uuid, seed=seed) }}"
-                    method=post enctype=multipart/form-data>
-                  <label for="remote_lookyloo_url" class="col-sm-2 col-form-label">Submit capture to:</label>
-                  <input type="text" class="form-control" name="remote_lookyloo_url" id="remote_lookyloo_url" required>
-                  <button type="submit" class="btn btn-primary">Submit</button>
+                    method="post" enctype="multipart/form-data" class="lk-push-form" data-lk-busy="Pushing the capture…">
+                <label for="remote_lookyloo_url" class="form-label">URL of the Lookyloo instance</label>
+                <div class="lk-push-row">
+                  <input type="url" class="form-control lk-mono-input" name="remote_lookyloo_url" id="remote_lookyloo_url"
+                         placeholder="https://lookyloo.example.org" required>
+                  <button type="submit" class="btn btn-primary">{{ render_icon('cloud-upload') }} Push</button>
+                </div>
+                <p class="lk-panel-note">{{ render_icon('info-circle') }} The address of the home page of the other instance, like
+                  <code>https://lookyloo.example.org</code>; it must accept submissions from this one.</p>
+                <div class="lk-panel-submit lk-push-busy"></div>
               </form>
+            </div>
           </div>
       </div>
   </div>
@@ -956,22 +1044,29 @@
 {% if enable_monitoring %}
 <div class="modal fade" id="monitoringModal" tabindex="-1" role="dialog">
   <div class="modal-dialog modal-xl" role="document">
-    <form role="form" action="{{ url_for('monitor', tree_uuid=tree_uuid, seed=seed) }}" method=post enctype=multipart/form-data>
       <div class="modal-content">
           <div class="modal-header">
               <h5 class="modal-title" id="monitorModalLabel">Monitor capture</h5>
               <button type="button" class="btn btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
-            <p>The capture will be submitted to the monitoring interface.</p>
-            {{monitoring_form(monitoring_settings, monitoring_collections, confirm_message="Yes, I want to submit this capture for monitoring.", auth=current_user.is_authenticated)}}
-          </div>
-          <div class="modal-footer">
-              <button type="submit" class="btn btn-success" id="btn-notification-monitoring">Send to monitoring</button>
-              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            {# Actions > Monitor capture. The form is inside the body: the side panel takes
+               the body, a form around the whole modal was left behind (nothing was sent).
+               Doc: doc/ui/actions-panels.md #}
+            <div class="lk-panel">
+              {{ panel_header('Actions', 'Monitor capture',
+                              'Send this capture to the monitoring interface: the URL is captured again at the frequency chosen, and the changes are reported.',
+                              icon_name='activity') }}
+              <form role="form" action="{{ url_for('monitor', tree_uuid=tree_uuid, seed=seed) }}" method="post" enctype="multipart/form-data" class="lk-panel-form" data-lk-busy="Sending to the monitoring…">
+                {{monitoring_form(monitoring_settings, monitoring_collections, confirm_message="Yes, I want to submit this capture for monitoring.", auth=current_user.is_authenticated)}}
+                <div class="lk-panel-submit">
+                  <span></span>
+                  <button type="submit" class="btn btn-primary" id="btn-notification-monitoring">{{ render_icon('activity') }} Send to monitoring</button>
+                </div>
+              </form>
+            </div>
           </div>
       </div>
-    </form>
   </div>
 </div>
 {% endif %}
@@ -979,22 +1074,47 @@
 {% if enable_mail_notification %}
 <div class="modal fade" id="emailModal" tabindex="-1" role="dialog">
   <div class="modal-dialog modal-xl" role="document">
-    <form role="form" action="{{ url_for('send_mail', tree_uuid=tree_uuid, seed=seed) }}" method=post enctype=multipart/form-data>
       <div class="modal-content">
           <div class="modal-header">
-              <h5 class="modal-title" id="emailModalLabel">Notify by email</h5>
+              <h5 class="modal-title" id="emailModalLabel">Report suspicious capture</h5>
               <button type="button" class="btn btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
-            <p>A notification of this capture will be sent to the owners of this Lookyloo instance. They may or may not act on it.</p>
-            {{notify_form(confirm_message, notification_require_reply_to)}}
-          </div>
-          <div class="modal-footer">
-              <button type="submit" class="btn btn-success" id="btn-notification-report">Send email</button>
-              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            {# Actions > Report suspicious capture: an email to the owners of the instance
+               (send_mail). Same fields as notify_form() (reply_to, comment, confirm, the
+               "name" trap for bots). Doc: doc/ui/actions-panels.md #}
+            <div class="lk-panel">
+              {{ panel_header('Actions', 'Report suspicious capture',
+                              'An email about this capture is sent to the owners of this Lookyloo instance. They may or may not act on it.',
+                              icon_name='flag') }}
+              <form role="form" action="{{ url_for('send_mail', tree_uuid=tree_uuid, seed=seed) }}" method="post"
+                    enctype="multipart/form-data" class="lk-notify-form" data-lk-busy="Sending the report…">
+                {% call panel_section('Your report', 'envelope') %}
+                <label for="reply_to" class="lk-field-label">Your email address
+                  ({% if notification_require_reply_to %}required{% else %}optional{% endif %})</label>
+                <input type="email" class="form-control" name="reply_to" id="reply_to" placeholder="me@example.com"
+                       {% if notification_require_reply_to %}required{% endif %}>
+                <p class="lk-panel-note">{{ render_icon('info-circle') }} Only used to get back in touch with you.</p>
+                {{ boat_form() }}
+                <label for="comment" class="lk-field-label">Why should we have a look?</label>
+                <textarea class="form-control" name="comment" id="comment" rows="4"
+                          placeholder="What looks suspicious: phishing, malware, scam…"></textarea>
+                {% endcall %}
+                {% if confirm_message %}
+                <label class="lk-choice-card" for="mail_notification_toc">
+                  <input class="form-check-input" type="checkbox" name="confirm" id="mail_notification_toc" required>
+                  <span class="lk-choice-icon">{{ render_icon('check2-square') }}</span>
+                  <span class="lk-choice-text"><strong>I agree to send this report</strong><span>{{ confirm_message }}</span></span>
+                </label>
+                {% endif %}
+                <div class="lk-panel-submit">
+                  <span></span>
+                  <button type="submit" class="btn btn-primary" id="btn-notification-report">{{ render_icon('flag') }} Send the report</button>
+                </div>
+              </form>
+            </div>
           </div>
       </div>
-    </form>
   </div>
 </div>
 {% endif %}

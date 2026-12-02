@@ -11,11 +11,6 @@
   padding-block: var(--lk-space-3);
 }
 
-.lk-pivot-back {
-  display: flex;
-}
-
-.lk-pivot-back .btn,
 .lk-pivot-actions .btn {
   display: inline-flex;
   align-items: center;
@@ -116,10 +111,6 @@
   gap: var(--lk-space-2);
   margin: 0 0 var(--lk-space-3);
   font-size: 1rem;
-}
-
-.lk-pivot-section-title .lk-icon {
-  color: var(--lk-color-accent);
 }
 
 .lk-pivot-table {

@@ -433,10 +433,3 @@
     grid-template-columns: 1fr;
   }
 }
-
-/* Vertical stack of fields (inside a tab) */
-.lk-stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lk-space-4);
-}

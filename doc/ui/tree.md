@@ -14,8 +14,9 @@ height; the page starts under it.
 
 - **What was captured**: the screenshot thumbnail (click: screenshot modal),
   the favicon and the title of the page, the URL with a copy button, the time,
-  the number of redirects, the visibility (Public / Unlisted / Private, click:
-  visibility modal) and the categories.
+  the number of redirects, the visibility (Public in green / Unlisted / Private in amber, the
+  colours of Actions > Visibility and sharing; click:
+  visibility modal) and the categories (MISP tags, [misp-tags.md](misp-tags.md)).
 - **Menus**, with an icon per entry:
   - **Capture**: details, statistics, storage state, console messages,
     downloads, video, screenshot, MISP export.
@@ -45,7 +46,7 @@ No new modal and no new route: every entry opens the same modal (same IDs and
 
 ## Legend & filter (`tree/legend.html`)
 
-A panel at the bottom right (a `<details>`) replaces the old static legend.
+A panel at the bottom right (left of the side panel when it is open; it folds itself when the side panel opens or changes width, so it does not hide the tree) (a `<details>`) replaces the old static legend.
 It is hidden while the tree loads; once the tree is drawn, `setupLegendFilter()`
 opens it and adds `.is-ready`: it fades in and slides up (300 ms, none with
 reduced motion). Each entry is a button carrying the data key of the node icon
@@ -72,10 +73,14 @@ it explains (`data-key`: the keys of `icon_list()` in `js/tree.js`).
   in place; `100 %` resets. The SVG keeps the coordinates of the layout in its
   `viewBox` and is drawn at its size times the zoom, so nodes, links, tooltips
   and the legend filter are not affected.
-- **Free room**: half the window of empty space above, on the right and below
-  the tree (`#tree_svg` padding `50vh 50vw 50vh 0`, `css/tree.css`), so the
-  tree can be moved far past its edges. None on the left: the page does not
-  scroll left past the start of the tree.
+- **Free room**: half the window of empty space on the right and below the tree
+  (`#tree_svg` padding `0 50vw 50vh 0`, `css/tree.css`), so the tree can be
+  moved far past its edges. None on the left and above: the page does not
+  scroll past the start of the tree.
+- **Opening in a background tab** ("open in a new tab"): the first placement
+  waits until the tab is shown (`visibilitychange`), it is done instantly
+  then; a hidden tab has no layout to scroll to, and the page stayed at the top
+  left until a reload.
 - **Center** (`#tree-center`, `centerOnRoot`): brings the node of the URL
   rendered in the browser (`center_node`, the node with
   `contains_rendered_urlnode`) to the middle of the window, under the capture
@@ -105,5 +110,42 @@ it explains (`data-key`: the keys of `icon_list()` in `js/tree.js`).
   smooth, which would lag behind the mouse. Dragged past the limit of the free
   room, that side of the window glows blue (`.lk-tree-edge`, `css/tree.css`)
   until the mouse is released.
-- **Node cards** are solid (white, dark grey in dark mode), so the background
-  of the tree does not show through them.
+
+## Nodes
+
+Each host node is a card drawn by `drawNode()` (`js/tree.js`), styled in
+`css/tree.css` with the `--lk-*` tokens only: the same code for light and dark
+mode, no colour set by JavaScript.
+
+- **Card** (`.node_data > rect.lk-node-card`): the hostname (Unicode; the
+  punycode under it, in small), the number of URLs in a pill, then one icon per
+  kind of content with its count (`NODE_ICONS`, the keys of the legend).
+  The card is a button: a click or Enter opens the details of the node
+  ([node-panel.md](node-panel.md)); it is outlined on hover and on keyboard focus.
+- **Badges** after the content (`.lk-node-badge`, Bootstrap icons of the
+  sprite of `render_icon`): unencrypted requests (`#insecure_image`), known
+  malicious (`#malicious_image`, red), only known content (`#known_image`),
+  only empty responses (`#empty_image`).
+- **Bookmark** (instance setting `enable_bookmark`): a flag button; a
+  bookmarked card is tinted with the accent colour (`g.node.is-bookmarked`,
+  `setBookmark()`; `NodeHighlight()`, `UnbookmarkHostNode()`,
+  `UnbookmarkAllNodes()` are kept).
+- **Final page** (the node holding the page shown at the end of the capture):
+  accent border, the thumbnail of the screenshot under the card
+  (`#screenshot_thumbnail`, blurred like the screenshot, a click opens it) and
+  the favicon.
+- **Fold button** on the right edge (`.lk-node-toggle`): `−` when the children
+  are shown; filled, with `+<number of children>`, when they are folded.
+  Keyboard: Tab then Enter.
+- **Tooltip** (`.lk-tree-tooltip`, `withTooltip()`): one element for the
+  whole tree, follows the mouse, kept inside the window.
+- **Locate in tree** (`LocateNode()`, `js/tree_modals.js`): the node is
+  scrolled into view and its card pulses three times (`g.node.is-located`;
+  a thicker border only with reduced motion). It used to draw a blinking arrow.
+- Links between the nodes (`path.link`) and the box *triggered from a previous
+  capture* (`.lk-tree-parent`) are themed too.
+
+The IDs and classes other code relies on are kept: `#node_<uuid>`, `g.node`,
+`.node_data > rect` (legend filter, selection of the node of the side panel),
+`#screenshot_thumbnail`, `#icons_<key>`.
+
