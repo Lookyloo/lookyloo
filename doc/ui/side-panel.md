@@ -49,13 +49,13 @@ phase, before Bootstrap) and opens a tab instead:
   **One width for the whole panel**, the same for every tab (switching tabs
   never moves it), remembered in `localStorage` (`lk-side-panel-width`).
   Between 320 px and the window minus 240 px.
-- **Detach** (`box-arrow-up-right` button): the current tab opens in its own
-  window, with the stylesheets of the page; it stays in the tab bar, in
-  italics (a click focuses the window). Links that open panels inside that
-  window open tabs on the capture page. Closing the window (or its Close button)
-  closes the tab; closing the capture page closes the windows. Bootstrap
-  JavaScript is not loaded in the window: tooltips and dropdowns inside a
-  detached panel do not work.
+- **Detach** (`box-arrow-up-right` button): a panel loaded from the server opens
+  in its own window as a real page, `/panel?src=<its URL>` (`panel_page()`,
+  `templates/panel_page.html`, `js/panel_page.js`: the fragment fetched from this
+  instance only, with the site styles, Bootstrap, the panels' scripts and the
+  vitrine components), and its tab closes. A panel written in the capture page
+  (no URL) still moves into an empty window with the stylesheets of the page; it
+  stays in the tab bar, in italics, and closing the window closes the tab.
 - **Close all** (`×` of the bar), **Esc** closes the current tab (not while
   typing in a field).
 

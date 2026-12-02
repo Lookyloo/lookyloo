@@ -1,0 +1,23 @@
+{#
+  A panel of the capture page in its own window ("Open this tab in its own window"
+  of the side panel, js/side_panel.js): the same HTML fragment, loaded by
+  js/panel_page.js into a page with the site styles, Bootstrap and the panels'
+  scripts. Doc: doc/ui/side-panel.md
+#}
+{% extends "layouts/page.html" %}
+{% from "macros/loader.html" import loader %}
+{% from "partials/capture_panels_assets.html" import panel_styles, panel_scripts with context %}
+{% block title %}{{ title }}{% endblock %}
+{% block styles %}{{ super() }}{{ panel_styles() }}{% endblock %}
+{% block content %}
+<div class="container-fluid py-3" id="lk-panel-page" data-src="{{ src }}">
+  {{ loader('Loading the panel', size='md', show_label=True) }}
+</div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+{{ panel_scripts() }}
+<script src="{{ url_for('static', filename='js/panel_page.js') }}"
+        {{ get_sri('static', 'js/panel_page.js') }}
+        nonce="{{ csp_nonce() }}" crossorigin="anonymous" type="module"></script>
+{% endblock %}
