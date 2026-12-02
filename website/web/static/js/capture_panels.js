@@ -471,7 +471,9 @@ const TABLES = {
               const wrap = el('span');
               wrap.append(dateTimeCell(value), ' ');
               const tsr = el('a', 'lk-table-link', '.tsr');
-              tsr.href = row.tsr;
+              // Only a link of this instance (never a javascript: or foreign URL)
+              const tsr_href = sameOrigin(row.tsr);
+              if (tsr_href) tsr.href = tsr_href;
               tsr.title = 'Download the timestamp response (.tsr)';
               wrap.appendChild(tsr);
               return wrap;
@@ -529,7 +531,8 @@ const TABLES = {
           render: (value, row) => {
               const wrap = el('span');
               const link = el('a', 'lk-table-link', value || row.generic);
-              link.href = row.resource;
+              const resource_href = sameOrigin(row.resource);
+              if (resource_href) link.href = resource_href;
               link.title = 'Download the resource';
               wrap.append(link, copyButton(value || row.generic));
               return wrap;
