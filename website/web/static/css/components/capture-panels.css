@@ -95,22 +95,42 @@
 .lk-panel-tabs .nav-link.active { border-bottom-color: var(--lk-color-accent); background: none; color: var(--lk-color-ink); }
 .lk-panel-tab-content { padding-top: var(--lk-space-3); }
 
-/* Origins of the storage (storage state): one card per origin */
-.lk-origin { padding: var(--lk-space-3) var(--lk-space-4); }
-.lk-origin + .lk-origin { margin-top: var(--lk-space-3); }
-.lk-origin-name { margin: 0 0 var(--lk-space-2); font-family: var(--lk-font-mono); font-size: var(--lk-font-size-sm); overflow-wrap: anywhere; }
-.lk-origin-part { margin-top: var(--lk-space-3); }
-.lk-origin-part-title {
+/* Origins of the storage (storage state): the list on the left, what the chosen
+   origin stored on the right; one above the other when the panel is narrow */
+.lk-origins {
+  display: grid;
+  grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr);
+  gap: var(--lk-space-4);
+  align-items: start;
+  container-type: inline-size;
+}
+@container (max-width: 34rem) {
+  .lk-origins { grid-template-columns: minmax(0, 1fr); }
+  .lk-origin-list { position: static; max-height: 40vh; padding: 0 0 var(--lk-space-2); border-right: 0; border-bottom: 1px solid var(--lk-color-rule); }
+}
+.lk-origin-list {
+  position: sticky;
+  top: 0;
+  gap: 2px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding-right: var(--lk-space-2);
+  border-right: 1px solid var(--lk-color-rule);
+}
+.lk-origin-list .nav-link {
   display: flex;
   align-items: center;
-  gap: var(--lk-space-1);
-  margin: 0 0 var(--lk-space-2);
+  justify-content: space-between;
+  gap: var(--lk-space-2);
+  padding: var(--lk-space-1) var(--lk-space-2);
+  border-radius: var(--lk-radius-sm, 4px);
   color: var(--lk-color-muted);
-  font-size: var(--lk-font-size-xs);
-  font-weight: var(--lk-font-weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  text-align: left;
 }
+.lk-origin-list .nav-link:hover { background: var(--lk-color-surface-2); color: var(--lk-color-ink); }
+.lk-origin-list .nav-link.active { background: color-mix(in srgb, var(--lk-color-accent) 12%, transparent); color: var(--lk-color-ink); }
+.lk-origin-name { min-width: 0; font-family: var(--lk-font-mono); font-size: var(--lk-font-size-sm); overflow-wrap: anywhere; }
+.lk-origin-content { min-width: 0; }
 .lk-store + .lk-store { margin-top: var(--lk-space-2); }
 
 /* Files (downloads, videos) */

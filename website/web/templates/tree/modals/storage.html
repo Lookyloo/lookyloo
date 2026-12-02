@@ -65,48 +65,72 @@
     </div>
 
     {% if origins %}
+    {# Like the storage state of Lookyloo before: the origins on the left, what the
+       chosen one stored on the right, in tabs Local storage / IndexedDB / OPFS #}
     <div class="tab-pane fade" id="nav-storage" role="tabpanel" aria-labelledby="nav-storage-tab" tabindex="0">
-      {% for origin in origins %}
-      <details class="lk-pivot-section lk-origin" {% if loop.first %}open{% endif %}>
-        <summary class="lk-origin-name">{{ origin['origin'] }}</summary>
-
-        {% if origin['localStorage'] %}
-        <div class="lk-origin-part">
-          <h3 class="lk-origin-part-title">{{ render_icon('list-ul') }} Local storage ({{ origin['localStorage']|length }})</h3>
-          <vt-table class="lk-vitrine" row-numbers="false" data-lk-table="local_storage" variant="full" selectable="none" reorderable="false" expandable="false"
-                    wrap layout="table" filters="false" copy="false" download="false" fullscreen="false" page-size="25" label="Local storage of {{ origin['origin'] }}"></vt-table>
-          <script type="application/json">{{ origin['localStorage'] | tojson }}</script>
-        </div>
-        {% endif %}
-
-        {% if origin['indexedDB'] %}
-        <div class="lk-origin-part">
-          <h3 class="lk-origin-part-title">{{ render_icon('database') }} IndexedDB</h3>
-          {% for db in origin['indexedDB'] %}
-            {% for store in db['stores'] %}
-            <div class="lk-store">
-              {% if store['records'] %}
-              <vt-json class="lk-vitrine" variant="full" view="tree" depth="2" max-height="50vh"
-                       label="{{ db['name'] }} (v{{ db['version'] }}) / {{ store['name'] }}">{{ store['records'] | tojson }}</vt-json>
-              {% else %}
-              <p class="lk-pivot-description">{{ db['name'] }} (v{{ db['version'] }}) / {{ store['name'] }}: no records</p>
-              {% endif %}
-            </div>
-            {% endfor %}
+      <div class="lk-origins">
+        <div class="nav flex-column lk-origin-list" id="lk-origin-list" role="tablist" aria-orientation="vertical" aria-label="Origins">
+          {% for origin in origins %}
+          {% set count = (origin['localStorage'] or [])|length + (origin['opfs'] or [])|length
+                         + (origin['indexedDB'] or [])|sum(attribute='stores', start=[])|length %}
+          <button class="nav-link{{ ' active' if loop.first }}" id="lk-origin-{{ loop.index }}-tab" data-bs-toggle="pill"
+                  data-bs-target="#lk-origin-{{ loop.index }}" type="button" role="tab" aria-controls="lk-origin-{{ loop.index }}"
+                  aria-selected="{{ 'true' if loop.first else 'false' }}" title="{{ origin['origin'] }}">
+            <span class="lk-origin-name">{{ origin['origin'] }}</span><span class="lk-panel-count">{{ count }}</span></button>
           {% endfor %}
         </div>
-        {% endif %}
 
-        {% if origin['opfs'] %}
-        <div class="lk-origin-part">
-          <h3 class="lk-origin-part-title">{{ render_icon('folder2') }} OPFS ({{ origin['opfs']|length }})</h3>
-          <vt-table class="lk-vitrine" row-numbers="false" data-lk-table="opfs" variant="full" selectable="none" reorderable="false" expandable="false"
-                    wrap layout="table" filters="false" copy="false" download="false" fullscreen="false" page-size="25" label="OPFS of {{ origin['origin'] }}"></vt-table>
-          <script type="application/json">{{ origin['opfs'] | tojson }}</script>
+        <div class="tab-content lk-origin-content">
+          {% for origin in origins %}
+          {% set o = loop.index %}
+          {% set parts = [] %}
+          {% if origin['localStorage'] %}{% set _ = parts.append(('local', 'Local storage', 'list-ul', origin['localStorage']|length)) %}{% endif %}
+          {% if origin['indexedDB'] %}{% set _ = parts.append(('idb', 'IndexedDB', 'database', origin['indexedDB']|length)) %}{% endif %}
+          {% if origin['opfs'] %}{% set _ = parts.append(('opfs', 'OPFS', 'folder2', origin['opfs']|length)) %}{% endif %}
+          <div class="tab-pane fade{{ ' show active' if loop.first }}" id="lk-origin-{{ o }}" role="tabpanel" aria-labelledby="lk-origin-{{ o }}-tab" tabindex="0">
+            {% if not parts %}
+            {{ panel_empty('Nothing stored for this origin', icon_name='database') }}
+            {% else %}
+            <div class="nav nav-tabs lk-panel-tabs" role="tablist">
+              {% for key, label, icon, n in parts %}
+              <button class="nav-link{{ ' active' if loop.first }}" id="lk-origin-{{ o }}-{{ key }}-tab" data-bs-toggle="tab"
+                      data-bs-target="#lk-origin-{{ o }}-{{ key }}" type="button" role="tab" aria-controls="lk-origin-{{ o }}-{{ key }}"
+                      aria-selected="{{ 'true' if loop.first else 'false' }}">{{ render_icon(icon) }} {{ label }} <span class="lk-panel-count">{{ n }}</span></button>
+              {% endfor %}
+            </div>
+            <div class="tab-content lk-panel-tab-content">
+              {% for key, label, icon, n in parts %}
+              <div class="tab-pane fade{{ ' show active' if loop.first }}" id="lk-origin-{{ o }}-{{ key }}" role="tabpanel" aria-labelledby="lk-origin-{{ o }}-{{ key }}-tab" tabindex="0">
+                {% if key == 'local' %}
+                <vt-table class="lk-vitrine" row-numbers="false" data-lk-table="local_storage" variant="full" selectable="none" reorderable="false" expandable="false"
+                          wrap layout="table" filters="false" copy="false" download="false" fullscreen="false" page-size="25" label="Local storage of {{ origin['origin'] }}"></vt-table>
+                <script type="application/json">{{ origin['localStorage'] | tojson }}</script>
+                {% elif key == 'idb' %}
+                {% for db in origin['indexedDB'] %}
+                  {% for store in db['stores'] %}
+                  <div class="lk-store">
+                    {% if store['records'] %}
+                    <vt-json class="lk-vitrine" variant="full" view="tree" depth="2" max-height="50vh"
+                             label="{{ db['name'] }} (v{{ db['version'] }}) / {{ store['name'] }}">{{ store['records'] | tojson }}</vt-json>
+                    {% else %}
+                    <p class="lk-pivot-description">{{ db['name'] }} (v{{ db['version'] }}) / {{ store['name'] }}: no records</p>
+                    {% endif %}
+                  </div>
+                  {% endfor %}
+                {% endfor %}
+                {% else %}
+                <vt-table class="lk-vitrine" row-numbers="false" data-lk-table="opfs" variant="full" selectable="none" reorderable="false" expandable="false"
+                          wrap layout="table" filters="false" copy="false" download="false" fullscreen="false" page-size="25" label="OPFS of {{ origin['origin'] }}"></vt-table>
+                <script type="application/json">{{ origin['opfs'] | tojson }}</script>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
         </div>
-        {% endif %}
-      </details>
-      {% endfor %}
+      </div>
     </div>
     {% endif %}
 
