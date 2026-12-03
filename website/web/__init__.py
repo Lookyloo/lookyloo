@@ -963,7 +963,7 @@ def get_cookie_name_investigator(cookie_name: str, offset: int | None=None, limi
     return total, captures
 
 
-def get_identifier_investigator(identifier_type: str, identifier: str, offset: int | None=None, limit: int | None=None, search: str | None=None) -> tuple[int, list[tuple[str, str, str, datetime]]]:
+def get_identifier_investigator(identifier_type: str, identifier: str, offset: int | None=None, limit: int | None=None, search: str | None=None) -> tuple[int, list[tuple[str, str, str, datetime, str]]]:
     '''Returns all the captures related to an identifier, by type'''
     total = get_indexing(flask_login.current_user).get_captures_identifier_count(identifier_type, identifier)
     if search:
@@ -978,10 +978,12 @@ def get_identifier_investigator(identifier_type: str, identifier: str, offset: i
             cached_captures_only=False,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
-    return total, [(cache.uuid, cache.title, cache.redirects[-1], cache.timestamp) for cache in cached_captures]
+    return total, [(cache.uuid, cache.title, cache.redirects[-1], cache.timestamp,
+                    'private' if cache.private else 'unlisted' if cache.no_index else 'public')
+                   for cache in cached_captures]
 
 
-def get_capture_hash_investigator(hash_type: str, h: str, offset: int | None=None, limit: int | None=None, search: str | None=None) -> tuple[int, list[tuple[str, str, str, datetime]]]:
+def get_capture_hash_investigator(hash_type: str, h: str, offset: int | None=None, limit: int | None=None, search: str | None=None) -> tuple[int, list[tuple[str, str, str, datetime, str]]]:
     '''Returns all the captures related to a capture hash (such has domhash)'''
     total = get_indexing(flask_login.current_user).get_captures_hash_type_count(hash_type, h)
     if search:
@@ -996,10 +998,12 @@ def get_capture_hash_investigator(hash_type: str, h: str, offset: int | None=Non
             cached_captures_only=False,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
-    return total, [(cache.uuid, cache.title, cache.redirects[-1], cache.timestamp) for cache in cached_captures]
+    return total, [(cache.uuid, cache.title, cache.redirects[-1], cache.timestamp,
+                    'private' if cache.private else 'unlisted' if cache.no_index else 'public')
+                   for cache in cached_captures]
 
 
-def get_favicon_investigator(favicon_sha512: str, offset: int | None=None, limit: int | None=None, search: str | None=None) -> tuple[int, list[tuple[str, str, str, datetime]]]:
+def get_favicon_investigator(favicon_sha512: str, offset: int | None=None, limit: int | None=None, search: str | None=None) -> tuple[int, list[tuple[str, str, str, datetime, str]]]:
     '''Returns all the captures related to a cookie name entry, used in the web interface.'''
     total = get_indexing(flask_login.current_user).get_captures_favicon_count(favicon_sha512)
     if search:
@@ -1014,7 +1018,9 @@ def get_favicon_investigator(favicon_sha512: str, offset: int | None=None, limit
             cached_captures_only=False,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
-    return total, [(cache.uuid, cache.title, cache.redirects[-1], cache.timestamp) for cache in cached_captures]
+    return total, [(cache.uuid, cache.title, cache.redirects[-1], cache.timestamp,
+                    'private' if cache.private else 'unlisted' if cache.no_index else 'public')
+                   for cache in cached_captures]
 
 
 def get_hhh_investigator(hhh: str, offset: int | None=None, limit: int | None=None, search: str | None=None) -> tuple[int, list[tuple[str, str, str, datetime, list[tuple[str, str]]]]]:
@@ -1047,7 +1053,7 @@ def get_hhh_investigator(hhh: str, offset: int | None=None, limit: int | None=No
     return total, captures
 
 
-def get_cloudflare_ns_investigator(cloudflare_ns: str, offset: int | None=None, limit: int | None=None, search: str | None=None) -> tuple[int, list[tuple[str, str, str, datetime]]]:
+def get_cloudflare_ns_investigator(cloudflare_ns: str, offset: int | None=None, limit: int | None=None, search: str | None=None) -> tuple[int, list[tuple[str, str, str, datetime, str]]]:
     '''Returns all the captures related to an identifier, by type'''
     total = get_indexing(flask_login.current_user).get_captures_cloudflare_ns_count(cloudflare_ns)
     if search:
@@ -1062,7 +1068,9 @@ def get_cloudflare_ns_investigator(cloudflare_ns: str, offset: int | None=None, 
             cached_captures_only=False,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
-    return total, [(cache.uuid, cache.title, cache.redirects[-1], cache.timestamp) for cache in cached_captures]
+    return total, [(cache.uuid, cache.title, cache.redirects[-1], cache.timestamp,
+                    'private' if cache.private else 'unlisted' if cache.no_index else 'public')
+                   for cache in cached_captures]
 
 
 def get_hostnode_investigator(capture: CaptureCache, /, node_uuid: str) -> tuple[HostNode, list[dict[str, Any]]]:
@@ -4045,7 +4053,7 @@ def post_table(table_name: str, value: str='') -> Response:
     start = request.form.get('start', type=int)
     length = request.form.get('length', type=int)
     search = request.form.get('search[value]', type=str)
-    captures: list[tuple[str, str, datetime, str, str]] | list[tuple[str, str, str, datetime, list[tuple[str, str]]]] | list[tuple[str, str, str, datetime]] | list[tuple[str, str, list[str], datetime]]
+    captures: list[tuple[str, str, datetime, str, str]] | list[tuple[str, str, str, datetime, list[tuple[str, str]]]] | list[tuple[str, str, str, datetime, str]] | list[tuple[str, str, list[str], datetime, str]]
     to_append: dict[str, int | str | list[str] | dict[str, str] | dict[str, Markup] | Collection[str]]
     if table_name == 'indexTable':
         show_error, category = get_index_params(request)
@@ -4077,8 +4085,8 @@ def post_table(table_name: str, value: str='') -> Response:
             # The visibility of each capture, for the logged in users (admins) only
             if flask_login.current_user.is_authenticated:
                 to_add['visibility'] = visibility
-            if enable_categorization and flask_login.current_user.is_authenticated:
-                to_add['categories'] = sorted(get_indexing(flask_login.current_user).get_capture_categories(capture_uuid))
+                if enable_categorization:
+                    to_add['categories'] = sorted(get_indexing(flask_login.current_user).get_capture_categories(capture_uuid))
             prepared_captures.append(to_add)
         return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
@@ -4183,7 +4191,7 @@ def post_table(table_name: str, value: str='') -> Response:
             total_filtered = len(captures)
             captures = captures[start:start + length]
         prepared_captures = []
-        for capture_uuid, title, landing_page, capture_time in captures:
+        for capture_uuid, title, landing_page, capture_time, visibility in captures:
             redirects = _capture_redirects(capture_uuid)
             to_append = {
                 'capture_time': capture_time.isoformat(),
@@ -4199,6 +4207,11 @@ def post_table(table_name: str, value: str='') -> Response:
                     'filter': f"{escape(title)} {escape(' '.join(redirects))}"
                 }
             }
+            # The visibility of each capture, for the logged in users (admins) only
+            if flask_login.current_user.is_authenticated:
+                to_append['visibility'] = visibility
+                if enable_categorization:
+                    to_append['categories'] = sorted(get_indexing(flask_login.current_user).get_capture_categories(capture_uuid))
             prepared_captures.append(to_append)
         return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
@@ -4209,7 +4222,7 @@ def post_table(table_name: str, value: str='') -> Response:
             total_filtered = len(captures)
             captures = captures[start:start + length]
         prepared_captures = []
-        for capture_uuid, title, landing_page, capture_time in captures:
+        for capture_uuid, title, landing_page, capture_time, visibility in captures:
             redirects = _capture_redirects(capture_uuid)
             to_append = {
                 'capture_time': capture_time.isoformat(),
@@ -4225,6 +4238,11 @@ def post_table(table_name: str, value: str='') -> Response:
                     'filter': f"{escape(title)} {escape(' '.join(redirects))}"
                 }
             }
+            # The visibility of each capture, for the logged in users (admins) only
+            if flask_login.current_user.is_authenticated:
+                to_append['visibility'] = visibility
+                if enable_categorization:
+                    to_append['categories'] = sorted(get_indexing(flask_login.current_user).get_capture_categories(capture_uuid))
             prepared_captures.append(to_append)
         return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
@@ -4234,7 +4252,7 @@ def post_table(table_name: str, value: str='') -> Response:
             total_filtered = len(captures)
             captures = captures[start:start + length]
         prepared_captures = []
-        for capture_uuid, title, landing_page, capture_time in captures:
+        for capture_uuid, title, landing_page, capture_time, visibility in captures:
             redirects = _capture_redirects(capture_uuid)
             to_append = {
                 'capture_time': capture_time.isoformat(),
@@ -4250,6 +4268,11 @@ def post_table(table_name: str, value: str='') -> Response:
                     'filter': f"{escape(title)} {escape(' '.join(redirects))}"
                 }
             }
+            # The visibility of each capture, for the logged in users (admins) only
+            if flask_login.current_user.is_authenticated:
+                to_append['visibility'] = visibility
+                if enable_categorization:
+                    to_append['categories'] = sorted(get_indexing(flask_login.current_user).get_capture_categories(capture_uuid))
             prepared_captures.append(to_append)
         return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
@@ -4260,7 +4283,7 @@ def post_table(table_name: str, value: str='') -> Response:
             total_filtered = len(captures)
             captures = captures[start:start + length]
         prepared_captures = []
-        for capture_uuid, title, landing_page, capture_time in captures:
+        for capture_uuid, title, landing_page, capture_time, visibility in captures:
             hostnames = sorted(get_indexing(flask_login.current_user).get_capture_cloudflare_ns_hostnames(capture_uuid, cloudflare_ns))
             redirects = _capture_redirects(capture_uuid)
             to_append = {
@@ -4278,6 +4301,11 @@ def post_table(table_name: str, value: str='') -> Response:
                     'filter': f"{escape(title)} {escape(' '.join(redirects))} {escape(' '.join(hostnames))}"
                 }
             }
+            # The visibility of each capture, for the logged in users (admins) only
+            if flask_login.current_user.is_authenticated:
+                to_append['visibility'] = visibility
+                if enable_categorization:
+                    to_append['categories'] = sorted(get_indexing(flask_login.current_user).get_capture_categories(capture_uuid))
             prepared_captures.append(to_append)
         return jsonify({'draw': draw, 'recordsTotal': total, 'recordsFiltered': total if not search else total_filtered, 'data': _capture_rows(table_name, prepared_captures)})
 
