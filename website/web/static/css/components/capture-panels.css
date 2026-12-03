@@ -170,7 +170,8 @@
 .lk-shot-blur-level { display: inline-flex; align-items: center; gap: var(--lk-space-2); margin: 0;
   color: var(--lk-color-muted); font-size: var(--lk-font-size-sm); }
 .lk-shot-blur-level .form-range { width: 10rem; }
-.lk-shot-blur-level output { min-width: 3ch; font-family: var(--lk-font-mono); color: var(--lk-color-ink); text-align: right; }
+/* Always as wide as "100%": the buttons after it do not move when the value changes */
+.lk-shot-blur-level output { width: 4ch; flex: none; font-family: var(--lk-font-mono); color: var(--lk-color-ink); text-align: right; }
 #screenshot.blur { filter: blur(20px); }
 .lk-shot-frame { position: relative; }
 .lk-shot-frame.is-spotlight { cursor: crosshair; }
