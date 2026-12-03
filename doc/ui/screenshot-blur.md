@@ -14,17 +14,14 @@ compatibility):
 The analyst then reveals it as they want, with the controls above the image
 (`#screenshotBlur`, `setupScreenshotBlur()` in `js/tree_modals.js`):
 
-- **Unblur** / **Blur** in the header (`#blurScreenshot`, `aria-pressed`): 0 %
-  or back to 100 % in one click;
+on one line, left to right:
 
-- **Blur** slider (`#blurLevel`), from 0 to 100 % (100 % = 20 px), with the
-  value next to it (`#blurLevelValue`), and presets 100 / 50 / 25 / 0 %;
-- **Reveal slowly** (`#revealScreenshot`): the blur goes down little by little
-  from the current level to 0 (8 s from 100 %); click again to pause, the
-  slider or a preset stops it too;
+- **Blur** slider (`#blurLevel`), from 0 to 100 (100 = 20 px);
 - **Spotlight** (`#spotlightScreenshot`, `aria-pressed`): a clear circle
   follows the mouse over the blurred screenshot (a clear copy of the image,
-  `#screenshotSpot`, masked with a radial gradient at `--lk-spot-x/y`).
+  `#screenshotSpot`, masked with a radial gradient at `--lk-spot-x/y`);
+- **Unblur** / **Blur** (`#blurScreenshot`, `aria-pressed`): 0 or back to
+  100 in one click.
 
 The thumbnail of the tree follows the level (0 to 3 px). Nothing is
 remembered: every new page load starts at 100 %. **Download** gives the
