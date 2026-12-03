@@ -33,7 +33,7 @@ capture), with their MISP colours.
   filter of the list of the captures (`lkCategoryTag()` in
   `js/components/category_tag.js`, which replaces the former coloured pills).
 - **CSS**: `.lk-misp-mk` (markings: colour as border and tint), `.lk-misp-chip`
-  (`.is-tag`: the colour on the left; `.is-gx`: galaxy, violet; `.is-tid`:
+  (`.is-tag`: the colour on both sides, like a button; `.is-gx`: galaxy, violet; `.is-tid`:
   technique ID) in `css/components/capture-panels.css`; the galaxy colours are
   tokens of `css/components/site.css` (`--lk-misp-gx*`).
 
@@ -56,3 +56,7 @@ The categories of the capture bar (`tree/capture_bar.html`) and of Capture detai
 Bootstrap tooltip says **See other captures with <category>**. The tag inside
 is drawn with `misp_tag(tag, with_title=False)`: its own `title` (the name of the
 tag) would show instead of the tooltip of the link.
+
+A tag that is a link (`a.lk-category-tag`, `a.lk-category-link`: capture bar,
+categories, list of the captures, panels) has its text underlined on hover, like
+a link (`css/components/tag.css`, loaded by the pages and the detached panels).

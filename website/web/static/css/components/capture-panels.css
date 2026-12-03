@@ -327,15 +327,15 @@ p.lk-report-bad { margin: 0 0 var(--lk-space-2); font-size: var(--lk-font-size-s
 .lk-misp-mk small { font-size: 0.64rem; font-weight: 600; color: var(--lk-color-muted); }
 .lk-misp-mk b { font-weight: 700; }
 .lk-misp-mk.is-clear { --c: var(--lk-color-rule-strong); background: transparent; }
-/* Tags and attributes: .dk-chip, .is-tag (the tag colour on the left), .is-attr */
+/* Tags and attributes: .dk-chip, .is-tag (the tag colour on both sides, like a button), .is-attr */
 .lk-misp-chip {
   flex: none; display: inline-flex; align-items: center; gap: 4px; height: 20px; max-width: 100%; padding: 0 6px;
   border: 1px solid var(--lk-color-rule); border-radius: 5px; background: var(--lk-color-surface-2);
   color: var(--lk-color-ink); font-size: 0.73rem; line-height: 1; white-space: nowrap;
 }
 .lk-misp-chip > span:first-child, .lk-misp-chip > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.lk-misp-chip.is-tag { border-left: 3px solid var(--tc, var(--lk-color-rule)); padding-left: 5px; }
-[data-bs-theme="dark"] .lk-misp-chip.is-tag { border-left-color: color-mix(in srgb, var(--tc, var(--lk-color-rule)) 70%, var(--lk-misp-on-org)); }
+.lk-misp-chip.is-tag { border-inline: 3px solid var(--tc, var(--lk-color-rule)); padding-inline: 5px; }
+[data-bs-theme="dark"] .lk-misp-chip.is-tag { border-inline-color: color-mix(in srgb, var(--tc, var(--lk-color-rule)) 70%, var(--lk-misp-on-org)); }
 .lk-misp-chip.is-gx { background: var(--lk-misp-gx-wash); border-color: color-mix(in srgb, var(--lk-misp-gx) 60%, transparent); }
 .lk-misp-chip.is-gx svg { color: var(--lk-misp-gx-ink); flex: none; width: 0.82em; height: 0.82em; }
 .lk-misp-chip.is-strong { font-weight: 600; }
@@ -411,7 +411,7 @@ form:not(:has(#private:checked)) .lk-seed-expire { opacity: 0.55; }
 .lk-misp-tags-field { display: block; }
 .lk-misp-tags-field::part(tag) {
   gap: 4px; height: 22px; padding: 0 3px 0 6px; border: 1px solid var(--lk-color-rule);
-  border-left: 3px solid var(--_tag-color, var(--lk-color-rule)); border-radius: 5px;
+  border-inline: 3px solid var(--_tag-color, var(--lk-color-rule)); border-radius: 5px;
   background: var(--lk-color-surface-2); color: var(--lk-color-ink); font-size: 0.73rem;
 }
 .lk-misp-tags-field::part(tag)::before { display: none; }

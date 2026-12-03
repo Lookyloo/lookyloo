@@ -76,7 +76,7 @@ the warning lists enabled on the MISP are skipped by MISP).
   colour as border and tint, `tlp:clear` grey, `amber+strict` as `amber*`),
   **Attribution** (galaxy clusters of actors, malware and tools, violet chips),
   **Behaviour** (ATT&CK techniques as their ID, `T1566.002`), **Classification**
-  (the other tags, the tag colour on the left, namespace in grey); each lane
+  (the other tags, the tag colour on both sides like a button, namespace in grey); each lane
   shows its first tag(s) and "+N" opens the others (`data-lk-more`), as in MISP 3;
   number of attributes,
   date, last change ("16 min ago"), then **In this capture**: the values of the

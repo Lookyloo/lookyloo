@@ -69,3 +69,11 @@
    link to the captures of the category: no underline, the tag shows the hover */
 .lk-category-tag { display: inline-flex; text-decoration: none; }
 .lk-category-tag:hover > * { border-color: var(--lk-color-accent) !important; }
+
+/* Every tag that is a link (capture bar, categories, list of the captures, panels):
+   the text underlined on hover, like a link. The tag itself is an inline-flex box,
+   which a link's underline does not reach: set on its text */
+:is(a.lk-category-tag, a.lk-category-link):is(:hover, :focus-visible) :is(.lk-misp-chip, .lk-misp-mk) * {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

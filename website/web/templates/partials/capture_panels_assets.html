@@ -5,7 +5,7 @@
   these macros in their styles / scripts blocks. Doc: doc/ui/capture-panels.md
 #}
 {% macro panel_styles() -%}
-{% for stylesheet in ['css/components/capture-panels.css', 'css/components/vitrine.css'] %}
+{% for stylesheet in ['css/components/capture-panels.css', 'css/components/vitrine.css', 'css/components/tag.css'] %}
 <link rel="stylesheet" href="{{ url_for('static', filename=stylesheet) }}"
       {{ get_sri('static', stylesheet) }} crossorigin="anonymous">
 {% endfor %}
