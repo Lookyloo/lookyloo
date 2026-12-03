@@ -40,7 +40,7 @@ const datetime = (value) => (typeof render_datetime_with_tz === 'function' ? ren
 
 // A date in a table cell: date, time and time zone of the reader, each styled (inline
 // styles on the --lk-* tokens: the cell is inside the shadow DOM of <vt-table>);
-// the full date, its zone name and UTC on hover. Its zone is the one of that day
+// under them, smaller, the zone name and UTC. Its zone is the one of that day
 // (summer time: CEST, winter time: CET).
 const dateTimeCell = (value) => {
     const date = new Date(typeof value === 'number' || /^\d+$/.test(String(value)) ? Number(value) : value);
@@ -60,7 +60,15 @@ const dateTimeCell = (value) => {
     tz.title = zone('long');
     Object.assign(tz.style, {padding: '0 5px', border: '1px solid var(--lk-color-rule)', borderRadius: '4px',
                              color: 'var(--lk-color-muted)', fontSize: '0.72rem', lineHeight: '1.4'});
-    wrap.append(day, time, tz);
+    // Under it, smaller: the name of the zone and the same moment in UTC
+    const offset = zone('shortOffset').replace('GMT', 'UTC') || 'UTC';
+    const small = (text) => {
+        const line = el('span', null, text);
+        Object.assign(line.style, {flexBasis: '100%', color: 'var(--lk-color-muted)', fontSize: '0.72rem'});
+        return line;
+    };
+    const utc = `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())} UTC`;
+    wrap.append(day, time, tz, small(`${zone('long')} (${offset})`), small(utc));
     return wrap;
 };
 
@@ -617,7 +625,7 @@ const TABLES = {
         { key: 'value', label: 'Value', width: 280, render: (value) => withCopy(jsonOrText(value), value) },
         { key: 'domain', label: 'Domain', width: 160, render: copyText },
         { key: 'partition', label: 'CHIPS', width: 160, render: literalsInText },
-        { key: 'expires', label: 'Expires', type: 'date', width: 200,
+        { key: 'expires', label: 'Expires', type: 'date', width: 250,
           format: (value) => (value > 0 ? datetime(value) : 'Session'),
           render: (value) => (value > 0 ? dateTimeCell(value) : 'Session') },
         { key: 'path', label: 'Path', width: 90 },
