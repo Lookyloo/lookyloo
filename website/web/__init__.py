@@ -3918,8 +3918,8 @@ favicon_download_button_template = app.jinja_env.from_string(source='''
 
 
 def get_index(offset: int, limit: int, public: bool=True, show_error: bool=False, category: str | None=None,
-              search: str | None=None) -> tuple[int, int | None, list[tuple[str, str, list[str], datetime]]]:
-    '''Returns the index.'''
+              search: str | None=None) -> tuple[int, int | None, list[tuple[str, str, list[str], datetime, str]]]:
+    '''Returns the index: uuid, title, redirects, time and visibility (public, unlisted, private) of each capture.'''
     total_filtered: int | None = None
     if category:
         # NOTE: 2026-01-05: when we search for categories, we want to also display the non-cached captures, even if it takes some time.
@@ -3958,7 +3958,9 @@ def get_index(offset: int, limit: int, public: bool=True, show_error: bool=False
             cached_captures = [capture for capture in cached_captures if capture.search(search)]
             total_filtered = len(cached_captures)
         cached_captures = cached_captures[offset: offset + limit]
-    return total, total_filtered, [(cache.uuid, cache.title, cache.redirects, cache.timestamp) for cache in cached_captures]
+    return total, total_filtered, [(cache.uuid, cache.title, cache.redirects, cache.timestamp,
+                                    'private' if cache.private else 'unlisted' if cache.no_index else 'public')
+                                   for cache in cached_captures]
 
 
 # The hostnames line of the rows of these pivot tables (the hostnames of the capture
@@ -4029,7 +4031,7 @@ def _capture_rows(table_name: str, rows: list[Any]) -> list[Any]:
                    'redirects_href': display.get('download_redirects'),
                    'categories': row.get('categories', []), 'nodes': display.get('nodes', []),
                    'hostnames': display.get('hostnames', []), 'hostnames_label': hostnames_label,
-                   'time': row['capture_time']}
+                   'time': row['capture_time'], 'visibility': row.get('visibility')}
         row['html'] = {'capture': str(capture_cell(capture)), 'time': str(time_cell(capture))}
     return rows
 
@@ -4058,7 +4060,7 @@ def post_table(table_name: str, value: str='') -> Response:
 
         total, total_filtered, captures = get_index(public=show_hidden is False, show_error=show_error, category=category, offset=start, limit=length, search=search)
         prepared_captures: list[Any] = []
-        for capture_uuid, title, redirects, capture_time in captures:
+        for capture_uuid, title, redirects, capture_time, visibility in captures:
             to_add = {
                 'page': {'display': {'title': title,
                                      'capture_url': url_for('tree', tree_uuid=capture_uuid),
@@ -4072,6 +4074,9 @@ def post_table(table_name: str, value: str='') -> Response:
                          },
                 'capture_time': capture_time.isoformat()
             }
+            # The visibility of each capture, for the logged in users (admins) only
+            if flask_login.current_user.is_authenticated:
+                to_add['visibility'] = visibility
             if enable_categorization and flask_login.current_user.is_authenticated:
                 to_add['categories'] = sorted(get_indexing(flask_login.current_user).get_capture_categories(capture_uuid))
             prepared_captures.append(to_add)

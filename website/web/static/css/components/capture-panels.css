@@ -318,31 +318,8 @@ p.lk-report-bad { margin: 0 0 var(--lk-space-2); font-size: var(--lk-font-size-s
 .lk-misp-ctx { gap: 4px; }
 .lk-misp-ctx.is-wrap, .lk-misp-marks.is-wrap { flex-wrap: wrap; overflow: visible; }
 .lk-misp-table td[data-col="mk"] { white-space: normal; }
-/* Markings (TLP / PAP): .dk-mk */
-.lk-misp-mk {
-  --c: var(--lk-color-muted);
-  flex: none; display: inline-flex; align-items: baseline; gap: 3px; height: 18px; line-height: 16px; padding: 0 5px;
-  border: 1px solid var(--c); border-radius: 4px; white-space: nowrap; font-size: 0.7rem; color: var(--lk-color-ink);
-  background: color-mix(in srgb, var(--c) 14%, var(--lk-color-surface));
-}
-.lk-misp-mk small { font-size: 0.64rem; font-weight: 600; color: var(--lk-color-muted); }
-.lk-misp-mk b { font-weight: 700; }
-.lk-misp-mk.is-clear { --c: var(--lk-color-rule-strong); background: transparent; }
-/* Tags and attributes: .dk-chip, .is-tag (the tag colour on both sides, like a button), .is-attr */
-.lk-misp-chip {
-  flex: none; display: inline-flex; align-items: center; gap: 4px; height: 20px; max-width: 100%; padding: 0 6px;
-  border: 1px solid var(--lk-color-rule); border-radius: 5px; background: var(--lk-color-surface-2);
-  color: var(--lk-color-ink); font-size: 0.73rem; line-height: 1; white-space: nowrap;
-}
-.lk-misp-chip > span:first-child, .lk-misp-chip > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.lk-misp-chip.is-tag { border-inline: 3px solid var(--tc, var(--lk-color-rule)); padding-inline: 5px; }
-[data-bs-theme="dark"] .lk-misp-chip.is-tag { border-inline-color: color-mix(in srgb, var(--tc, var(--lk-color-rule)) 70%, var(--lk-misp-on-org)); }
-.lk-misp-chip.is-gx { background: var(--lk-misp-gx-wash); border-color: color-mix(in srgb, var(--lk-misp-gx) 60%, transparent); }
-.lk-misp-chip.is-gx svg { color: var(--lk-misp-gx-ink); flex: none; width: 0.82em; height: 0.82em; }
-.lk-misp-chip.is-strong { font-weight: 600; }
-.lk-misp-chip.is-tid { font-family: var(--lk-font-mono); font-size: 0.69rem; }
+/* The MISP tags themselves (.lk-misp-mk, .lk-misp-chip): css/components/tag.css, loaded on every page */
 .lk-misp-table thead th svg { width: 11px; height: 11px; vertical-align: -1px; color: var(--lk-color-muted); }
-.lk-misp-chip small { font-size: 0.94em; color: var(--lk-color-muted); }
 .lk-misp-chip.is-attr { font-family: var(--lk-font-mono); font-size: 0.69rem; }
 .lk-misp-chip.is-attr a { color: var(--lk-color-accent); text-decoration: none; }
 .lk-misp-chip.is-attr a:hover { text-decoration: underline; }

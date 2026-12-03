@@ -3,7 +3,8 @@
   each row of the JSON by _capture_rows() in website/web/__init__.py, inserted as is
   by js/components/capture_list.js. capture: uuid, title, href, url, steps (the
   redirects: url, scheme, host, rest, insecure), trail, insecure, identicon, host,
-  redirects_href, categories, nodes, hostnames, hostnames_label, time.
+  redirects_href, categories, nodes, hostnames, hostnames_label, time, visibility
+  (public / unlisted / private, for the logged in users only).
   Styles: css/components/capture-list.css, capture-preview.css. Doc: doc/ui/capture-list.md
 #}
 {% from 'bootstrap5/utils.html' import render_icon %}
@@ -130,6 +131,13 @@
    js/components/capture_list.js from datetime; "View capture" at the bottom right #}
 {% macro time_cell(capture) -%}
 <time class="lk-relative-time" datetime="{{ capture.time }}"><span></span><span class="lk-absolute-time">{{ capture.time[:16]|replace('T', ' ') }}</span></time>
+{#- Public, unlisted or private: given for the logged in users (admins) only, like the capture bar #}
+{%- if capture.visibility %}
+{%- set vis = {'private': ('lock-fill', 'Private', 'Private: only with its secret link, or for logged-in users'),
+               'unlisted': ('eye-slash', 'Unlisted', 'Unlisted: not on the public index, anyone with the link can open it'),
+               'public': ('globe2', 'Public', 'Public: listed on the index, anyone can open it')}[capture.visibility] %}
+<span class="lk-row-visibility lk-row-visibility-{{ capture.visibility }}" title="{{ vis[2] }}">{{ render_icon(vis[0]) }} {{ vis[1] }}</span>
+{%- endif %}
 {%- if capture.href %}
 <a class="btn btn-sm btn-outline-primary lk-capture-view" href="{{ capture.href }}">View capture {{ render_icon('arrow-right') }}</a>
 {%- endif %}
