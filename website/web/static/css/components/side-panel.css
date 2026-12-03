@@ -15,7 +15,8 @@
   max-width: calc(100vw - 240px);
   border-left: 1px solid var(--lk-color-rule);
   background: var(--lk-color-surface);
-  box-shadow: -6px 0 18px rgba(0, 0, 0, 0.08);
+  /* Well marked: the panel is over the tree */
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.22), -2px 0 6px rgba(0, 0, 0, 0.1);
   color: var(--lk-color-ink);
   outline: none;
 }
