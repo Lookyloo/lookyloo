@@ -34,7 +34,7 @@ capture), with their MISP colours.
   `js/components/category_tag.js`, which replaces the former coloured pills).
 - **CSS**: `.lk-misp-mk` (markings: colour as border and tint), `.lk-misp-chip`
   (`.is-tag`: the colour on both sides, like a button; `.is-gx`: galaxy, violet; `.is-tid`:
-  technique ID) in `css/components/capture-panels.css`; the galaxy colours are
+  technique ID) in `css/components/tag.css` (loaded on every page); the galaxy colours are
   tokens of `css/components/site.css` (`--lk-misp-gx*`).
 
 ## Colours of the categories of Lookyloo
