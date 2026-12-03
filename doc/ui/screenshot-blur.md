@@ -16,7 +16,8 @@ The analyst then reveals it as they want, with the controls above the image
 
 on one line, left to right:
 
-- **Blur** slider (`#blurLevel`), from 0 to 100 (100 = 20 px);
+- **Blur** slider (`#blurLevel`), from 0 to 100 % (100 % = 20 px), with the
+  current value next to it (`#blurLevelValue`);
 - **Spotlight** (`#spotlightScreenshot`, `aria-pressed`): a clear circle
   follows the mouse over the blurred screenshot (a clear copy of the image,
   `#screenshotSpot`, masked with a radial gradient at `--lk-spot-x/y`);

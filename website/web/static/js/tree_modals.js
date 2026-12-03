@@ -187,7 +187,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Blur of the screenshot, blurred at first (tree/tree.html, doc/ui/screenshot-blur.md):
-    // level (100 = 20px), clear spot under the mouse, Unblur / Blur in one click.
+    // level in % shown next to it (100% = 20px), clear spot under the mouse, Unblur / Blur in one click.
     // The thumbnail of the landing node in the tree (js/tree.js) follows the level.
     setupScreenshotBlur();
 });
@@ -200,11 +200,13 @@ function setupScreenshotBlur() {
   const frame = document.getElementById('screenshotFrame');
   const spot = document.getElementById('screenshotSpot');
   const toggle = document.getElementById('blurScreenshot');
+  const output = document.getElementById('blurLevelValue');
   const MAX_PX = 20, THUMB_MAX_PX = 3;
 
   const apply = (percent) => {
     percent = Math.max(0, Math.min(100, Math.round(percent)));
     level.value = percent;
+    if (output) output.textContent = `${percent}%`;
     shot.classList.remove('blur');
     shot.style.filter = percent ? `blur(${MAX_PX * percent / 100}px)` : 'none';
     spot.style.filter = 'none';

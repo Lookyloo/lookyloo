@@ -749,7 +749,8 @@
            in one click (js/tree_modals.js, doc/ui/screenshot-blur.md) #}
         <div class="lk-shot-blur" id="screenshotBlur">
           <label class="lk-shot-blur-level" for="blurLevel">{{ render_icon('eye-slash') }} Blur
-            <input type="range" class="form-range" id="blurLevel" min="0" max="100" step="1" value="100"></label>
+            <input type="range" class="form-range" id="blurLevel" min="0" max="100" step="1" value="100">
+            <output id="blurLevelValue" for="blurLevel">100%</output></label>
           <button type="button" class="btn btn-outline-primary btn-sm" id="spotlightScreenshot" aria-pressed="false"
                   title="A clear circle follows the mouse over the blurred screenshot">{{ render_icon('bullseye') }} Spotlight</button>
           <button type="button" class="btn btn-outline-primary btn-sm" id="blurScreenshot" aria-pressed="true">{{ render_icon('eye') }} <span>Unblur</span></button>
