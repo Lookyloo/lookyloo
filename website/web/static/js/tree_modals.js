@@ -187,7 +187,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Blur of the screenshot, blurred at first (tree/tree.html, doc/ui/screenshot-blur.md):
-    // level in % (100% = 20px), presets, slow reveal, clear spot under the mouse.
+    // level (100 = 20px), clear spot under the mouse, Unblur / Blur in one click.
     // The thumbnail of the landing node in the tree (js/tree.js) follows the level.
     setupScreenshotBlur();
 });
@@ -196,20 +196,15 @@ function setupScreenshotBlur() {
   const shot = document.getElementById('screenshot');
   const level = document.getElementById('blurLevel');
   if (!shot || !level) return;
-  const output = document.getElementById('blurLevelValue');
-  const reveal = document.getElementById('revealScreenshot');
-  const revealLabel = reveal?.querySelector('span');
   const spotlight = document.getElementById('spotlightScreenshot');
   const frame = document.getElementById('screenshotFrame');
   const spot = document.getElementById('screenshotSpot');
   const toggle = document.getElementById('blurScreenshot');
-  const MAX_PX = 20, THUMB_MAX_PX = 3, REVEAL_MS = 8000;
-  let revealing = null;
+  const MAX_PX = 20, THUMB_MAX_PX = 3;
 
   const apply = (percent) => {
     percent = Math.max(0, Math.min(100, Math.round(percent)));
     level.value = percent;
-    output.textContent = `${percent}%`;
     shot.classList.remove('blur');
     shot.style.filter = percent ? `blur(${MAX_PX * percent / 100}px)` : 'none';
     spot.style.filter = 'none';
@@ -222,14 +217,7 @@ function setupScreenshotBlur() {
       toggle.setAttribute('aria-pressed', percent ? 'true' : 'false');
       toggle.querySelector('span').textContent = percent ? 'Unblur' : 'Blur';
     }
-    document.querySelectorAll('[data-blur-preset]').forEach(b =>
-      b.classList.toggle('active', Number(b.dataset.blurPreset) === percent));
     if (spotlight && !percent) setSpotlight(false);
-  };
-  const stopReveal = () => {
-    if (revealing) cancelAnimationFrame(revealing.frame);
-    revealing = null;
-    if (revealLabel) revealLabel.textContent = 'Reveal slowly';
   };
   const setSpotlight = (on) => {
     spotlight.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -239,27 +227,8 @@ function setupScreenshotBlur() {
   };
 
   // Unblur (0 %) / Blur (100 %) in one click
-  toggle?.addEventListener('click', () => { stopReveal(); apply(Number(level.value) ? 0 : 100); });
-  level.addEventListener('input', () => { stopReveal(); apply(level.value); });
-  document.querySelectorAll('[data-blur-preset]').forEach(button =>
-    button.addEventListener('click', () => { stopReveal(); apply(button.dataset.blurPreset); }));
-
-  // From the current level down to 0 in REVEAL_MS (for 100%), at a steady pace
-  reveal?.addEventListener('click', () => {
-    if (revealing) { stopReveal(); return; }
-    if (Number(level.value) === 0) apply(100);
-    revealLabel.textContent = 'Pause';
-    let last = performance.now();
-    let next = Number(level.value);   // exact value: the slider rounds it
-    const step = (now) => {
-      next -= (now - last) / REVEAL_MS * 100;
-      last = now;
-      apply(next);
-      if (next <= 0) { stopReveal(); return; }
-      revealing.frame = requestAnimationFrame(step);
-    };
-    revealing = {frame: requestAnimationFrame(step)};
-  });
+  toggle?.addEventListener('click', () => apply(Number(level.value) ? 0 : 100));
+  level.addEventListener('input', () => apply(level.value));
 
   // Clear copy of the screenshot over the blurred one, masked to a circle at the mouse
   spotlight?.addEventListener('click', () => {
