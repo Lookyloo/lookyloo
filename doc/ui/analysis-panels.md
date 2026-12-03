@@ -22,6 +22,9 @@ screen), sorted by the number of captures with the value.
 - **URLs in the capture**: the URL nodes with the value, each one shows its node
   in the tree (`LocateNode()`, js/tree_modals.js); folded when there are more
   than 3. `(embedded)` marks a resource found inside another one.
+  A URL longer than 120 characters is cut in the middle (`shortUrl()`): scheme
+  and host kept whole, the start and the last 30 characters of the rest; the full
+  URL is in its title, its copy button and the search.
 - Copy buttons next to every value (`withCopy()`, [capture-panels.md](capture-panels.md));
   a folded list (more than 3 URLs or hostnames) has a **copy all** button in
   its summary (one value per line).
