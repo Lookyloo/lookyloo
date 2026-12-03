@@ -63,7 +63,7 @@ function lkMispTag(tag) {
         text.append(small(tag.namespace), ' ', small(tag.predicate), ' ', tag.value);
     } else {
         node.classList.add('is-tag');
-        Object.assign(node.style, {borderLeft: `3px solid ${tag.colour || 'var(--lk-color-rule)'}`, paddingLeft: '5px'});
+        Object.assign(node.style, {borderInline: `3px solid ${tag.colour || 'var(--lk-color-rule)'}`, paddingInline: '5px'});
         for (const part of [tag.namespace, tag.predicate]) if (part) text.append(small(part), ' ');
         text.append(tag.value);
     }
