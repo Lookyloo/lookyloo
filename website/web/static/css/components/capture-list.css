@@ -368,6 +368,25 @@
   font-family: var(--lk-font-mono);
 }
 
+/* Visibility of the capture under its time, for the logged in users (admins) only
+   (capture_row.html time_cell): the colours of the capture bar (.lk-visibility) */
+.lk-row-visibility {
+  display: flex;
+  width: fit-content;
+  margin: var(--lk-space-1) 0 0 auto;
+  align-items: center;
+  gap: 0.3em;
+  padding: 1px var(--lk-space-2);
+  border: 1px solid var(--lk-color-rule);
+  border-radius: var(--lk-radius-pill);
+  background: var(--lk-color-surface);
+  color: var(--lk-color-muted);
+  font-size: var(--lk-font-size-xs);
+  white-space: nowrap;
+}
+.lk-row-visibility-public { color: var(--lk-color-success); }
+.lk-row-visibility-private { color: var(--lk-color-warning); border-color: var(--lk-color-warning-border); background: var(--lk-color-warning-soft); }
+
 @media (max-width: 576px) {
   .lk-capture-table thead {
     display: none;

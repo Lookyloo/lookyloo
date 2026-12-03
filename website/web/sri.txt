@@ -5,7 +5,7 @@
     "css/components/backdrop.css": "LrVDbHup6142HCc+ANzamgQrXJPBDkoApNe2NFbW/0rIzOeV7uslBk28dUUwmWMt7LJGuGJSlwOXPFRozlEVkg==",
     "css/components/callout.css": "OkkH2t+UA79qMUZiOdH1oboDLt4qmvD43fgB5ol9BnzIDWGjoVgZ9LZ2JH4qYClf+zuoqyVenpzCL9TJ/wpreA==",
     "css/components/capture-bar.css": "8HXIxP4kf4eTTDwjRgrmNXUlHP5osO6DuqLzYWQVdiCg6nY/dUNkr7FRQXuy98vMgoZL2GHW6MshdggPtVC8CA==",
-    "css/components/capture-list.css": "3bdITtNMJ4OJJqV1Iil5ASa2RCwdQ/FPVXHO6gKXTLdiO+567q7cZJ39OhAsO/WQ2HHxZVqn637C9q99uFKV5A==",
+    "css/components/capture-list.css": "cYq1xLxowbzN0we59Z5WhJN1CckjKSFYvd4wYWk2EnVDYjp/Mi3npf6syRtvo0yWJx72y1aFSITgLSjKSc2OGw==",
     "css/components/capture-panels.css": "dGT0uANGXDsyOlJcOZoNiSWFHt4UfrKw+w6kYnEklOriqdrU+xa1kk7wyNjI6T1ucpWpZQykVTMfq47TKW7A+A==",
     "css/components/capture-preview.css": "KrOiJd21jdBGGY/j5s4J8V4jD6zMt+gI6FHzVAtnUUm4iphAhNPaeAbovfdae9mIdbJ5cbpseJ7AGliBeoG/CA==",
     "css/components/datatables.css": "7/AyFslPEP9qN1naPUHaPtWccaYeVWir1kGx31HT6XPCnIvIifztJq3brmTT2Zzi8bkl/JcNgGnygtJ5bef/4A==",

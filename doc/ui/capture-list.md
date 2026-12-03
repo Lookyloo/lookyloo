@@ -112,3 +112,12 @@ Every other DataTables table that loads its rows (`ajax`) gets placeholders too:
 one bar per column (`genericRow`). And a panel of the side panel that loads shows,
 under the eyes, the shape of a panel: a header card and a few rows
 (`window.lkPanelSkeleton()`, called by `loading()` in `js/side_panel.js`).
+
+## Visibility (logged in users only)
+
+For the logged in users (admins), each row of the captures index and of the
+recent captures of the home page shows the visibility of the capture under its
+time: **Public**, **Unlisted** or **Private**, with the icons and colours of the
+capture bar (`.lk-row-visibility` in `css/components/capture-list.css`, set by
+`time_cell()` of `macros/capture_row.html`). `get_index()` gives it with each
+capture; it is not in the JSON for the visitors.
