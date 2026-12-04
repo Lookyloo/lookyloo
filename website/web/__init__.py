@@ -1692,7 +1692,7 @@ def _misp_tag(tag: str, colour: str | None) -> dict[str, Any]:
         else:
             lane = 'attribution'
             namespace = 'actor' if galaxy in ('threat-actor', 'groups', 'intrusion-set', 'mitre-intrusion-set') else 'tool'
-    return {'name': tag, 'namespace': namespace, 'value': value, 'lane': lane,
+    return {'name': tag, 'namespace': namespace, 'predicate': predicate, 'value': value, 'lane': lane,
             'colour': colour if colour and re.fullmatch(r'#[0-9a-fA-F]{3,8}', colour) else None,
             # tlp:clear / tlp:white are white: a grey border instead, like MISP 3
             'clear': tag.lower() in ('tlp:clear', 'tlp:white')}
