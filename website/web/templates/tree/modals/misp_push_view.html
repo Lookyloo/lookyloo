@@ -50,7 +50,7 @@
         <input type="text" class="form-control" id="event_info_{{ loop.index }}" name="event_info" value="{{ event.info }}">
         <p class="lk-field-label">Pushed to <b>{{ name }}</b>, with the default tags of this instance:</p>
         <div class="lk-misp-marks is-wrap">
-          {% for tag in misp_settings['default_tags'] %}{{ misp_tag(misp_tag_view(tag)) }}{% else %}<span class="lk-misp-none">none</span>{% endfor %}
+          {% for tag in misp_settings['default_tags'] %}{{ misp_tag(misp_tag_view(tag, category_colour(tag)) }}{% else %}<span class="lk-misp-none">none</span>{% endfor %}
         </div>
       {% endcall %}
 
