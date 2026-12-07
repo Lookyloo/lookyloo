@@ -37,8 +37,6 @@ a.lk-action,
   background: var(--lk-color-accent, #1d4ed8);
   color: var(--lk-color-on-accent, #fff);
 }
-/* A row of actions under or next to a value */
-.lk-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
 
 /* Copy: an icon alone after the value; once clicked, a green check for a moment */
 .lk-copy-action {
