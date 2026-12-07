@@ -153,29 +153,59 @@ function renderExchange(card, entry) {
     if (!view) return;
     const request = entry.request || {};
     const response = entry.response || {};
+    const icon = (name) => document.getElementById(`lk-icon-${name}`)?.content.cloneNode(true) || '';
 
-    const req = el('section', 'lk-node-message');
-    req.append(el('h4', 'lk-node-subtitle', 'Request'));
+    // A part of the request or the response, folded by a click on its title
+    const section = (title, count, content, open = true) => {
+        const details = el('details', 'lk-node-section');
+        details.open = open;
+        const summary = el('summary', '', title);
+        if (count !== null) summary.append(' ', el('span', 'lk-panel-count', String(count)));
+        details.append(summary, content);
+        return details;
+    };
+    // A card: its title with the start line under it, then its sections
+    const message = (title, iconName, line) => {
+        const box = el('section', 'lk-node-message');
+        const head = el('header', 'lk-node-message-head');
+        const h = el('h4', 'lk-node-message-title');
+        h.append(icon(iconName), ' ', title);
+        head.append(h, line);
+        box.append(head);
+        return box;
+    };
+
     const line = el('p', 'lk-node-start-line');
     line.append(el('span', 'lk-node-method', request.method || ''), ' ', el('span', 'lk-mono', request.url || ''), ' ',
                 copyButton(request.url || '', 'Copy the URL'));
-    req.append(line);
+    const req = message('Request', 'request', line);
     if (request.queryString?.length) {
-        req.append(el('h5', 'lk-node-subsubtitle', `Query parameters (${request.queryString.length})`),
-                   pairsTable(request.queryString, 'Query parameters', card));
+        req.append(section('Query parameters', request.queryString.length, pairsTable(request.queryString, 'Query parameters', card)));
     }
-    req.append(el('h5', 'lk-node-subsubtitle', `Headers (${(request.headers || []).length})`),
-               pairsTable(request.headers || [], 'Request headers', card));
+    req.append(section('Headers', (request.headers || []).length, pairsTable(request.headers || [], 'Request headers', card)));
 
-    const res = el('section', 'lk-node-message');
-    res.append(el('h4', 'lk-node-subtitle', 'Response'));
     const status = el('p', 'lk-node-start-line');
     const kind = `${Math.floor((response.status || 0) / 100)}xx`;
     status.append(el('span', `lk-node-status is-${kind}`, `${response.status ?? ''} ${response.statusText || ''}`.trim()));
-    res.append(status,
-               el('h5', 'lk-node-subsubtitle', `Headers (${(response.headers || []).length})`),
-               pairsTable(response.headers || [], 'Response headers', card));
-    view.replaceChildren(req, res);
+    const res = message('Response', 'response', status);
+    res.append(section('Headers', (response.headers || []).length, pairsTable(response.headers || [], 'Response headers', card)));
+
+    // What Lookyloo knows (rendered in the page): the posted data in the request, the
+    // rest (final page, redirect, body, rendered page, download, embedded) in the response
+    card.querySelectorAll('[data-lk-to]').forEach(part => (part.dataset.lkTo === 'request' ? req : res).append(part));
+    card.querySelector('.lk-node-content')?.remove();
+    // The connection in a card too, before them
+    const facts = card.querySelector('[data-lk-connection]');
+    const parts = [req, res];
+    if (facts) {
+        const conn = message('Connection', 'connection', '');
+        facts.previousElementSibling?.matches('h4') && facts.previousElementSibling.remove();
+        const body = el('div', 'lk-node-message-body');
+        body.append(facts);
+        conn.append(body);
+        parts.unshift(conn);
+    }
+    view.replaceChildren(...parts);
     view.hidden = false;
 }
 

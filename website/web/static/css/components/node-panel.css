@@ -324,7 +324,6 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node vt-cookies::part(row-copy) { display: inline-grid; }
 
 /* Exchange of a URL (renderExchange in js/node_panel.js): request and response, their headers */
-.lk-node-message { margin-top: 1rem; }
 .lk-node-start-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 .5rem; overflow-wrap: anywhere; }
 .lk-node-subsubtitle { font-size: .85rem; font-weight: 600; color: var(--lk-color-muted); margin: .75rem 0 .25rem; }
 .lk-node-headers { font-size: .8rem; }
@@ -332,3 +331,19 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-headers td { white-space: normal; overflow-wrap: anywhere; }
 .lk-node-code { margin-top: 1rem; }
 .lk-node-content { margin-top: 1.25rem; }
+
+/* Request and Response cards of an exchange, their parts folded by a click on the title */
+.lk-node-message { margin-top: 1rem; border: 1px solid var(--lk-color-rule); border-radius: 10px; background: var(--lk-color-surface); }
+.lk-node-message-head { padding: .6rem .9rem; border-bottom: 1px solid var(--lk-color-rule); }
+.lk-node-message-title { display: flex; align-items: center; gap: 6px; font-size: 1rem; font-weight: 600; margin: 0 0 .35rem; }
+.lk-node-message .lk-node-start-line { margin: 0; }
+.lk-node-section { border-top: 1px solid var(--lk-color-rule); }
+.lk-node-message-head + .lk-node-section { border-top: 0; }
+.lk-node-section > summary { padding: .5rem .9rem; font-weight: 600; font-size: .9rem; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.lk-node-section > summary:hover { background: var(--lk-color-surface-2); }
+.lk-node-section > :not(summary) { margin-inline: .9rem; }
+.lk-node-section > :last-child { margin-bottom: .75rem; }
+.lk-node-message > .lk-node-callout { margin: .75rem .9rem; }
+.lk-node-message-body { padding: .6rem .9rem; }
+.lk-node-message-body .lk-panel-facts { margin: 0; }
+.lk-node-message-head:has(> p:empty) .lk-node-message-title, .lk-node-message-head > .lk-node-message-title:only-child { margin: 0; }
