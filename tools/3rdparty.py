@@ -37,7 +37,7 @@ VITRINE_MODULES = ('api.js', 'vt-json.js', 'vt-table.js', 'vt-stats.js', 'vt-log
                    'vt-tags.js', 'vt-terminal.js', 'vt-skeleton.js',
                    # The details of a node (js/node_panel.js)
                    'vt-code.js', 'vt-cookies.js', 'vt-diff.js', 'vt-dns.js', 'vt-gallery.js',
-                   'vt-headers.js', 'vt-http.js', 'vt-url.js', 'vt-waterfall.js',
+                   'vt-http.js', 'vt-waterfall.js',
                    # The whois dialog (js/components/whois.js)
                    'vt-whois.js')
 # Syntax highlighting: vitrine has bash, diff, javascript, json, markdown, plaintext,
