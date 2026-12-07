@@ -19,6 +19,30 @@ function lkLoader(label = 'Loading', size = 'md', showLabel = false) {
     return wrapper.outerHTML;
 }
 
+// A section that loads: the eyes with their label, then the shape of what comes, at
+// least 20 lines (a heading every few lines, widths that vary). Returns an element;
+// remove it once the content is there. Styles: css/components/loader.css (.lk-skeleton).
+function lkSkeleton(label = 'Loading', lines = 20) {
+    const wrap = document.createElement('div');
+    wrap.className = 'lk-skeleton';
+    const eyes = document.createElement('template');
+    eyes.innerHTML = lkLoader(label, 'md', true);
+    wrap.appendChild(eyes.content);
+    const bones = document.createElement('div');
+    bones.className = 'lk-skeleton-lines';
+    bones.setAttribute('aria-hidden', 'true');
+    const widths = [55, 85, 70, 92, 64, 78, 48, 88, 72, 60];
+    for (let index = 0; index < Math.max(20, lines); index += 1) {
+        const bone = document.createElement('span');
+        bone.className = index % 6 === 0 ? 'lk-skeleton-line is-heading' : 'lk-skeleton-line';
+        bone.style.width = `${widths[index % widths.length]}%`;
+        bones.appendChild(bone);
+    }
+    wrap.appendChild(bones);
+    return wrap;
+}
+window.lkSkeleton = lkSkeleton;
+
 // Forms with data-lk-loading="Label": on submit, the submit button shows the eyes and is disabled.
 document.addEventListener('submit', event => {
     const form = event.target;

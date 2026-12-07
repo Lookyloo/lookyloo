@@ -59,9 +59,9 @@ The components of a card are filled **the first time it opens**
   timings nor all the TLS details), with the bodies kept in the tree when they
   are text or an image of at most 1 MiB (`EXCHANGE_BODY_MAX`). `lookyloo` in the
   answer says why a body is missing (`empty`, `too_large`, `binary`); the panel
-  says it under the exchange. While it loads, the eyes of Lookyloo
-  (`lkLoader`, js/components/loader.js) and the shape of an exchange
-  (`<vt-skeleton>`) are shown where it will be.
+  says it under the exchange. While it loads, the eyes of Lookyloo and at least 20 lines in the shape of what comes
+  (`lkSkeleton`, see [loader.md](loader.md)) are shown where it will be; the same for
+  the Network tab (HAR entries) and the Passive DNS tables.
   The exchange is shown as soon as it arrives (headers only); the body is
   coloured only the first time *Show the body* is opened
   (`deferBody()`), with the eyes (*Colouring the body*) while it is done.
