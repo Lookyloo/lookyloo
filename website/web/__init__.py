@@ -1339,10 +1339,6 @@ def hostnode_summary(hostnode: HostNode, urls: list[dict[str, Any]]) -> dict[str
         urlnode = url['url_object']
         response_headers = urlnode.response.get('headers', [])
         per_url[urlnode.uuid] = {
-            'url': urlnode.name,
-            'status': urlnode.response.get('status'),
-            'http_version': urlnode.response.get('httpVersion'),
-            'headers': [{'name': h['name'], 'value': h['value']} for h in response_headers],
             'set_cookie': [h['value'] for h in response_headers if h['name'].lower() == 'set-cookie'],
             'websocket': [{'time': message.get('time'), 'type': message.get('type'), 'data': message.get('data')}
                           for message in (getattr(urlnode, 'websocket_messages', None) or [])],

@@ -4,8 +4,7 @@
   a tab of the side panel (js/side_panel.js, openPage) or in its own window.
   Built with the vitrine components (js/node_panel.js): figures (<vt-stats>), flags
   (<vt-tags>), network waterfall (<vt-waterfall>), DNS (<vt-dns>), and for each URL
-  the exchange (<vt-http>), the security headers (<vt-headers>), the URL taken apart
-  (<vt-url>), the cookies (<vt-cookies>), the WebSocket messages (<vt-log>).
+  the exchange (<vt-http>), the cookies (<vt-cookies>), the WebSocket messages (<vt-log>).
   What only Lookyloo knows (indexes, known content, Pandora, context) is in
   macros/node.html. Doc: doc/ui/node-panel.md
 #}
@@ -186,8 +185,6 @@
             {% for key, label, icon_name, shown in [
                 ('exchange', 'Exchange', 'arrow-down-up', True),
                 ('content', 'Content', 'file-earmark-text', True),
-                ('headers', 'Security headers', 'shield-check', True),
-                ('url', 'URL', 'link-45deg', True),
                 ('cookies', 'Cookies', 'cookie', url['cookies_sent'] or url['cookies_received'] or u.response_cookie),
                 ('websocket', 'WebSocket', 'arrow-left-right', u.websocket_messages)] if shown %}
             <li class="nav-item" role="presentation">
@@ -338,17 +335,6 @@
               </details>
               {% endfor %}
               {% endif %}
-            </div>
-
-            {# Security headers of the response, graded (<vt-headers>) #}
-            <div class="tab-pane" id="{{ id }}-headers" role="tabpanel" aria-labelledby="{{ id }}-headers-tab">
-              <vt-headers search class="lk-vitrine" variant="full" data-lk-component="headers"
-                          https="{{ 'true' if url['encrypted'] else 'false' }}" label="Response headers"></vt-headers>
-            </div>
-
-            {# The URL taken apart and checked (<vt-url>) #}
-            <div class="tab-pane" id="{{ id }}-url" role="tabpanel" aria-labelledby="{{ id }}-url-tab">
-              <vt-url search class="lk-vitrine" variant="full" defang="false" data-lk-component="url"></vt-url>
             </div>
 
             {% if url['cookies_sent'] or url['cookies_received'] or u.response_cookie %}

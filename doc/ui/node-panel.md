@@ -26,7 +26,7 @@ helpers in `website/web/__init__.py` (`hostnode_popup`, `hostnode_summary`,
   redirects, redirect to nowhere, iFrame, WebSocket, only empty responses.
   **Final page** is the node that holds the page the browser showed at the end
   of the capture, after the redirects (`contains_rendered_urlnode`).
-- Four tabs: **URLs**, **Resources**, **Network**, **IPs**.
+- Five tabs: **URLs**, **Resources**, **Network**, **IPs**, **DNS**.
 
 ## URLs
 
@@ -47,15 +47,13 @@ The components of a card are filled **the first time it opens**
 |-----|---------|
 | Exchange | Server IP (pivot page, whois), HTTP headers hash (pivot page); `<vt-http>`: request and response with their headers, bodies formatted by type (JSON, HTML, JS, CSS, form data, images), the generated code (curl, fetch, Python, HTTPie) and a **Connection** tab with the TLS details recorded by the browser. Secrets (cookies, tokens) are masked until the eye button shows them. |
 | Content | What Lookyloo knows (`macros/node.html`): the final page with a `<vt-diff>` when the address bar shows another URL, the redirect (Locate the target node), the rendered HTML and iFrames, the body (resource link, size, SHA-512, other captures with it, known content, **the image itself** for an image (route `get_ressource_preview`, lazy, on a checkerboard; also for embedded images), Pandora, context form) and its **source with colours in a `<vt-code>`, never rendered**, folded under *Show the body* (shown once the exchange is loaded); a JSON body is a `<vt-json>` tree instead, whose objects and arrays fold, with expand / collapse all, copy and download. Both have copy and download (`<URL node UUID>_body.<ext>`), the posted data, the downloaded file, the embedded resources. |
-| Security headers | `<vt-headers>`: the response headers graded (HSTS, CSP, framing…), each finding explained. `https="false"` for an HTTP URL. |
-| URL | `<vt-url>`: the URL taken apart (domain, path, decoded parameters, URLs hidden in parameters) and its findings (look-alike letters, IP hosts, shorteners…). |
 | Cookies | `<vt-cookies>`: the `Set-Cookie` headers of the response checked (flags, SameSite, lifetime, party); then, from the index of the capture, the cookies sent (and the node that set them) and received (third party, sent later, never sent), each name a link to the other captures with it, each node a *Locate* button. Only when the URL has cookies. |
 | WebSocket | `<vt-log>`: the messages of the session, with their direction. Only when there are some. |
 
 ### Data
 
 - Without a request (`#lk-node-data`, JSON written by `hostnode_summary()`): the
-  figures, the flags, and per URL its response headers, `Set-Cookie` headers and
+  figures, the flags, and per URL its `Set-Cookie` headers and
   WebSocket messages; the DNS records.
 - `GET /tree/<capture>/url/<node>/exchange` (`urlnode_exchange`): the HAR entry
   of the URL from the HAR file of the capture (the tree does not keep the
@@ -127,7 +125,7 @@ export.
 ## Search
 
 Every vitrine component of the page has its search bar (`search` attribute):
-exchange, security headers, URL, cookies, WebSocket messages, body, DNS, diff;
+exchange, cookies, WebSocket messages, body, DNS, diff;
 the waterfall has its own filters (type, text, third party).
 
 ## Images blurred at first
@@ -174,7 +172,7 @@ it is not JSON, with a link to download it.
 Every value is given to the components as text or JSON (`textContent`,
 `content`, `data`), never as HTML: bodies are shown as source, the vitrine
 components never render them. Header values are put on one line before they go
-to `<vt-headers>` and `<vt-cookies>` (a line break would start a new header).
+to `<vt-cookies>` (a line break would start a new header).
 
 ## Titles, More info, back to the top
 
