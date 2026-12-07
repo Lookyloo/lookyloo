@@ -11,8 +11,9 @@
 #}
 {% from 'bootstrap5/utils.html' import render_icon %}
 {% from 'macros/panel.html' import panel_header, panel_section, panel_empty %}
-{% from 'macros/node.html' import body_facts, cookie_origins, more_info, more_info_button %}
+{% from 'macros/node.html' import body_facts, cookie_origins, more_info, more_info_button, whois_button, bgp_button, bgp_ip_button with context %}
 {% from 'macros/macros.html' import pandora_submit %}
+{% from 'macros/pdns.html' import pdns_table %}
 
 {% block title %}Details for {{ hostnode.idna or hostnode.name }}{% endblock %}
 
@@ -57,8 +58,7 @@
 
   {% call panel_header('Node', hostnode.idna or hostnode.name,
                        description=('Punycode: ' ~ hostnode.name) if hostnode.idna else None,
-                       icon_name='hdd-network') %}
-    <span class="lk-node-copy-only" data-lk-copy="{{ hostnode.name }}" data-lk-copy-label="Copy the hostname"></span>
+                       icon_name='hdd-network', copy=hostnode.name, copy_label='Copy the hostname') %}
     <button type="button" class="btn btn-primary btn-sm locateInTree" data-hostnode="{{ hostnode_uuid }}"
             title="Show this node in the tree">{{ render_icon('crosshair') }} Locate in tree</button>
     {% if summary.resources|selectattr('type', 'equalto', 'image')|list %}
@@ -66,8 +66,11 @@
     <button type="button" class="btn btn-outline-secondary btn-sm" id="lk-node-blur" aria-pressed="true"
             title="The images of this node are blurred: click to show them">{{ render_icon('eye') }} <span>Unblur images</span></button>
     {% endif %}
-    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('hostname_details', hostname=hostnode.name, from_popup=True) }}"
-       title="The other captures that contacted this hostname">{{ render_icon('collection') }} Other captures</a>
+    {# The other captures with this hostname: a tab of the side panel, like every More info #}
+    <a class="lk-action is-primary" href="{{ url_for('hostname_details', hostname=hostnode.name, from_popup=True) }}" target="_blank" rel="noopener"
+       title="The other captures that contacted this hostname"
+       data-lk-panel="hostnameDetailsModal" data-lk-panel-remote="{{ url_for('hostname_details', hostname=hostnode.name) }}"
+       data-lk-panel-title="Hostname: {{ hostnode.name }}">{{ render_icon('search') }} View all captures</a>
     <div class="dropdown">
       <button title="Download the URLs, the hashes or the requests of this node" class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown"
               aria-expanded="false">{{ render_icon('download') }} Download</button>
@@ -77,7 +80,7 @@
         <li><a title="The HAR entries of the requests of this node (JSON, without the bodies)" class="dropdown-item" href="{{ url_for('har_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}"
                download="{{ tree_uuid }}_{{ hostnode_uuid }}.har">The requests of this node (HAR)</a></li>
         {% if uwhois_available %}
-        <li><a title="Whois of {{ hostnode.name }}" class="dropdown-item" href="{{ url_for('whois', query=hostnode.name) }}">Whois of the hostname</a></li>
+        <li><a title="Whois of {{ hostnode.name }}" class="dropdown-item" href="{{ url_for('whois', query=hostnode.name) }}" data-lk-whois="{{ hostnode.name }}">Whois of the hostname</a></li>
         {% endif %}
       </ul>
     </div>
@@ -89,6 +92,19 @@
   <vt-tags class="lk-vitrine lk-node-flags" allow-create="false" data-lk-node="flags" aria-label="Flags of this node"></vt-tags>
   {% endif %}
 
+  {# The IPs of the node (DNS answers and the addresses the browser connected to): the count
+     on the IPs & DNS tab, the table in it #}
+      {% set dns_ips = [] %}
+      {% if hostnode.resolved_ips is mapping %}
+        {% for version in ['v4', 'v6'] %}{% for ip in hostnode.resolved_ips.get(version) or [] %}{% set _ = dns_ips.append(ip|string) %}{% endfor %}{% endfor %}
+      {% else %}
+        {% for ip in hostnode.resolved_ips or [] %}{% set _ = dns_ips.append(ip|string) %}{% endfor %}
+      {% endif %}
+      {% set har_ips = [] %}
+      {% for url in urls if url['url_object'].ip_address and (url['url_object'].ip_address|string) not in har_ips %}
+        {% set _ = har_ips.append(url['url_object'].ip_address|string) %}
+      {% endfor %}
+      {% set all_ips = dns_ips + (har_ips|reject('in', dns_ips)|list) %}
   <ul class="nav nav-tabs lk-panel-tabs" role="tablist">
     <li class="nav-item" role="presentation">
       <button title="The URLs of this node, each with its request and response" class="nav-link active" id="lk-node-tab-urls" data-bs-toggle="tab" data-bs-target="#lk-node-urls"
@@ -106,9 +122,14 @@
         {{ render_icon('bar-chart-steps') }} Network</button>
     </li>
     <li class="nav-item" role="presentation">
-      <button title="The DNS answers and the IP addresses of this hostname" class="nav-link" id="lk-node-tab-dns" data-bs-toggle="tab" data-bs-target="#lk-node-dns"
+      <button title="The IP addresses of this hostname: answered by the DNS, connected to by the browser" class="nav-link" id="lk-node-tab-ips" data-bs-toggle="tab" data-bs-target="#lk-node-ips"
+              type="button" role="tab" aria-controls="lk-node-ips" aria-selected="false">
+        {{ render_icon('hdd-network') }} IPs{% if all_ips %} <span class="lk-panel-count" title="{{ all_ips|length }} IP address(es)">{{ all_ips|length }}</span>{% endif %}</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button title="The DNS of this hostname: Passive DNS (what was seen over time), the queries of Lookyloo, the chain of CNAMEs" class="nav-link" id="lk-node-tab-dns" data-bs-toggle="tab" data-bs-target="#lk-node-dns"
               type="button" role="tab" aria-controls="lk-node-dns" aria-selected="false">
-        {{ render_icon('globe2') }} DNS &amp; IPs</button>
+        {{ render_icon('globe2') }} DNS</button>
     </li>
   </ul>
 
@@ -188,25 +209,32 @@
                   {% if u.ip_address.is_loopback %}
                   <span class="lk-mono">{{ u.ip_address }}</span> <span class="lk-node-muted">(loopback: capture through a proxy)</span>
                   {% else %}
-                  <a class="lk-mono" href="{{ url_for('ip_details', ip=u.ip_address, from_popup=True) }}"
-                     title="Other captures with this IP" data-lk-ip="{{ u.ip_address }}">{{ u.ip_address }}</a>
+                  <a class="lk-mono" href="{{ url_for('ip_details', ip=u.ip_address, from_popup=True) }}" target="_blank" rel="noopener"
+                     title="Other captures with this IP" data-lk-ip="{{ u.ip_address }}"
+                     data-lk-panel="ipDetailsModal" data-lk-panel-remote="{{ url_for('ip_details', ip=u.ip_address) }}"
+                     data-lk-panel-title="IP: {{ u.ip_address }}">{{ u.ip_address }}</a>
                   <span data-lk-copy="{{ u.ip_address }}"></span>
                   {{ more_info_button(url_for('ip_details', ip=u.ip_address, from_popup=True), 'Other captures with the IP ' ~ u.ip_address,
                                       'ipDetailsModal', url_for('ip_details', ip=u.ip_address), 'IP: ' ~ u.ip_address) }}
-                  {% if uwhois_available %}<a class="lk-node-small" href="{{ url_for('whois', query=u.ip_address) }}" title="Whois of {{ u.ip_address }}">whois</a>{% endif %}
+                  {% if uwhois_available %}{{ whois_button(u.ip_address) }}{% endif %}
+                  {{ bgp_ip_button(u.ip_address|string) }}
                   {% endif %}
                 </dd>
                 {% endif %}
                 {% if u.hhhash %}
                 <dt>Headers hash</dt>
-                <dd><a class="lk-mono" href="{{ url_for('hhh_detail', hhh=u.hhhash, from_popup=True) }}"
-                       title="Other captures whose responses have the same HTTP headers">{{ u.hhhash }}</a>
+                <dd><a class="lk-mono" href="{{ url_for('hhh_detail', hhh=u.hhhash, from_popup=True) }}" target="_blank" rel="noopener"
+                       title="Other captures whose responses have the same HTTP headers"
+                       data-lk-panel="hhhDetailsModal" data-lk-panel-remote="{{ url_for('hhh_detail', hhh=u.hhhash) }}"
+                       data-lk-panel-title="Headers hash: {{ u.hhhash[:16] }}…">{{ u.hhhash }}</a>
                     <span data-lk-copy="{{ u.hhhash }}"></span>
-                    {{ more_info_button(url_for('hhh_detail', hhh=u.hhhash, from_popup=True), 'Other captures whose responses have the same HTTP headers') }}</dd>
+                    {{ more_info_button(url_for('hhh_detail', hhh=u.hhhash, from_popup=True), 'Other captures whose responses have the same HTTP headers',
+                                        'hhhDetailsModal', url_for('hhh_detail', hhh=u.hhhash), 'Headers hash: ' ~ u.hhhash[:16] ~ '…') }}</dd>
                 {% endif %}
               </dl>
               {% endif %}
-              <vt-http search class="lk-vitrine" variant="full" data-lk-component="http"
+              {# Nothing masked: an analyst needs the real values (cookies, tokens), also in the copies #}
+              <vt-http search class="lk-vitrine" variant="full" mask-secrets="false" data-lk-component="http"
                        dot="false" aria-label="Request and response"></vt-http>
               <p class="lk-node-note" data-lk-note hidden></p>
             </div>
@@ -326,7 +354,7 @@
             {% if url['cookies_sent'] or url['cookies_received'] or u.response_cookie %}
             <div class="tab-pane" id="{{ id }}-cookies" role="tabpanel" aria-labelledby="{{ id }}-cookies-tab">
               {# Set-Cookie headers of the response, checked (<vt-cookies>); hidden when there is none #}
-              <vt-cookies search class="lk-vitrine" variant="full" data-lk-component="cookies" url="{{ u.name }}"
+              <vt-cookies search class="lk-vitrine" variant="full" mask-values="false" data-lk-component="cookies" url="{{ u.name }}"
                           label="Set by the response" hidden></vt-cookies>
               {# Where they come from / go, from the index of the capture #}
               {{ cookie_origins('Sent in the request', url['cookies_sent'], 'Set by') }}
@@ -408,7 +436,8 @@
              'known': 'malicious' if r.malicious else ('known' if r.known else ''),
              'download': url_for('get_ressource', tree_uuid=tree_uuid, node_uuid=r.urlnode, seed=seed),
              'more': url_for('body_hash_details', body_hash=r.hash),
-             'more_page': url_for('body_hash_details', body_hash=r.hash, from_popup=True)}) %}
+             'more_page': url_for('body_hash_details', body_hash=r.hash, from_popup=True),
+             'pandora': url_for('pandora_submit', tree_uuid=tree_uuid, seed=seed) if has_pandora else None}) %}
       {% endfor %}
       <vt-table class="lk-vitrine lk-node-resources" data-lk-resources variant="full" row-numbers="false" selectable="none"
                 reorderable="false" expandable="false" wrap layout="table" filters="false" fullscreen="false"
@@ -425,68 +454,72 @@
       <p class="lk-node-note" data-lk-note hidden></p>
     </div>
 
-    {# ---------- DNS and IP addresses ---------- #}
+    {# ---------- IP addresses ---------- #}
+    <div class="tab-pane fade" id="lk-node-ips" role="tabpanel" aria-labelledby="lk-node-tab-ips">
+      {% if all_ips %}
+      {# vitrine table (js/node_panel.js, setupIps): one row per IP, its buttons under it #}
+      {% set ip_rows = [] %}
+      {% for ip in all_ips %}
+        {% set asn = hostnode.ipasn.get(ip) if 'ipasn' in hostnode.features and hostnode.ipasn else None %}
+        {% set seen = [] %}
+        {% if ip in dns_ips %}{% set _ = seen.append('DNS') %}{% endif %}
+        {% if ip in har_ips %}{% set _ = seen.append('Browser') %}{% endif %}
+        {% if 'cloudflare' in hostnode.features and hostnode.cloudflare and hostnode.cloudflare.get(ip) %}{% set _ = seen.append('Cloudflare') %}{% endif %}
+        {% set _ = ip_rows.append({
+             'ip': ip, 'seen': seen,
+             'more_page': url_for('ip_details', ip=ip, from_popup=True), 'more': url_for('ip_details', ip=ip),
+             'whois': url_for('whois', query=ip) if uwhois_available else None,
+             'asn': ('AS' ~ asn['asn']) if asn else '',
+             'asn_name': (asn.get('description') or '') if asn else '',
+             'asn_whois': url_for('whois', query='AS' ~ asn['asn']) if (asn and uwhois_available) else None,
+             'bgp': bgpranking_url(asn['asn']) if asn else None,
+             'bgp_ip': bgpranking_ip_url(ip)}) %}
+      {% endfor %}
+      <vt-table class="lk-vitrine lk-node-ips" data-lk-ips variant="full" row-numbers="false" selectable="none"
+                reorderable="false" expandable="false" wrap layout="table" filters="false" fullscreen="false"
+                page-size="25" label="IP addresses ({{ ip_rows|length }})"></vt-table>
+      <script type="application/json" id="lk-node-ips-data">{{ ip_rows|tojson }}</script>
+      {% else %}
+      {{ panel_empty('No IP address', 'No DNS answer and no address the browser connected to for this hostname.', icon_name='hdd-network') }}
+      {% endif %}
+    </div>
+
+    {# ---------- DNS: Passive DNS first (shown directly), the queries of Lookyloo, the CNAMEs ---------- #}
     <div class="tab-pane fade" id="lk-node-dns" role="tabpanel" aria-labelledby="lk-node-tab-dns">
+      {% if circl_pdns_available %}
+      <section class="lk-node-section-card">{{ pdns_table(hostnode.name) }}</section>
+      {% endif %}
+
+      {# The standalone DNS queries of Lookyloo, and the chain of CNAMEs #}
+      <section class="lk-node-section-card">
       {% if dns_records %}
-      <vt-dns search class="lk-vitrine" variant="full" copy data-lk-node="dns" label="Standalone DNS queries"></vt-dns>
-      <p class="lk-node-muted lk-node-small">Queries made by Lookyloo when it built the tree, not by the browser (TTLs are not kept).</p>
+      {# Made by Lookyloo when it built the tree, not by the browser (the TTLs are not kept) #}
+      <vt-dns search class="lk-vitrine" variant="full" copy data-lk-node="dns" label="DNS queries of Lookyloo (not of the browser)"></vt-dns>
       {% else %}
       {{ panel_empty('No DNS answer', 'Lookyloo made no DNS query for this hostname, or got no answer.', icon_name='globe2') }}
       {% endif %}
+      </section>
 
-      {% set dns_ips = [] %}
-      {% if hostnode.resolved_ips is mapping %}
-        {% for version in ['v4', 'v6'] %}{% for ip in hostnode.resolved_ips.get(version) or [] %}{% set _ = dns_ips.append(ip|string) %}{% endfor %}{% endfor %}
-      {% else %}
-        {% for ip in hostnode.resolved_ips or [] %}{% set _ = dns_ips.append(ip|string) %}{% endfor %}
-      {% endif %}
-      {% set har_ips = [] %}
-      {% for url in urls if url['url_object'].ip_address and (url['url_object'].ip_address|string) not in har_ips %}
-        {% set _ = har_ips.append(url['url_object'].ip_address|string) %}
-      {% endfor %}
-      {% set all_ips = dns_ips + (har_ips|reject('in', dns_ips)|list) %}
-      {% if all_ips %}
-      {% call panel_section('IP addresses', icon_name='hdd-network', count=all_ips|length) %}
-      <div class="table-responsive">
-        <table class="table lk-pivot-table lk-node-ips">
-          <thead><tr><th scope="col">IP</th><th scope="col">Seen in</th><th scope="col">AS</th><th scope="col"><span class="visually-hidden">Whois</span></th></tr></thead>
-          <tbody>
-          {% for ip in all_ips %}
-          {% set asn = hostnode.ipasn.get(ip) if 'ipasn' in hostnode.features and hostnode.ipasn else None %}
-          <tr>
-            <td><a class="lk-mono" href="{{ url_for('ip_details', ip=ip, from_popup=True) }}" data-lk-ip="{{ ip }}"
-                   title="Other captures with this IP">{{ ip }}</a> <span data-lk-copy="{{ ip }}"></span>
-                {{ more_info_button(url_for('ip_details', ip=ip, from_popup=True), 'Other captures with the IP ' ~ ip,
-                                    'ipDetailsModal', url_for('ip_details', ip=ip), 'IP: ' ~ ip) }}</td>
-            <td>
-              {% if ip in dns_ips %}<span class="lk-node-chip" title="Answer of the standalone DNS query">DNS</span>{% endif %}
-              {% if ip in har_ips %}<span class="lk-node-chip is-accent" title="Address the browser connected to">Browser</span>{% endif %}
-              {% if 'cloudflare' in hostnode.features and hostnode.cloudflare and hostnode.cloudflare.get(ip) %}<span class="lk-node-chip">Cloudflare</span>{% endif %}
-            </td>
-            <td>{% if asn %}<span class="lk-mono">AS{{ asn['asn'] }}</span> <span data-lk-copy="AS{{ asn['asn'] }}"></span>{% if uwhois_available %} <a class="lk-node-small" href="{{ url_for('whois', query='AS' ~ asn['asn']) }}" title="Whois of AS{{ asn['asn'] }}">whois</a>{% endif %}{% endif %}</td>
-            <td>{% if uwhois_available %}<a class="lk-node-small" href="{{ url_for('whois', query=ip) }}" title="Whois of {{ ip }}">whois</a>{% endif %}</td>
-          </tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% endcall %}
+      {# Chain of CNAMEs of the hostname, in order (hostnode.cname): each one with its other
+         captures and its whois (it was in the former pop-up of the node) #}
+      {% if hostnode.cname %}
+      <section class="lk-node-section-card">
+      <p class="lk-node-section-label">{{ render_icon('link-45deg') }} Chain of CNAMEs <span class="lk-panel-count">{{ hostnode.cname|length }}</span></p>
+      <ol class="lk-node-cnames">
+        <li class="lk-node-cname-start"><span class="lk-mono">{{ hostnode.name }}</span></li>
+        {% for cname in hostnode.cname %}
+        <li>
+          <span class="lk-mono">{{ cname }}</span>
+          <span data-lk-copy="{{ cname }}" data-lk-copy-label="Copy the CNAME"></span>
+          {{ more_info_button(url_for('hostname_details', hostname=cname, from_popup=True), 'Other captures with the hostname ' ~ cname,
+                              'hostnameDetailsModal', url_for('hostname_details', hostname=cname), 'Hostname: ' ~ cname) }}
+          {% if uwhois_available %}{{ whois_button(cname) }}{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      </section>
       {% endif %}
 
-      {% if circl_pdns_available %}
-      {% call panel_section('CIRCL Passive DNS', icon_name='clock-history') %}
-      <details class="lk-pivot-details">
-        <summary>Show the Passive DNS records of {{ hostnode.name }}</summary>
-        <div class="table-responsive">
-          {# ID and data-* read by js/render_tables.js #}
-          <table id="CIRCL_pdns_table" name="CIRCL_pdns_table" class="table lk-pivot-table"
-                 data-query="{{ hostnode.name }}" data-live=true>
-            <thead><tr><th>First seen</th><th>Last seen</th><th>RR type</th><th class="text-break">R data</th><th class="text-break">RR name</th></tr></thead>
-          </table>
-        </div>
-      </details>
-      {% endcall %}
-      {% endif %}
     </div>
   </div>
 </div>

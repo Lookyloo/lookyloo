@@ -1,0 +1,22 @@
+/* Whois of a hostname, IP or AS in a dialog (js/components/whois.js). Doc: doc/ui/whois.md */
+.lk-whois-dialog {
+  width: min(56rem, calc(100vw - 2rem));
+  padding: var(--lk-space-4, 1rem);
+  border: 1px solid var(--lk-color-rule, var(--bs-border-color));
+  border-radius: var(--lk-radius-lg, 12px);
+  background: var(--lk-color-surface, var(--bs-body-bg));
+  color: var(--lk-color-ink, var(--bs-body-color));
+}
+.lk-whois-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.lk-whois-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+.lk-whois-head h2 { margin: 0; font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+.lk-whois-wait { display: flex; justify-content: center; padding: 2rem 0; }
+.lk-whois-text { max-height: 60vh; overflow: auto; margin: 0; padding: 0.75rem; white-space: pre-wrap;
+  border-radius: 8px; background: var(--lk-color-surface-2, var(--bs-tertiary-bg)); font-size: 0.85rem; }
+.lk-whois-error { color: var(--lk-color-muted, var(--bs-secondary-color)); }
+.lk-whois-views vt-whois { display: block; max-height: 65vh; overflow: auto; }
+.lk-whois-head h2 { display: flex; align-items: center; gap: 0.6rem; }
+.lk-whois-icon {
+  display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none;
+  border-radius: 10px; background: var(--lk-color-accent-soft, var(--bs-primary-bg-subtle)); color: var(--lk-color-accent, var(--bs-primary));
+}

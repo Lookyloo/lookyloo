@@ -26,7 +26,7 @@ helpers in `website/web/__init__.py` (`hostnode_popup`, `hostnode_summary`,
   redirects, redirect to nowhere, iFrame, WebSocket, only empty responses.
   **Final page** is the node that holds the page the browser showed at the end
   of the capture, after the redirects (`contains_rendered_urlnode`).
-- Four tabs: **URLs**, **Resources**, **Network**, **DNS & IPs**.
+- Four tabs: **URLs**, **Resources**, **Network**, **IPs**.
 
 ## URLs
 
@@ -65,6 +65,11 @@ The components of a card are filled **the first time it opens**
   says it under the exchange. While it loads, the eyes of Lookyloo
   (`lkLoader`, js/components/loader.js) and the shape of an exchange
   (`<vt-skeleton>`) are shown where it will be.
+  The exchange is shown as soon as it arrives; a response body longer than
+  64 kB (`HTTP_BODY_MAX`) is not given to `<vt-http>` (it coloured it at once:
+  0.7 s for 800 kB, the panel frozen), a note says it is in the Content tab.
+  There, the body is coloured only the first time *Show the body* is opened
+  (`deferBody()`), with the eyes (*Colouring the body*) while it is done.
 - `GET /tree/<capture>/host/<node>/har` (`har_hostnode`): the HAR entries of all
   the URLs of the node, without bodies.
 
@@ -109,7 +114,7 @@ is shown): each request with its phases (DNS, connection, TLS, waiting,
 download) against DOMContentLoaded and load, filters by type, a Domains tab, CSV
 export.
 
-## DNS & IPs
+## IPs
 
 - `<vt-dns>`: the answers of the standalone queries Lookyloo made when it built
   the tree (CNAME chain, A / AAAA, SOA, MX, NS; `hostnode_dns_records()`), the
@@ -176,7 +181,7 @@ to `<vt-headers>` and `<vt-cookies>` (a line break would start a new header).
 Every button and link of the node page has a `title` (what it does or opens).
 The values that have a pivot page get a **More info** button next to them
 (`more_info_button()` in `macros/node.html`): the server IP and the IPs of
-*DNS & IPs* (`#ipDetailsModal`), the cookie names (`#cookieNameModal`), the HTTP
+*IPs* (`#ipDetailsModal`), the cookie names (`#cookieNameModal`), the HTTP
 headers hash (its page in a new tab: the capture page has no panel for it), the
 resources (`more_info()`, `#bodyHashDetailsModal`). They open as a tab of the side
 panel of the capture page when it has that panel, else in a new tab.
@@ -194,3 +199,65 @@ lines in chunks with `content-visibility: auto`, and Chrome does not paint them
 again when the part shows. `repaintVitrine()` in `js/node_panel.js`, called when a
 tab is shown (`shown.bs.tab`) or a `<details>` opens, scrolls the scroll areas of
 the vitrine components inside by one pixel and back, which makes Chrome check again.
+
+## Whois (module UniversalWhois)
+
+When uwhoisd answers (`uwhois_available`), a **Whois** button (`whois_button()`,
+`macros/node.html`) is next to the IP of each URL, each IP and each AS of the
+IPs tab, each CNAME of the chain, and *Whois of the hostname* is in the Download menu of the node.
+A click shows the text in a dialog (`setupWhois()`, `js/node_panel.js`): a
+`<vt-code>` with search, wrap, copy and download (`whois.<value>.txt`), the eyes
+while the whois servers answer. Ctrl / ⌘ / Shift + click, or no JavaScript: the
+link downloads the text (route `whois`, now served as `text/plain`, it said
+`test/plain`).
+
+## Chain of CNAMEs (DNS tab)
+
+When the hostname has CNAMEs (`hostnode.cname`): the hostname, then each CNAME in
+order under an arrow (`.lk-node-cnames`), each with copy, *More info* (the other
+captures with this hostname, `hostnameDetailsModal`) and *Whois*. It was in the
+former pop-up of the node and had been left out of the new details.
+
+## IP addresses (IPs tab)
+
+First in the tab, before the standalone DNS queries and the chain of CNAMEs: a
+`<vt-table>` (`setupIps()`, rows in `#lk-node-ips-data`), with search and sort.
+Per IP: copy, then under it *More info* (other captures with it, side panel) and
+*Whois*; where it was seen (DNS, Browser, Cloudflare). Per AS
+(module IPASNHistory): copy, its name, then under it *Whois* and **BGP Ranking**, the page of the AS on a
+BGP Ranking instance (new tab, `rel="noopener noreferrer"`): how much malicious
+activity is seen in its networks. Shown only when the module **BGPRanking** is
+enabled (`config/modules.json`: `"BGPRanking": {"enabled": true, "url":
+"https://bgpranking.circl.lu/"}`, disabled by default, `lookyloo/modules/bgpranking.py`,
+`bgpranking_url()` in the templates). Nothing is queried by Lookyloo: it is a link.
+
+## Cookies of a URL
+
+Each group (*Sent in the request*, *Received: third-party cookies*, *Received: sent
+later in the capture*, *Received: never sent*) is a folded section with its count
+(`cookie_origins()`, `macros/node.html`): open only the one that matters. In it, a
+`<vt-table>` (`setupCookieTables()`, `js/node_panel.js`): the name (copy, More info:
+the other captures with a cookie of this name), the **whole value** (wrapped, never
+cut, its copy button after it), where it comes from or goes (a button that shows the
+node in the tree). Values: empty, `null` / `true` / `false` / `none` and numbers
+styled like in the JSON viewers; JSON (as it is or URL-encoded) shown as JSON, a
+`<vt-json>` tree that folds, the copy giving the value as it was sent.
+
+Nothing is masked: `<vt-http mask-secrets="false">` and `<vt-cookies mask-values="false">`
+(vitrine masks credentials and cookie values by default, `••••••••0286`, also in its
+copies and downloads); an analyst needs the real values.
+
+## IPs and DNS tabs
+
+Two tabs (they were one, *IPs & DNS*): **IPs** (the count on the tab): the vitrine table of
+the IP addresses; **DNS**: Passive DNS first, shown directly ([passive-dns.md](passive-dns.md)),
+then the standalone DNS queries of Lookyloo and the chain of CNAMEs.
+
+## Cards
+
+Each tab (URLs, Resources, Network, IPs, DNS) is one white card, close under the tabs;
+the parts of the DNS tab (Passive DNS, DNS queries, Chain of CNAMEs,
+`.lk-node-section-card`) share its card, spaced. The vitrine tables keep their own title. The figures of the node
+(`<vt-stats>`) sit on the page, without the card of their component (`::part(body)`,
+`::part(container)`), each tile a white card (`::part(stat)`); the flags (`<vt-tags>`,
+Final page, Redirects…) keep their white card.

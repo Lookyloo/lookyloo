@@ -1,0 +1,85 @@
+/* One look for the actions next to a value (doc/ui/actions.md), in our markup
+   (macros/actions.html). The vitrine tables build the same with window.lkActions
+   (js/components/actions.js): keep both in sync. */
+.lk-action,
+a.lk-action,
+.lk-node .lk-action {
+  /* The same size everywhere: a fixed height and text size (the place it sits in must
+     not change it: smaller text of a list, a flex row that stretches) */
+  box-sizing: border-box;
+  height: 24px;
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.5rem;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  border: 1px solid var(--lk-color-muted, #6b7280);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--lk-color-muted, #6b7280);
+  font-family: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.lk-action .bi { width: 13px; height: 13px; flex: none; }
+.lk-action:hover, .lk-action:focus-visible {
+  background: var(--lk-color-muted, #6b7280);
+  color: var(--lk-color-on-accent, #fff);
+}
+.lk-action.is-primary { border-color: var(--lk-color-accent, #1d4ed8); color: var(--lk-color-accent, #1d4ed8); }
+.lk-action.is-primary:hover, .lk-action.is-primary:focus-visible {
+  background: var(--lk-color-accent, #1d4ed8);
+  color: var(--lk-color-on-accent, #fff);
+}
+/* A row of actions under or next to a value */
+.lk-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+
+/* Copy: an icon alone after the value; once clicked, a green check for a moment */
+.lk-copy-action {
+  /* Smaller than the buttons, on the bottom line of the text it copies */
+  box-sizing: border-box;
+  height: 18px;
+  flex: none;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.2rem;
+  margin-left: 0.25rem;
+  padding: 0 0.2rem 1px;
+  line-height: 1;
+  vertical-align: text-bottom;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--lk-color-muted, #6b7280);
+  font: inherit;
+  font-size: 0.75rem;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.lk-copy-action:hover { color: var(--lk-color-accent, #1d4ed8); }
+.lk-copy-action.is-copied { color: var(--lk-color-success, #15803d); }
+.lk-copy-action.is-copy-failed { color: var(--lk-color-danger, #b91c1c); }
+.lk-copy-action .bi { width: 13px; height: 13px; }
+.lk-copy-action .lk-copy-done { display: none; }
+.lk-copy-action.is-copied .lk-copy-icon { display: none; }
+.lk-copy-action.is-copied .lk-copy-done { display: inline-flex; }
+
+/* In the header of a panel, next to the Bootstrap .btn-sm buttons (Locate in tree,
+   Download): the size of a .btn-sm, so the row is even */
+.lk-pivot-actions .lk-action,
+.lk-node .lk-pivot-actions .lk-action {
+  height: auto;
+  min-height: calc(1.5em + 0.5rem + 2px);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem !important;
+  line-height: 1.5 !important;
+  border-radius: var(--bs-border-radius-sm, 0.25rem);
+}
+.lk-pivot-actions .lk-action .bi { width: 1em; height: 1em; }

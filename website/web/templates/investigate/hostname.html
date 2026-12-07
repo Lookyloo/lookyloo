@@ -1,4 +1,5 @@
 {% from 'macros/investigate.html' import pivot_header, captures_section, pivot_section with context %}
+{% from 'macros/pdns.html' import pdns_table %}
 
 {% if from_popup %}
 {# Standalone page (from_popup=True): site layout; otherwise an HTML fragment for the tree modals #}
@@ -13,24 +14,9 @@
                  share_url=url_for('hostname_details', hostname=hostname, from_popup=True), from_popup=from_popup) }}
 
 {% if circl_pdns_available %}
-{% call pivot_section('CIRCL Passive DNS', icon_name='clock-history') %}
-<details class="lk-pivot-details">
-  <summary>Show the Passive DNS records for this hostname</summary>
-  <div class="table-responsive">
-    <table id="CIRCL_pdns_table" name="CIRCL_pdns_table" class="table lk-pivot-table"
-           data-query="{{hostname}}" data-live=true>
-      <thead>
-        <tr>
-          <th>First seen</th>
-          <th>Last seen</th>
-          <th>RR type</th>
-          <th class="text-break">R data</th>
-          <th class="text-break">RR name</th>
-        </tr>
-      </thead>
-    </table>
-  </div>
-</details>
+{# Passive DNS (module CIRCLPDNS): a vitrine table, shown directly (js/components/pdns.js) #}
+{% call pivot_section('Passive DNS', icon_name='clock-history') %}
+{{ pdns_table(hostname) }}
 {% endcall %}
 {% endif %}
 

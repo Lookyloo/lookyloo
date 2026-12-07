@@ -21,8 +21,11 @@
 #}
 {% from 'bootstrap5/utils.html' import render_icon %}
 
+{% from 'macros/actions.html' import copy_action %}
+
 {% macro panel_header(kind, title, description=None, icon_name='info-circle', share_url=None,
-                      from_popup=False, capture_url=None, logo=None) -%}
+                      from_popup=False, capture_url=None, logo=None, copy=None, copy_label='Copy') -%}
+{# copy: a value to copy, its button right after the title (macros/actions.html) #}
 <header class="lk-pivot-head lk-panel-head">
   {# logo: (light theme URL, dark theme URL, name) of a third party logo
      (static/vendor/logos/, tools/3rdparty.py), at the top left instead of the icon #}
@@ -35,7 +38,7 @@
     <h1 class="lk-pivot-kind lk-panel-subtitle">{{ kind }} · {{ title }}</h1>
     {% else %}
     <p class="lk-pivot-kind">{{ kind }}</p>
-    <h1 class="lk-panel-title">{{ title }}</h1>
+    <h1 class="lk-panel-title">{{ title }}{% if copy %}{{ copy_action(copy, copy_label) }}{% endif %}</h1>
     {% endif %}
     {% if description %}<p class="lk-pivot-description">{{ description }}</p>{% endif %}
   </div>

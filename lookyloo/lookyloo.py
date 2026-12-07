@@ -85,7 +85,7 @@ from .helpers import (get_captures_dir, get_email_template, get_tt_template,
                       )
 from .modules import (MISPs, PhishingInitiative, UniversalWhois,
                       UrlScan, VirusTotal, Phishtank, Hashlookup,
-                      Pandora, URLhaus, CIRCLPDNS, IPGeolookup)
+                      Pandora, URLhaus, CIRCLPDNS, IPGeolookup, BGPRanking)
 
 
 if TYPE_CHECKING:
@@ -220,6 +220,7 @@ class Lookyloo():
         self.urlhaus = URLhaus(config_name='URLhaus')
         self.circl_pdns = CIRCLPDNS(config_name='CIRCLPDNS')
         self.ip_geolookup = IPGeolookup(config_name='IPGeolookup')
+        self.bgpranking = BGPRanking(config_name='BGPRanking')
 
         self.logger.info('Initializing context...')
         self.context = Context()

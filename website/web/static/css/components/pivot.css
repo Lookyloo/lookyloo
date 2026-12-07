@@ -20,6 +20,8 @@
 /* Header card: icon, kind, value, description, actions */
 .lk-pivot-head {
   display: flex;
+  /* Narrow (side panel): the actions go under the value instead of squeezing it */
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--lk-space-4);
   padding: var(--lk-space-5);
@@ -55,8 +57,9 @@
 }
 
 .lk-pivot-text {
-  flex: 1;
+  flex: 1 1 16rem;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .lk-pivot-kind {

@@ -1,0 +1,48 @@
+{#
+  One look for the actions next to a value, on every panel of the capture page
+  (doc/ui/actions.md, css/components/actions.css). The vitrine tables build the same
+  buttons with window.lkActions (js/components/actions.js): keep both in sync.
+
+    {% from 'macros/actions.html' import action, more_info_action, whois_action, bgp_ip_action, bgp_asn_action, copy_action with context %}
+#}
+{% from 'bootstrap5/utils.html' import render_icon %}
+
+{# A button as a link: label, Bootstrap icon, title; primary: blue (More info, View all
+   captures), else grey; attrs: extra attributes (already escaped by the caller) #}
+{% macro action(label, icon_name, href, title, primary=False, new_tab=False, attrs='') -%}
+<a class="lk-action{% if primary %} is-primary{% endif %}" href="{{ href }}" title="{{ title }}"
+   {%- if new_tab %} target="_blank" rel="noopener noreferrer"{% endif %} {{ attrs }}>{{ render_icon(icon_name) }} {{ label }}</a>
+{%- endmacro %}
+
+{# More info: the pivot page of a value (other captures with it), as a tab of the side
+   panel of the capture page when it has that panel (data-lk-panel), else a new tab #}
+{% macro more_info_action(href, title, panel=None, remote=None, panel_title=None, label='Other captures') -%}
+<a class="lk-action is-primary lk-node-more" href="{{ href }}" target="_blank" rel="noopener" title="{{ title }}"
+   {%- if panel %} data-lk-panel="{{ panel }}" data-lk-panel-remote="{{ remote }}" data-lk-panel-title="{{ panel_title }}"{% endif %}>{{ render_icon('search') }} {{ label }}</a>
+{%- endmacro %}
+
+{# Whois of a hostname, IP or AS (module UniversalWhois): a dialog (js/components/whois.js),
+   the download of the text with Ctrl / Cmd / Shift + click #}
+{% macro whois_action(query) -%}
+<a class="lk-action lk-node-more" href="{{ url_for('whois', query=query) }}" data-lk-whois="{{ query }}"
+   title="Whois of {{ query }}">{{ render_icon('globe2') }} Whois</a>
+{%- endmacro %}
+
+{# BGP Ranking (module BGPRanking): nothing at all when it is not enabled #}
+{% macro bgp_ip_action(ip) -%}
+{%- set url = bgpranking_ip_url(ip) -%}
+{%- if url -%}
+{{ action('BGP Ranking', 'bar-chart-line', url, 'BGP Ranking of ' ~ ip ~ ' (CIRCL): its AS and prefix over time, and their ranking', new_tab=True) }}
+{%- endif -%}
+{%- endmacro %}
+{% macro bgp_asn_action(asn) -%}
+{%- set url = bgpranking_url(asn) if asn else None -%}
+{%- if url -%}
+{{ action('BGP Ranking', 'bar-chart-line', url, 'BGP Ranking of AS' ~ (asn|string|replace('AS', '')) ~ ' (CIRCL): how much malicious activity is seen in its networks', new_tab=True) }}
+{%- endif -%}
+{%- endmacro %}
+
+{# Copy: an icon alone after the value; once clicked, a green check for a moment (js/components/actions.js) #}
+{% macro copy_action(value, label='Copy') -%}
+<button type="button" class="lk-copy-action" data-copy="{{ value }}" title="{{ label }}" aria-label="{{ label }}"><span class="lk-copy-icon">{{ render_icon('clipboard') }}</span><span class="lk-copy-done">{{ render_icon('check-lg') }}</span></button>
+{%- endmacro %}
