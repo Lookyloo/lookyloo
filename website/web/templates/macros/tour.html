@@ -12,14 +12,23 @@
   not on the page (or hidden) are skipped, so a page can list optional features.
   open: selector of a dropdown toggle to open before the step (to explain the
   entries of a menu: the selector is then an entry of that menu).
+  A step can also be a dict with the keys selector, title, text, open and:
+  frame: 'side-panel' (the selector is in the page shown in the side panel, the
+  details of a node), prepare: the name of a function of window.lkTourPrepare the
+  tour awaits before the step (e.g. 'final-node' of js/tree.js).
   Output: <script type="application/json" id="lk-tour"> (data, never executed;
   tojson escapes <, > and &).
 #}
 {% macro tour(steps) -%}
 {%- set ns = namespace(items=[]) -%}
 {%- for step in steps -%}
+  {%- if step is mapping -%}
+  {%- set ns.items = ns.items + [{'selector': step.get('selector'), 'title': step.title, 'text': step.text,
+                                  'open': step.get('open'), 'frame': step.get('frame'), 'prepare': step.get('prepare')}] -%}
+  {%- else -%}
   {%- set ns.items = ns.items + [{'selector': step[0], 'title': step[1], 'text': step[2],
                                   'open': step[3] if step|length > 3 else None}] -%}
+  {%- endif -%}
 {%- endfor -%}
 <script type="application/json" id="lk-tour">{{ ns.items|tojson }}</script>
 {%- endmacro %}
