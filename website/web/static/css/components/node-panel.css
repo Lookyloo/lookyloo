@@ -325,3 +325,13 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
   border: 1px solid var(--lk-color-rule);
   box-shadow: var(--lk-shadow-sm);
 }
+
+/* Headers of the vitrine components (setupCleanHeaders in js/node_panel.js): no title,
+   the Download button first, on the left. The exchange and the cookies keep their copy
+   buttons at the end of the rows, not the others. */
+.lk-node [class~="lk-vitrine"]::part(title) { display: none; }
+.lk-node [class~="lk-vitrine"]::part(toolbar) { order: -1; margin-inline-end: auto; }
+.lk-node vt-http::part(copy-button),
+.lk-node vt-cookies::part(copy-button) { display: none; }
+.lk-node vt-http::part(row-copy),
+.lk-node vt-cookies::part(row-copy) { display: inline-grid; }
