@@ -1,0 +1,121 @@
+/*
+ * Right click on a selected text: the decode menu and its result
+ * (js/components/decode_menu.js, every page). Doc: doc/ui/decode-menu.md
+ */
+
+.lk-decode {
+  position: fixed;
+  z-index: 2000;
+  background: var(--bs-body-bg, #fff);
+  color: var(--bs-body-color, #171717);
+  border: 1px solid var(--bs-border-color, #c9c9c9);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  font-size: 0.875rem;
+}
+
+.lk-decode-menu {
+  min-width: 13rem;
+  padding: 4px;
+}
+
+.lk-decode-item {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.lk-decode-item:hover,
+.lk-decode-item:focus-visible {
+  background: var(--bs-primary-bg-subtle, #ebeffe);
+  color: var(--bs-primary-text-emphasis, #1d4ed8);
+  outline: none;
+}
+
+.lk-decode-menu hr {
+  margin: 4px 0;
+}
+
+.lk-decode-hint {
+  padding: 4px 10px 2px;
+  color: var(--bs-secondary-color, #6b6b6b);
+  font-size: 0.75rem;
+}
+
+.lk-decode-result {
+  display: flex;
+  flex-direction: column;
+  width: min(36rem, calc(100vw - 16px));
+  max-height: min(28rem, calc(100vh - 16px));
+}
+
+.lk-decode-head,
+.lk-decode-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.lk-decode-head {
+  border-bottom: 1px solid var(--bs-border-color, #e6e6e6);
+}
+
+.lk-decode-foot {
+  border-top: 1px solid var(--bs-border-color, #e6e6e6);
+}
+
+.lk-decode-close {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.lk-decode-output {
+  flex: 1;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 0.8125rem;
+  background: var(--bs-tertiary-bg, #f3f3f3);
+}
+
+.lk-decode-meta {
+  margin: 0;
+  color: var(--bs-secondary-color, #6b6b6b);
+  font-size: 0.75rem;
+}
+
+.lk-decode-result > .lk-decode-meta {
+  padding: 8px 12px 0;
+}
+
+.lk-decode-error {
+  margin: 0;
+  padding: 12px;
+  color: var(--bs-danger-text-emphasis, #b42318);
+}
+
+.lk-decode-btn {
+  margin-left: auto;
+  padding: 3px 10px;
+  border: 1px solid var(--bs-primary, #1d4ed8);
+  border-radius: 5px;
+  background: none;
+  color: var(--bs-primary, #1d4ed8);
+}
+
+.lk-decode-btn:hover {
+  background: var(--bs-primary, #1d4ed8);
+  color: #fff;
+}
