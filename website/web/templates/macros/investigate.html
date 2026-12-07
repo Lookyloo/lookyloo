@@ -27,6 +27,7 @@
     Card with a title, content passed with {% call %}.
 #}
 {% from 'bootstrap5/utils.html' import render_icon %}
+{% from 'macros/actions.html' import copy_action %}
 
 {% macro pivot_header(kind, value, description=None, icon_name=None, image_src=None,
                       share_url=None, from_popup=False, copy=True, zoom=False, ip=False) -%}
@@ -56,8 +57,7 @@
       {# ip=True: flag + geolocation card (js/components/ip_geo.js) #}
       <span{% if ip %} data-lk-ip="{{ value }}"{% endif %}>{{ value }}</span>
       {% if copy %}
-      <button type="button" class="lk-copy js-copy" data-bs-toggle="tooltip" data-copy="{{ value }}"
-              title="Copy" data-bs-original-title="Copy" aria-label="Copy the value">{{ render_icon('copy') }}</button>
+      {{ copy_action(value, 'Copy the value') }}
       {% endif %}
     </h1>
     {% if description %}<p class="lk-pivot-description">{{ description }}</p>{% endif %}

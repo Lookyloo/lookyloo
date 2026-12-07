@@ -101,7 +101,7 @@ document.addEventListener("DOMContentLoaded", () => {
      "#captureHashesTypesModal", "#captureHashesTypesDetailsModal",
      "#cloudflareNSModal", "#cloudflareNSDetailsModal",
      "#bodyHashesModal", "#bodyHashDetailsModal",
-     "#hostnamesModal", "#hostnameDetailsModal",
+     "#hostnamesModal", "#hostnameDetailsModal", "#hhhDetailsModal",
      "#urlsModal", "#urlDetailsModal", "#consoleMessagesModal",
      "#urlsInPageModal", "#storageStateModal", "#downloadsModal",
      "#ipsModal", "#ipDetailsModal", "#ollamaModal",
