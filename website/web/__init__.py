@@ -1312,8 +1312,11 @@ def hostnode_summary(hostnode: HostNode, urls: list[dict[str, Any]]) -> dict[str
     that need no request (response headers, Set-Cookie headers, WebSocket messages).'''
     sizes = [url['url_object'].body.getbuffer().nbytes for url in urls if 'body' in url['url_object'].features]
     times = [url['url_object'].time.total_seconds() for url in urls if 'time' in url['url_object'].features]
-    # A URL without answer has no server IP (no serverIPAddress in the HAR)
+    # The same IPs as the IPs tab: the DNS answers and the addresses the browser connected
+    # to (a URL without answer has no server IP: no serverIPAddress in the HAR)
     ips = {str(ip) for url in urls if (ip := getattr(url['url_object'], 'ip_address', None))}
+    resolved = getattr(hostnode, 'resolved_ips', None) or {}
+    ips |= {str(ip) for ip in ([*(resolved.get('v4') or []), *(resolved.get('v6') or [])] if isinstance(resolved, dict) else resolved)}
     cookies_sent = sum(len(url.get('cookies_sent') or {}) for url in urls)
     cookies_received = sum(len(cookies) for url in urls for cookies in (url.get('cookies_received') or {}).values())
     stats = [
