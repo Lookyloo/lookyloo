@@ -627,6 +627,47 @@ function cookieColumns(originLabel) {
         } },
     ];
 }
+// Every cookie of the node (Cookies tab of the node): the columns of the cookies of a
+// URL, with the direction and the URL (a click opens its card)
+function nodeCookieColumns() {
+    const [name, value] = cookieColumns('Other node');
+    // The other nodes of a cookie (where it was set, or sent later), one button each
+    const nodes = { key: 'origins', label: 'Other nodes', width: 240, sortable: false, render: (list) => {
+        const cell = style(el('div'), { display: 'flex', flexWrap: 'wrap', gap: '4px' });
+        for (const { origin, node } of list || []) {
+            cell.append(node
+                ? button(origin, 'Show this node in the tree', () => (typeof capturePage === 'function' ? capturePage() : null)?.LocateNode(node), null, 'open')
+                : style(el('span', '', origin || '—'), muted));
+        }
+        return cell;
+    } };
+    return [name, value,
+        { key: 'direction', label: 'Direction', width: 150, render: (text) => style(el('span', '', text), muted) },
+        { key: 'url', label: 'URL', width: 260, render: (text, row) => {
+            const link = button(text, 'Show this URL, its request and response', () => openUrlCard(row.urlnode), null, 'open');
+            return style(link, { ...mono, whiteSpace: 'normal', wordBreak: 'break-all', textAlign: 'start' });
+        } },
+        nodes];
+}
+// One row per cookie, URL and direction: the other nodes gathered in one cell
+function groupNodeCookies(rows) {
+    const groups = new Map();
+    for (const row of rows) {
+        const key = JSON.stringify([row.name, row.value, row.direction, row.urlnode]);
+        if (!groups.has(key)) groups.set(key, { ...row, origins: [] });
+        groups.get(key).origins.push({ origin: row.origin, node: row.node });
+    }
+    return [...groups.values()];
+}
+function setupNodeCookies() {
+    const table = document.querySelector('[data-lk-node-cookies]');
+    if (!table) return;
+    const rows = JSON.parse(document.getElementById('lk-node-cookies-data')?.textContent || '[]');
+    customElements.whenDefined('vt-table').then(() => {
+        table.columns = nodeCookieColumns();
+        table.data = groupNodeCookies(rows);
+    });
+}
 function setupCookieTables(root = document) {
     root.querySelectorAll('[data-lk-cookies]').forEach(table => {
         if (table.dataset.lkReady) return;
@@ -684,16 +725,8 @@ function setupPanelLinks(root) {
     }));
 }
 
-// ---- Images blurred at first (like the screenshot): #lk-node-blur for all, a click for one ----
+// ---- Images blurred at first (like the screenshot): a click on one shows it ----
 function setupBlur() {
-    const toggle = document.getElementById('lk-node-blur');
-    toggle?.addEventListener('click', () => {
-        const blurred = panel.classList.toggle('is-images-blurred');
-        toggle.setAttribute('aria-pressed', blurred ? 'true' : 'false');
-        toggle.querySelector('span').textContent = blurred ? 'Unblur images' : 'Blur images';
-        toggle.title = blurred ? 'The images of this node are blurred: click to show them' : 'Blur the images again';
-        panel.querySelectorAll('.lk-node-image.is-revealed').forEach(figure => figure.classList.remove('is-revealed'));
-    });
     panel.querySelectorAll('.lk-node-image').forEach(figure => figure.addEventListener('click', () => {
         if (panel.classList.contains('is-images-blurred')) figure.classList.toggle('is-revealed');
     }));
@@ -852,6 +885,7 @@ if (panel) {
     setupRepaint();
     setupTableFit();
     setupCookieTables();
+    setupNodeCookies();
     setupIps();
     setupCopyButtons(document);
     setupDownloads(document);
