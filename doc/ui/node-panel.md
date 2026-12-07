@@ -114,8 +114,10 @@ The page takes the whole width of the panel or the window (no centred
 Only when the node has cookies (no tab otherwise). Every cookie of the node in one `<vt-table>` (`#lk-node-cookies`, rows built in the
 template from the index of the capture, `setupNodeCookies()`): one row per cookie,
 URL and direction (sent; received: third party, sent later, never sent), the other
-nodes (where it was set, or where it was sent later) gathered in one cell, each a
-button that shows it in the tree; the name with *Other captures*, the whole value
+nodes (where it was set, or where it was sent later) gathered in one cell, one
+button per hostname: several nodes of the same hostname (other branches of the tree)
+share it, with their count (`static.example.com (6 nodes)`), each click showing the
+next one in the tree (`1/6`, `2/6`…); the name with *Other captures*, the whole value
 with its copy button, the URL as text with its copy button and an *Open* button next to it (its card). The same data as the
 Cookies tab of each URL, all at once.
 
