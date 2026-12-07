@@ -184,7 +184,6 @@
           <ul class="nav nav-tabs lk-panel-tabs lk-node-url-tabs" role="tablist">
             {% for key, label, icon_name, shown in [
                 ('exchange', 'Exchange', 'arrow-down-up', True),
-                ('content', 'Content', 'file-earmark-text', True),
                 ('cookies', 'Cookies', 'cookie', url['cookies_sent'] or url['cookies_received'] or u.response_cookie),
                 ('websocket', 'WebSocket', 'arrow-left-right', u.websocket_messages)] if shown %}
             <li class="nav-item" role="presentation">
@@ -198,8 +197,10 @@
 
             {# Request and response from the HAR file (route urlnode_exchange): headers, bodies, TLS #}
             <div class="tab-pane active" id="{{ id }}-exchange" role="tabpanel" aria-labelledby="{{ id }}-exchange-tab">
-              {% if u.ip_address or u.hhhash %}
-              <dl class="lk-panel-facts lk-node-connection">
+              {# Connection: the server (IP, headers hash) here, the HTTP version and TLS added from
+                 the HAR entry (js/node_panel.js, renderExchange) #}
+              <h4 class="lk-node-subtitle">{{ render_icon('plug') }} Connection</h4>
+              <dl class="lk-panel-facts lk-node-connection" data-lk-connection>
                 {% if u.ip_address %}
                 <dt>Server IP</dt>
                 <dd>
@@ -229,15 +230,12 @@
                                         'hhhDetailsModal', url_for('hhh_detail', hhh=u.hhhash), 'Headers hash: ' ~ u.hhhash[:16] ~ '…') }}</dd>
                 {% endif %}
               </dl>
-              {% endif %}
-              {# Nothing masked: an analyst needs the real values (cookies, tokens), also in the copies #}
-              <vt-http search class="lk-vitrine" variant="full" mask-secrets="false" data-lk-component="http"
-                       dot="false" aria-label="Request and response"></vt-http>
-              <p class="lk-node-note" data-lk-note hidden></p>
-            </div>
-
-            {# What Lookyloo knows about the content: rendered page, redirect, body, downloads, embedded resources #}
-            <div class="tab-pane" id="{{ id }}-content" role="tabpanel" aria-labelledby="{{ id }}-content-tab">
+              {# The request and the response, their headers only (js/node_panel.js, renderExchange):
+                 the bodies are in Content, the cookies in Cookies, the timings in Network #}
+              <div class="lk-node-exchange" data-lk-exchange hidden></div>
+              {# What Lookyloo knows about the content: redirect, rendered page, body, posted data,
+                 downloads, embedded resources (no size or time: they are in the summary of the card) #}
+              <div class="lk-node-content">
               {% if rendered and last_url_in_address_bar != u.name %}
               <div class="lk-node-callout">
                 <p><strong>The address bar shows another URL.</strong> This node holds the page rendered at the end of
@@ -283,8 +281,9 @@
               {% if u.empty_response %}
               {{ panel_empty('Empty body', 'The response has no content.') }}
               {% else %}
+              {# No size: it is in the summary of the card #}
               {{ body_facts(tree_uuid, u.uuid, u.mimetype, u.body_hash, u.body.getbuffer().nbytes, url.get('body_hash_freq', 0),
-                            has_pandora, url.get('legitimacy'), url.get('known_content'), enable_context_by_users, seed) }}
+                            has_pandora, url.get('legitimacy'), url.get('known_content'), enable_context_by_users, seed, show_size=False) }}
               {# The source of the body with colours, never rendered (<vt-code>, filled from the exchange),
                  folded: a page source is long. Shown once the exchange is loaded (js/node_panel.js) #}
               <details class="lk-pivot-details lk-node-body" data-lk-body hidden>
@@ -305,8 +304,13 @@
               <div class="lk-node-actions">
                 <a title="Download the data posted by this request" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_post_request', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
                   {{ render_icon('download') }} Download the posted data</a>
-                <span class="lk-node-muted lk-node-small">Also in Exchange, Body tab of the request.</span>
               </div>
+              {# Its source, filled from the exchange (js/node_panel.js, showPosted) #}
+              <details class="lk-pivot-details lk-node-body" data-lk-posted hidden>
+                <summary>{{ render_icon('code-slash') }} Show the posted data</summary>
+                <vt-code class="lk-vitrine" variant="full" wrap max-height="32rem" data-lk-component="posted"
+                         label="{{ u.posted_data_mimetype or 'Posted data' }}" download="{{ u.uuid }}_posted.txt"></vt-code>
+              </details>
               {% else %}
               <p class="lk-node-muted">The request posts nothing.</p>
               {% endif %}
@@ -335,6 +339,14 @@
               </details>
               {% endfor %}
               {% endif %}
+              </div>
+              {# Code to replay the request (curl, fetch, Python, HTTPie); nothing masked #}
+              <details class="lk-pivot-details lk-node-code" data-lk-code hidden>
+                <summary>{{ render_icon('code-slash') }} Code to replay the request</summary>
+                <vt-http class="lk-vitrine" view="code" tabs="false" mask-secrets="false" data-lk-component="http"
+                         aria-label="Code to replay the request"></vt-http>
+              </details>
+              <p class="lk-node-note" data-lk-note hidden></p>
             </div>
 
             {% if url['cookies_sent'] or url['cookies_received'] or u.response_cookie %}
@@ -513,7 +525,7 @@
 {# Icon of the copy buttons added next to [data-lk-copy] (js/node_panel.js) #}
 <template id="lk-copy-icon">{{ render_icon('clipboard') }}</template>
 
-{# Content of a JSON / text resource (links of hash_icon in the Content tabs), shown with <vt-json> / <vt-code> (js/node_panel.js) #}
+{# Content of a JSON / text resource (links of hash_icon in the Exchange tabs), shown with <vt-json> / <vt-code> (js/node_panel.js) #}
 <div class="modal fade" id="JsonRenderModal" tabindex="-1" aria-labelledby="JsonRenderModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content">
