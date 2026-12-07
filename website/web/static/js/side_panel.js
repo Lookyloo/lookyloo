@@ -696,15 +696,23 @@
     // The "more columns" indicator of a vitrine table in the panel: the panel widens
     // by what the table misses (as far as it can); at its widest, vitrine fits the
     // columns to the panel instead (vt-table-fit not cancelled)
-    body.addEventListener('vt-table-fit', (event) => {
-        const wider = clampWidth(panel_width + event.detail.missing + 24);
-        if (wider <= panel_width) {
-            return;
+    // widen(missing): true when the panel got wider, false when it is at its widest
+    const widen = (missing) => {
+        const wider = clampWidth(panel_width + missing + 24);
+        if (!current || wider <= panel_width) {
+            return false;
         }
-        event.preventDefault();
         setCurrentWidth(wider);
         saveCurrentWidth();
+        return true;
+    };
+    body.addEventListener('vt-table-fit', (event) => {
+        if (widen(event.detail.missing)) {
+            event.preventDefault();
+        }
     });
+    // The tables of a page in the panel (the details of a node, in a frame) ask through this
+    window.lkSidePanel.widen = widen;
     // Followed on the whole window (the handle moves with the width, and its
     // pointer capture was dropped after the first move)
     handle.addEventListener('pointerdown', (event) => {

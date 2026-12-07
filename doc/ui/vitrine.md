@@ -66,3 +66,16 @@ always through Jinja's `tojson`, which escapes `<`, `>` and `&`.
 (vitrine's demo `team:Core, score:>50…`) with an example on Lookyloo columns
 (`registerLocale('en', { tableQueryPlaceholder })`), once `vt-table` is loaded:
 vitrine only keeps the keys it knows, and the strings of the table exist then.
+
+## More columns indicator
+
+Every `<vt-table>` shows a blue line on its right (`::part(more-indicator)`) when
+columns are hidden because there is not enough room. A click:
+
+- in the side panel of the capture page, widens the panel by what the table misses
+  (`vt-table-fit`, `widen()` in `js/side_panel.js`); the details of a node, in a
+  frame of the panel, ask the same through `window.parent.lkSidePanel.widen`
+  (`setupTableFit()` in `js/node_panel.js`);
+- when the panel is at its widest, or on any other page, fits the columns to the
+  room there is (vitrine's own behaviour, the event not cancelled).
+
