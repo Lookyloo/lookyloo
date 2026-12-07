@@ -41,33 +41,9 @@ function showNote(container, text) {
 
 // ---- Copy buttons: next to every element with data-lk-copy="<value>" ----
 
+// The copy button of every value: js/components/actions.js (one look on every panel)
 function copyButton(value, label) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'lk-copy-button';
-    button.title = label || 'Copy';
-    button.setAttribute('aria-label', button.title);
-    const icon = document.getElementById('lk-copy-icon')?.content.cloneNode(true);
-    if (icon) button.append(icon);
-    button.addEventListener('click', async (event) => {
-        // In the summary of a URL card: copy, do not open / close the card
-        event.preventDefault();
-        event.stopPropagation();
-        let ok = false;
-        try {
-            await navigator.clipboard.writeText(value);
-            ok = true;
-        } catch { /* no clipboard (insecure context, refused) */ }
-        button.classList.toggle('is-copied', ok);
-        button.classList.toggle('is-copy-failed', !ok);
-        button.title = ok ? 'Copied' : 'Copy failed';
-        clearTimeout(button.lkTimer);
-        button.lkTimer = setTimeout(() => {
-            button.classList.remove('is-copied', 'is-copy-failed');
-            button.title = label || 'Copy';
-        }, 1500);
-    });
-    return button;
+    return window.lkActions.copy(value, label || 'Copy');
 }
 
 function setupCopyButtons(root) {
@@ -117,6 +93,10 @@ const BODY_NOTES = {
     binary: 'The body of the response is not text or an image: download it from the Content tab.',
 };
 
+// Bodies longer than this are not given to <vt-http>: it coloured them at once (0.7 s for
+// 800 kB, the panel frozen), while they are in the Content tab, coloured when opened
+const HTTP_BODY_MAX = 64 * 1024;
+
 async function loadExchange(card) {
     const http = card.querySelector('[data-lk-component="http"]');
     const pane = http?.closest('.tab-pane');
@@ -127,17 +107,55 @@ async function loadExchange(card) {
     http.after(waiting);
     try {
         const { entry, lookyloo } = await fetchJSON(card.dataset.exchange);
-        http.content = JSON.stringify(entry);
-        http.hidden = false;
-        showBody(card, entry.response?.content);
+        const body = entry.response?.content;
         const notes = [BODY_NOTES[lookyloo?.response_body] || ''];
+        // The exchange first, light: a long body only in the Content tab
+        let shown = entry;
+        if (body?.text && body.text.length > HTTP_BODY_MAX) {
+            shown = { ...entry, response: { ...entry.response, content: { ...body, text: '' } } };
+            notes.push('The body of the response is long: see it in the Content tab, Show the body.');
+        }
+        http.content = JSON.stringify(shown);
+        http.hidden = false;
+        waiting.remove();
         if (lookyloo?.request_body === 'too_large') notes.push('The posted data is too large to be shown here: download it from the Content tab.');
         showNote(pane, notes.filter(Boolean).join(' '));
+        // The body: coloured only when its section is opened (deferBody)
+        deferBody(card, body);
     } catch (error) {
         showNote(pane, `Unable to load the request and the response: ${error.message}`);
     } finally {
         waiting.remove();
     }
+}
+
+// The body in the Content tab: its folded section is shown at once, the source is
+// coloured (showBody, the slow part) the first time it is opened, with the eyes meanwhile
+function deferBody(card, content) {
+    const section = card.querySelector('[data-lk-body]');
+    if (!section || !content?.text || content.encoding === 'base64') return;
+    section.hidden = false;
+    let done = false;
+    const render = () => {
+        if (done) return;
+        done = true;
+        const eyes = document.createElement('div');
+        eyes.className = 'lk-exchange-loading';
+        if (window.lkLoader) {
+            const template = document.createElement('template');
+            template.innerHTML = window.lkLoader('Colouring the body', 'md', true);
+            eyes.appendChild(template.content);
+        } else {
+            eyes.textContent = 'Colouring the body…';
+        }
+        section.querySelector('summary').after(eyes);
+        // After the eyes are painted: then the work that blocks the page
+        requestAnimationFrame(() => setTimeout(() => {
+            try { showBody(card, content); } finally { eyes.remove(); repaintVitrine(section); }
+        }, 0));
+    };
+    if (section.open) render();
+    else section.addEventListener('toggle', () => { if (section.open) render(); });
 }
 
 // While an exchange loads: the eyes of Lookyloo (js/components/loader.js) and the
@@ -238,8 +256,6 @@ function showBody(card, content) {
             viewer.after(note);
         }
     }
-    // Its folded section (closed: the source of a page is long)
-    viewer.closest('[data-lk-body]').hidden = false;
 }
 
 function setupUrl(card) {
@@ -335,10 +351,6 @@ const el = (tag, className, text) => {
 const style = (node, css) => { Object.assign(node.style, css); return node; };
 const mono = { fontFamily: 'var(--vt-font-mono, ui-monospace, monospace)' };
 const muted = { color: 'var(--vt-fg-muted)', fontSize: '0.85em' };
-const actionStyle = { display: 'inline-flex', alignItems: 'center', gap: '4px', marginRight: '6px', padding: '2px 8px',
-                      border: '1px solid var(--vt-border-strong)', borderRadius: 'var(--vt-radius, 6px)',
-                      background: 'none', color: 'var(--vt-accent-fg)', font: 'inherit', fontSize: '0.85em',
-                      textDecoration: 'none', cursor: 'pointer', whiteSpace: 'nowrap' };
 
 function openResourcePanel(event, row) {
     const side = (typeof capturePage === 'function' ? capturePage() : null)?.lkSidePanel;
@@ -350,7 +362,7 @@ function openResourcePanel(event, row) {
 const RESOURCE_COLUMNS = [
     // The icon of the type (the same as the nodes of the tree and the legend); the value
     // stays the type, for the sort and the filters (type:js)
-    { key: 'type', label: 'Type', width: 110, render: (value, row) => {
+    { key: 'type', label: 'Type', width: 100, render: (value, row) => {
         const cell = style(el('span'), { display: 'inline-flex', alignItems: 'center', gap: '6px' });
         const icon = el('img');
         icon.src = row.icon;
@@ -360,7 +372,7 @@ const RESOURCE_COLUMNS = [
         cell.append(icon, el('span', '', value));
         return cell;
     } },
-    { key: 'name', label: 'Resource', width: 240, render: (value, row) => {
+    { key: 'name', label: 'Resource', width: 200, render: (value, row) => {
         const cell = el('span');
         cell.title = row.url;
         cell.append(style(el('span', '', value), mono));
@@ -375,7 +387,7 @@ const RESOURCE_COLUMNS = [
         return cell;
     } },
     { key: 'size', label: 'Size', width: 110, display: 'bytes', align: 'end' },
-    { key: 'occurrences', label: 'Other captures', width: 150, type: 'number', align: 'end',
+    { key: 'occurrences', label: 'Other captures', width: 120, type: 'number', align: 'end',
       render: (value, row) => {
         if (!value) return style(el('span', '', '—'), muted);
         const link = el('a', '', String(value));
@@ -387,29 +399,32 @@ const RESOURCE_COLUMNS = [
         link.addEventListener('click', (event) => openResourcePanel(event, row));
         return link;
       } },
-    { key: 'hash', label: 'SHA-512', width: 300, render: (value) => {
+    { key: 'hash', label: 'SHA-512', width: 250, render: (value, row) => {
         const cell = el('span');
         // In the shadow DOM of the table: the button styled through CSSOM
         const copy = style(copyButton(value, 'Copy the SHA-512'), { marginLeft: '4px', padding: '2px 4px', border: '0',
             background: 'none', color: 'var(--vt-fg-muted)', cursor: 'pointer', verticalAlign: 'middle' });
         copy.querySelector('svg')?.setAttribute('width', '14');
         copy.querySelector('svg')?.setAttribute('height', '14');
-        // The whole hash, wrapped on several lines (never cut with an ellipsis)
-        cell.append(style(el('span', '', value), { ...mono, wordBreak: 'break-all', overflowWrap: 'anywhere' }), copy);
+        // The whole hash, wrapped on several lines (never cut with an ellipsis); then the
+        // magnifier alone: the other captures with this resource (words in its tooltip)
+        const others = button('', 'Other captures with this resource', (event) => openResourcePanel(event, row), row.more_page, 'info-circle', 'primary');
+        others.lastChild?.nodeType === Node.TEXT_NODE && others.lastChild.remove();
+        others.setAttribute('aria-label', 'Other captures with this resource');
+        others.target = '_blank';
+        others.rel = 'noopener';
+        Object.assign(others.style, { marginLeft: '4px', padding: '0 0.35rem', verticalAlign: 'middle' });
+        cell.append(style(el('span', '', value), { ...mono, wordBreak: 'break-all', overflowWrap: 'anywhere' }), copy, others);
         return cell;
     } },
-    { key: 'urlnode', label: 'Actions', width: 250, sortable: false, render: (value, row) => {
+    { key: 'urlnode', label: 'Actions', width: 230, sortable: false, render: (value, row) => {
         const cell = el('span');
-        const more = style(el('a', '', 'More info'), actionStyle);
-        more.href = row.more_page;
+        // The same buttons as everywhere (button(): an icon, outline, primary / secondary)
+        const more = button('Other captures', 'Show more information about this resource: the file and the other captures with it',
+                            (event) => openResourcePanel(event, row), row.more_page, 'info-circle', 'primary');
         more.target = '_blank';
         more.rel = 'noopener';
-        more.title = 'Show more information about this resource: the file and the other captures with it';
-        more.addEventListener('click', (event) => openResourcePanel(event, row));
-        const open = style(el('button', '', 'Open'), actionStyle);
-        open.type = 'button';
-        open.title = 'Show the URL that loaded it';
-        open.addEventListener('click', () => openUrlCard(value));
+        const open = button('Open', 'Show the URL that loaded it', () => openUrlCard(value), null, 'box-arrow-in-down-right');
         let download;
         if (row.embedded) {
             // An embedded resource is downloaded by its hash (POST, route get_ressource)
@@ -421,19 +436,157 @@ const RESOURCE_COLUMNS = [
             hash.type = 'hidden';
             hash.name = 'ressource_hash';
             hash.value = row.hash;
-            const submit = style(el('button', '', 'Download'), actionStyle);
+            const submit = button('Download', 'Download this embedded resource', null, null, 'download');
             submit.type = 'submit';
-            submit.title = 'Download this embedded resource';
             download.append(hash, submit);
         } else {
-            download = style(el('a', '', 'Download'), actionStyle);
-            download.href = row.download;
-            download.title = 'Download this resource';
+            download = button('Download', 'Download this resource', null, row.download, 'download');
         }
+        style(cell, { display: 'flex', flexWrap: 'wrap', gap: '4px', maxWidth: '100%' });
         cell.append(more, open, download);
+        // Pandora (module Pandora, row.pandora when it answers): the file analysed, its
+        // report in a new tab (submit_pandora, js/generic.js)
+        if (row.pandora && typeof submit_pandora === 'function') {
+            cell.append(button('Pandora', 'Submit this resource to Pandora, its analysis opens in a new tab',
+                               () => submit_pandora(value, row.hash, null, row.pandora), null, 'pandora'));
+        }
         return cell;
     } },
 ];
+
+// The table of the IP addresses (<vt-table>, IPs & DNS tab): the IP with its buttons
+// under it, where it was seen, its AS with its buttons under it
+// Buttons as everywhere on the capture page: js/components/actions.js (doc/ui/actions.md).
+// Icons by role: info (More info), whois, bgp, download, open
+const ICON_ROLES = { 'info-circle': 'info', 'card-text': 'whois', 'bar-chart-line': 'bgp', download: 'download', 'box-arrow-in-down-right': 'open' };
+const button = (text, title, onClick, href, icon = null, kind = 'secondary') =>
+    window.lkActions.button({ label: text, title, onClick, href, icon: ICON_ROLES[icon] || icon, primary: kind === 'primary' });
+const smallCopy = (value, label) => window.lkActions.copy(value, label);
+const under = (top, buttons) => {
+    const cell = el('div');
+    const line = style(el('div'), { marginBottom: '6px' });
+    line.append(...top);
+    const actions = style(el('div'), { display: 'flex', flexWrap: 'wrap', gap: '4px' });
+    actions.append(...buttons.filter(Boolean));
+    cell.append(line, actions);
+    return cell;
+};
+// The IP with its country flag and geolocation card (js/components/ip_geo.js, when
+// the module IPGeolookup is enabled)
+const ipNode = (ip) => {
+    const node = style(el('span', '', ip), { ...mono, fontWeight: '600' });
+    return window.lkIpGeo ? window.lkIpGeo.decorate(node, ip) : node;
+};
+const IP_COLUMNS = [
+    { key: 'ip', label: 'IP', width: 260, render: (value, row) => under(
+        [ipNode(value), smallCopy(value, 'Copy the IP')],
+        [button('Other captures', `Other captures with the IP ${value}`, (event) => {
+            const side = (typeof capturePage === 'function' ? capturePage() : null)?.lkSidePanel;
+            if (side?.openRemote?.('ipDetailsModal', row.more, `IP: ${value}`)) event.preventDefault();
+         }, row.more_page, 'info-circle', 'primary'),
+         row.whois && button('Whois', `Whois of ${value}`, (event) => { event.preventDefault(); openWhois(value, row.whois); }, row.whois, 'card-text'),
+         // BGP Ranking of the AS of this IP (module BGPRanking: row.bgp is null when it is off)
+         row.bgp_ip && (() => { const link = button('BGP Ranking', `BGP Ranking of ${value} (CIRCL): its AS and prefix over time, and their ranking`, null, row.bgp_ip, 'bar-chart-line');
+                             link.target = '_blank'; link.rel = 'noopener noreferrer'; return link; })()]) },
+    { key: 'seen', label: 'Seen in', width: 160, sortable: false, render: (value) => {
+        const cell = style(el('span'), { display: 'inline-flex', flexWrap: 'wrap', gap: '4px' });
+        const titles = { DNS: 'Answer of the standalone DNS query', Browser: 'Address the browser connected to', Cloudflare: 'Cloudflare network' };
+        (value || []).forEach(name => {
+            const chip = style(el('span', '', name), { padding: '0 8px', borderRadius: '999px', fontSize: '0.85em',
+                border: '1px solid currentColor', color: name === 'Browser' ? 'var(--vt-accent-fg)' : 'var(--vt-fg-muted)' });
+            chip.title = titles[name] || name;
+            cell.append(chip);
+        });
+        return cell;
+    } },
+    { key: 'asn', label: 'AS', width: 300, render: (value, row) => {
+        if (!value) return style(el('span', '', '—'), muted);
+        const top = [style(el('span', '', value), mono), smallCopy(value, 'Copy the AS')];
+        if (row.asn_name) top.push(el('br'), style(el('span', '', row.asn_name), muted));
+        return under(top, [
+            row.asn_whois && button('Whois', `Whois of ${value}`, (event) => { event.preventDefault(); openWhois(value, row.asn_whois); }, row.asn_whois, 'card-text'),
+            row.bgp && (() => { const link = button('BGP Ranking', `BGP Ranking of ${value} (CIRCL): how much malicious activity is seen in its networks`, null, row.bgp, 'bar-chart-line');
+                     link.target = '_blank'; link.rel = 'noopener noreferrer'; return link; })(),
+        ]);
+    } },
+];
+// ---- The cookies of a URL (<vt-table>, macros/node.html cookie_origins) ----
+// A value as it is: never cut (wrapped), its copy button after it; the special ones
+// styled like in the JSON viewers: empty, null / true / false / none, numbers, JSON
+const KEYWORD = 'var(--_syntax-keyword, var(--vt-syntax-keyword, #7a3ec8))';
+const NUMBER = 'var(--_syntax-number, var(--vt-syntax-number, #b45309))';
+function cookieValue(value) {
+    const cell = style(el('span'), { display: 'inline' });
+    const text = String(value ?? '');
+    const add = (node) => { cell.append(node, smallCopy(text, 'Copy the value')); return cell; };
+    if (!text) {
+        cell.append(style(el('span', '', '(empty)'), { ...muted, fontStyle: 'italic' }));
+        return cell;
+    }
+    const wrapped = { ...mono, wordBreak: 'break-all', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' };
+    if (/^(true|false|null|none|undefined)$/i.test(text.trim())) return add(style(el('span', '', text), { ...mono, color: KEYWORD }));
+    if (/^-?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(text.trim())) return add(style(el('span', '', text), { ...mono, color: NUMBER }));
+    // JSON, as it is or URL-encoded (%7B...): a JSON chip, the text as sent
+    let decoded = text;
+    try { decoded = decodeURIComponent(text); } catch { /* not encoded */ }
+    if (/^\s*[[{]/.test(decoded)) {
+        try {
+            // JSON (as it is or URL-encoded): shown as JSON, a tree that folds (<vt-json>);
+            // the copy keeps the value as it was sent
+            const data = JSON.parse(decoded);
+            const wrap = style(el('div'), { display: 'flex', alignItems: 'flex-start', gap: '4px' });
+            const tree = document.createElement('vt-json');
+            for (const [name, attr] of [['variant', 'simple'], ['view', 'tree'], ['max-height', '16rem'],
+                                        ['label', decoded === text ? 'JSON' : 'JSON, URL-encoded']]) {
+                tree.setAttribute(name, attr);
+            }
+            tree.data = data;
+            style(tree, { flex: '1 1 auto', minWidth: '0' });
+            wrap.append(tree, smallCopy(text, 'Copy the value as sent'));
+            return wrap;
+        } catch { /* not JSON */ }
+    }
+    return add(style(el('span', '', text), wrapped));
+}
+function cookieColumns(originLabel) {
+    return [
+        { key: 'name', label: 'Name', width: 220, render: (value, row) => under(
+            [style(el('span', '', value), { ...mono, fontWeight: '600', wordBreak: 'break-all' }), smallCopy(value, 'Copy the name')],
+            [button('Other captures', `Other captures with a cookie named ${value}`, (event) => {
+                const side = (typeof capturePage === 'function' ? capturePage() : null)?.lkSidePanel;
+                if (side?.openRemote?.('cookieNameModal', row.more, `Cookie: ${value}`)) event.preventDefault();
+            }, row.more_page, 'info-circle', 'primary')]) },
+        { key: 'value', label: 'Value', width: 420, sortable: false, render: (value) => cookieValue(value) },
+        { key: 'origin', label: originLabel, width: 200, render: (value, row) => {
+            if (!row.node) return style(el('span', '', value || '—'), muted);
+            // The node it comes from / goes to: shown in the tree
+            const locate = button(value, 'Show this node in the tree', () => (typeof capturePage === 'function' ? capturePage() : null)?.LocateNode(row.node), null, 'open');
+            return locate;
+        } },
+    ];
+}
+function setupCookieTables(root = document) {
+    root.querySelectorAll('[data-lk-cookies]').forEach(table => {
+        if (table.dataset.lkReady) return;
+        table.dataset.lkReady = 'true';
+        const data = table.nextElementSibling?.matches('[data-lk-cookies-data]') ? table.nextElementSibling : null;
+        const rows = JSON.parse(data?.textContent || '[]');
+        customElements.whenDefined('vt-table').then(() => {
+            table.columns = cookieColumns(table.dataset.lkOriginLabel || 'Origin');
+            table.data = rows;
+        });
+    });
+}
+
+function setupIps() {
+    const table = document.querySelector('[data-lk-ips]');
+    if (!table) return;
+    const rows = JSON.parse(document.getElementById('lk-node-ips-data')?.textContent || '[]');
+    customElements.whenDefined('vt-table').then(() => {
+        table.columns = IP_COLUMNS;
+        table.data = rows;
+    });
+}
 
 function setupResources() {
     const pane = document.getElementById('lk-node-resources');
@@ -566,6 +719,9 @@ function repaintVitrine(root) {
         });
     });
 }
+// The dialog itself: js/components/whois.js (shared with the Analysis panels of the capture page)
+const openWhois = (query, href) => window.lkWhois?.open(query, href);
+
 function setupRepaint() {
     // A tab of a URL card or of the node shown (Bootstrap), a folded section opened
     document.addEventListener('shown.bs.tab', (event) => {
@@ -579,6 +735,8 @@ function setupRepaint() {
 
 if (panel) {
     setupRepaint();
+    setupCookieTables();
+    setupIps();
     setupCopyButtons(document);
     setupDownloads(document);
     setupSummary();

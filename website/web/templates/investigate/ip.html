@@ -1,4 +1,6 @@
 {% from 'macros/investigate.html' import pivot_header, captures_section, pivot_section with context %}
+{% from 'macros/pdns.html' import pdns_table %}
+{% from 'macros/node.html' import bgp_ip_button with context %}
 
 {% if from_popup %}
 {# Standalone page (from_popup=True): site layout; otherwise an HTML fragment for the tree modals #}
@@ -9,28 +11,16 @@
 
 {% block content %}
 <div class="lk-pivot">
-{{ pivot_header('IP address', ip, description='Captures that contacted this IP address.', icon_name='pc-display-horizontal', ip=True,
-                 share_url=url_for('ip_details', ip=ip, from_popup=True), from_popup=from_popup) }}
+{% call pivot_header('IP address', ip, description='Captures that contacted this IP address.', icon_name='pc-display-horizontal', ip=True,
+                 share_url=url_for('ip_details', ip=ip, from_popup=True), from_popup=from_popup) %}
+  {# BGP Ranking of this IP (module BGPRanking), only when it is enabled #}
+  {{ bgp_ip_button(ip) }}
+{% endcall %}
 
 {% if circl_pdns_available %}
-{% call pivot_section('CIRCL Passive DNS', icon_name='clock-history') %}
-<details class="lk-pivot-details">
-  <summary>Show the Passive DNS records for this IP address</summary>
-  <div class="table-responsive">
-    <table id="CIRCL_pdns_table" name="CIRCL_pdns_table" class="table lk-pivot-table"
-           data-query="{{ip}}" data-live=true>
-      <thead>
-        <tr>
-          <th>First seen</th>
-          <th>Last seen</th>
-          <th>RR type</th>
-          <th class="text-break">R data</th>
-          <th class="text-break">RR name</th>
-        </tr>
-      </thead>
-    </table>
-  </div>
-</details>
+{# Passive DNS (module CIRCLPDNS): a vitrine table, shown directly (js/components/pdns.js) #}
+{% call pivot_section('Passive DNS', icon_name='clock-history') %}
+{{ pdns_table(ip) }}
 {% endcall %}
 {% endif %}
 

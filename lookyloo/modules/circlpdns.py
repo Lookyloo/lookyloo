@@ -27,7 +27,11 @@ class CIRCLPDNS(AbstractModule):
             self.logger.info('Missing credentials.')
             return False
 
-        self.pypdns = PyPDNS(basic_auth=(self.config['user'],
+        # url: CIRCL Passive DNS by default; any server speaking the Passive DNS Common
+        # Output Format (draft-dulaunoy-dnsop-passive-dns-cof) and its HTTP API can be used
+        url = self.config.get('url') or 'https://www.circl.lu/pdns/query'
+        self.pypdns = PyPDNS(url=url.rstrip('/'),
+                             basic_auth=(self.config['user'],
                                          self.config['password']),
                              useragent=get_useragent_for_requests(),
                              proxies=global_proxy_for_requests(),

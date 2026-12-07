@@ -266,3 +266,62 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
   border: 1px solid var(--lk-color-rule); border-radius: 10px; }
 .lk-exchange-skeleton vt-skeleton { display: block; --vt-skeleton-color: var(--lk-color-surface-2); --vt-skeleton-highlight: var(--lk-color-surface); }
 .lk-exchange-skeleton .lk-exchange-skeleton-gap { margin-top: var(--lk-space-3); }
+
+
+/* Chain of CNAMEs (DNS & IPs tab): the hostname, then each CNAME under an arrow */
+.lk-node-cnames { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--lk-space-2); }
+.lk-node-cnames li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lk-space-2); overflow-wrap: anywhere; }
+.lk-node-cnames li + li::before { content: "↳"; color: var(--lk-color-muted); }
+.lk-node-cname-start { color: var(--lk-color-muted); }
+
+/* Groups of cookies, folded: a clear bar (title, count, arrow), not a thin line */
+.lk-node-cookie-group { margin: 0 0 var(--lk-space-2); border: 1px solid var(--lk-color-rule); border-radius: var(--lk-radius-md, 8px);
+  background: var(--lk-color-surface); }
+.lk-node-cookie-group > summary {
+  display: flex; align-items: center; gap: var(--lk-space-2);
+  padding: var(--lk-space-3) var(--lk-space-4);
+  font-size: 0.95rem; font-weight: var(--lk-font-weight-semibold); color: var(--lk-color-ink);
+  list-style: none; cursor: pointer; border-radius: inherit;
+}
+.lk-node-cookie-group > summary::-webkit-details-marker { display: none; }
+.lk-node-cookie-group > summary::before {
+  content: ""; flex: none; width: 0.55rem; height: 0.55rem; margin-right: var(--lk-space-1);
+  border-right: 2px solid var(--lk-color-accent); border-bottom: 2px solid var(--lk-color-accent);
+  transform: rotate(-45deg); transition: transform var(--lk-transition-fast);
+}
+.lk-node-cookie-group[open] > summary::before { transform: rotate(45deg); }
+.lk-node-cookie-group > summary:hover { background: var(--lk-color-surface-2); }
+.lk-node-cookie-group[open] > summary { border-bottom: 1px solid var(--lk-color-rule); border-radius: var(--lk-radius-md, 8px) var(--lk-radius-md, 8px) 0 0; }
+.lk-node-cookie-group > vt-table { display: block; margin: var(--lk-space-3); }
+
+/* Every section of the tabs of a node on a card (URLs, Resources, Network, IPs: the tab;
+   DNS: each of its parts), so they read as blocks; the tables keep their own title */
+#lk-node-urls.tab-pane,
+#lk-node-resources.tab-pane,
+#lk-node-network.tab-pane,
+#lk-node-ips.tab-pane,
+#lk-node-dns.tab-pane {
+  padding: var(--lk-space-4);
+  border: 1px solid var(--lk-color-rule);
+  border-radius: var(--lk-radius-lg);
+  background: var(--lk-color-surface);
+  box-shadow: var(--lk-shadow-sm);
+}
+/* DNS: its parts in the one card of the tab, apart from each other */
+.lk-node-section-card + .lk-node-section-card { margin-top: var(--lk-space-5); }
+/* The card close under the tabs (the panel puts 24 px between its blocks) */
+.lk-node > .lk-panel-tabs + .tab-content { margin-top: -30px; }
+.lk-node-section-label { display: flex; align-items: center; gap: var(--lk-space-2); margin: 0 0 var(--lk-space-3);
+  font-weight: var(--lk-font-weight-semibold); color: var(--lk-color-ink); }
+.lk-node-section-label .bi { color: var(--lk-color-accent); }
+
+/* The figures (URLs, Bodies…) and the flags of a node: on the page, without the card of
+   their component around them (the figures keep their own tiles) */
+.lk-node-stats::part(container),
+.lk-node-stats::part(body) { border: 0; background: transparent; box-shadow: none; padding-inline: 0; }
+/* The tiles of the figures (URLs, Bodies…): white cards on the page */
+.lk-node-stats::part(stat) {
+  background: var(--lk-color-surface);
+  border: 1px solid var(--lk-color-rule);
+  box-shadow: var(--lk-shadow-sm);
+}
