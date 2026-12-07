@@ -123,7 +123,9 @@
             ]);
             if (data.error) { message(table, data.error); return; }
             if (!data.records?.length) { message(table, `Passive DNS has no record for ${query}.`); return; }
-            table.setAttribute('label', `${table.getAttribute('label') || 'Passive DNS'} (${data.records.length})`);
+            // A live query stops at a limit (the server cannot filter by date)
+            const count = data.truncated ? `${data.records.length}, the first ones only` : data.records.length;
+            table.setAttribute('label', `${table.getAttribute('label') || 'Passive DNS'} (${count})`);
             table.columns = COLUMNS;
             table.data = data.records;
             table.dataset.lkPdnsReady = 'true';

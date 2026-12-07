@@ -8,8 +8,8 @@ NS, MX…), when it was first and last seen, how many times. Module **CIRCLPDNS*
 "CIRCLPDNS": {"url": "https://www.circl.lu/pdns/query", "user": "…", "password": "…"}
 ```
 
-`url` is optional (CIRCL Passive DNS, https://www.circl.lu/services/passive-dns/, by
-default): any server speaking the Passive DNS Common Output Format
+`url` is required, CIRCL Passive DNS (https://www.circl.lu/services/passive-dns/) in
+`config/modules.json.sample`: any server speaking the Passive DNS Common Output Format
 (https://datatracker.ietf.org/doc/html/draft-dulaunoy-dnsop-passive-dns-cof) and its HTTP
 API can be used, a self-hosted one for instance.
 
@@ -19,7 +19,11 @@ A vitrine table, shown directly (not folded), `pdns_table(query, live)` of
 `macros/pdns.html`, filled by `js/components/pdns.js` (loaded by `layouts/main.html`; it
 loads vitrine only when such a table is on the page, also in panels opened later) from
 `/pdns_records/<query>?live=1` (`pdns_records` in `website/web/__init__.py`): the records
-as JSON, newest first, with the links each value can have on this instance.
+as JSON, newest first, with the links each value can have on this instance. A live
+query stops at 500 records, 10 s a request (`live_limit`, `live_timeout` of the module):
+the server cannot filter by date, all the records of a busy IP or domain would outlast
+the timeout of the web worker; `truncated` is then true and the label says "the first
+ones only".
 
 | Column | Shown |
 |---|---|

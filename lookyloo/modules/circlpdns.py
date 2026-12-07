@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+from itertools import islice
+
 from datetime import date
 from typing import TYPE_CHECKING
 from urllib.parse import urlparse
@@ -22,14 +24,22 @@ from .abstractmodule import AbstractModule
 
 class CIRCLPDNS(AbstractModule):
 
+    # A live query (web interface): at most this many records, each request at most
+    # this many seconds. The server cannot filter by date: a busy IP or domain has far
+    # more records, all fetched they would outlast the timeout of the web worker.
+    live_limit = 500
+    live_timeout = 10
+
     def module_init(self) -> bool:
         if not (self.config.get('user') and self.config.get('password')):
             self.logger.info('Missing credentials.')
             return False
 
-        # url: CIRCL Passive DNS by default; any server speaking the Passive DNS Common
-        # Output Format (draft-dulaunoy-dnsop-passive-dns-cof) and its HTTP API can be used
-        url = self.config.get('url') or 'https://www.circl.lu/pdns/query'
+        # url (config/modules.json): any server speaking the Passive DNS Common Output
+        # Format (draft-dulaunoy-dnsop-passive-dns-cof) and its HTTP API
+        if not (url := self.config.get('url')):
+            self.logger.info('Missing url.')
+            return False
         self.pypdns = PyPDNS(url=url.rstrip('/'),
                              basic_auth=(self.config['user'],
                                          self.config['password']),
@@ -45,12 +55,16 @@ class CIRCLPDNS(AbstractModule):
     def _get_live_passivedns(self, query: str) -> list[PDNSRecord] | None:
         # No cache, just get the records.
         try:
-            return [entry for entry in self.pypdns.iter_query(query) if isinstance(entry, PDNSRecord)]
+            records = self.pypdns.iter_query(query, page_size=self.live_limit, timeout=self.live_timeout)
+            return [entry for entry in islice(records, self.live_limit) if isinstance(entry, PDNSRecord)]
         except RateLimitError:
             self.logger.warning(f'CIRCL PDNS request hit ratelimit: {query}')
             return None
         except RequestsTimeout:
             self.logger.warning(f'CIRCL PDNS request timed out: {query}')
+            return None
+        except PDNSError as e:
+            self.logger.warning(f'CIRCL PDNS request failed ({query}): {e}')
             return None
 
     def get_passivedns(self, query: str, live: bool=False) -> list[PDNSRecord] | None:
