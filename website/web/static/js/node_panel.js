@@ -84,40 +84,132 @@ function setupSummary() {
 
 // ---- A URL card: its components are filled the first time it opens ----
 
+// Why the source of a body is not shown (Exchange tab, content part)
 const BODY_NOTES = {
     empty: '',
-    too_large: 'The body of the response is too large to be shown here: download it from the Content tab.',
-    binary: 'The body of the response is not text or an image: download it from the Content tab.',
+    too_large: 'The body is too large to be shown here: download it with the link above.',
+    binary: 'The body is not text or an image: download it with the link above.',
 };
 
-// Bodies longer than this are not given to <vt-http>: it coloured them at once (0.7 s for
-// 800 kB, the panel frozen), while they are in the Content tab, coloured when opened
-const HTTP_BODY_MAX = 64 * 1024;
+// The Cookie / Set-Cookie headers are in the Cookies tab, not repeated in the exchange
+const COOKIE_HEADERS = new Set(['cookie', 'set-cookie']);
+const certDate = (seconds) => (typeof seconds === 'number' ? new Date(seconds * 1000).toISOString().slice(0, 10) : '');
+
+// A table of name / value pairs (headers, query parameters), every value whole, its copy
+// button after it; the cookie headers send to the Cookies tab of the card
+function pairsTable(pairs, caption, card) {
+    const wrap = el('div', 'table-responsive');
+    const table = el('table', 'table lk-pivot-table lk-node-headers');
+    const cap = el('caption', 'visually-hidden', caption);
+    const body = el('tbody');
+    for (const { name, value } of pairs) {
+        const row = el('tr');
+        const key = el('th', 'lk-mono', name);
+        key.scope = 'row';
+        const cell = el('td', 'lk-mono');
+        if (COOKIE_HEADERS.has(String(name).toLowerCase())) {
+            const tab = card.querySelector('[id$="-cookies-tab"]');
+            const link = el(tab ? 'button' : 'span', 'lk-node-muted', tab ? 'In the Cookies tab' : 'Cookies of this URL');
+            if (tab) {
+                link.type = 'button';
+                link.classList.add('btn', 'btn-link', 'btn-sm', 'p-0');
+                link.title = 'Show the cookies of this URL';
+                link.addEventListener('click', () => bootstrap.Tab.getOrCreateInstance(tab).show());
+            }
+            cell.append(link);
+        } else {
+            cell.append(String(value ?? ''), ' ', copyButton(String(value ?? ''), `Copy the value of ${name}`));
+        }
+        row.append(key, cell);
+        body.append(row);
+    }
+    table.append(cap, body);
+    wrap.append(table);
+    return wrap;
+}
+
+function factRow(list, name, value) {
+    if (value === undefined || value === null || value === '') return;
+    list.append(el('dt', '', name), el('dd', '', String(value)));
+}
+
+// The exchange of a URL (Exchange tab): the connection (added to the server facts), the
+// request and the response with their headers; no body (Content), no cookie (Cookies),
+// no timings (Network)
+function renderExchange(card, entry) {
+    const connection = card.querySelector('[data-lk-connection]');
+    if (connection) {
+        factRow(connection, 'Port', entry._serverPort);
+        factRow(connection, 'HTTP version', entry.response?.httpVersion || entry.request?.httpVersion);
+        const tls = entry._securityDetails;
+        if (tls) {
+            factRow(connection, 'TLS', tls.protocol);
+            factRow(connection, 'Certificate', [tls.subjectName, tls.issuer && `issued by ${tls.issuer}`].filter(Boolean).join(', '));
+            const from = certDate(tls.validFrom), to = certDate(tls.validTo);
+            if (from || to) factRow(connection, 'Valid', `${from} → ${to}`);
+        }
+        if (!connection.children.length) connection.previousElementSibling?.remove(), connection.remove();
+    }
+    const view = card.querySelector('[data-lk-exchange]');
+    if (!view) return;
+    const request = entry.request || {};
+    const response = entry.response || {};
+
+    const req = el('section', 'lk-node-message');
+    req.append(el('h4', 'lk-node-subtitle', 'Request'));
+    const line = el('p', 'lk-node-start-line');
+    line.append(el('span', 'lk-node-method', request.method || ''), ' ', el('span', 'lk-mono', request.url || ''), ' ',
+                copyButton(request.url || '', 'Copy the URL'));
+    req.append(line);
+    if (request.queryString?.length) {
+        req.append(el('h5', 'lk-node-subsubtitle', `Query parameters (${request.queryString.length})`),
+                   pairsTable(request.queryString, 'Query parameters', card));
+    }
+    req.append(el('h5', 'lk-node-subsubtitle', `Headers (${(request.headers || []).length})`),
+               pairsTable(request.headers || [], 'Request headers', card));
+
+    const res = el('section', 'lk-node-message');
+    res.append(el('h4', 'lk-node-subtitle', 'Response'));
+    const status = el('p', 'lk-node-start-line');
+    const kind = `${Math.floor((response.status || 0) / 100)}xx`;
+    status.append(el('span', `lk-node-status is-${kind}`, `${response.status ?? ''} ${response.statusText || ''}`.trim()));
+    res.append(status,
+               el('h5', 'lk-node-subsubtitle', `Headers (${(response.headers || []).length})`),
+               pairsTable(response.headers || [], 'Response headers', card));
+    view.replaceChildren(req, res);
+    view.hidden = false;
+}
+
+// The posted data, in Content (Show the posted data)
+function showPosted(card, text) {
+    const viewer = card.querySelector('[data-lk-component="posted"]');
+    if (!viewer || !text) return;
+    viewer.content = text;
+    viewer.closest('[data-lk-posted]').hidden = false;
+}
 
 async function loadExchange(card) {
-    const http = card.querySelector('[data-lk-component="http"]');
-    const pane = http?.closest('.tab-pane');
-    if (!http) return;
-    // Hidden until it has its content (empty, it says "Nothing to display")
-    http.hidden = true;
+    const view = card.querySelector('[data-lk-exchange]');
+    const pane = view?.closest('.tab-pane');
+    if (!view) return;
     const waiting = exchangeLoading();
-    http.after(waiting);
+    view.after(waiting);
     try {
         const { entry, lookyloo } = await fetchJSON(card.dataset.exchange);
         const body = entry.response?.content;
-        const notes = [BODY_NOTES[lookyloo?.response_body] || ''];
-        // The exchange first, light: a long body only in the Content tab
-        let shown = entry;
-        if (body?.text && body.text.length > HTTP_BODY_MAX) {
-            shown = { ...entry, response: { ...entry.response, content: { ...body, text: '' } } };
-            notes.push('The body of the response is long: see it in the Content tab, Show the body.');
+        renderExchange(card, entry);
+        // Code to replay the request: the request only (the response and its body are not needed)
+        const http = card.querySelector('[data-lk-component="http"]');
+        if (http) {
+            http.content = JSON.stringify({ ...entry, response: { ...entry.response, content: { ...(body || {}), text: '' } } });
+            http.closest('[data-lk-code]').hidden = false;
         }
-        http.content = JSON.stringify(shown);
-        http.hidden = false;
-        waiting.remove();
-        if (lookyloo?.request_body === 'too_large') notes.push('The posted data is too large to be shown here: download it from the Content tab.');
-        showNote(pane, notes.filter(Boolean).join(' '));
-        // The body: coloured only when its section is opened (deferBody)
+        const content = card.querySelector('[id$="-exchange"].tab-pane');
+        const notes = [BODY_NOTES[lookyloo?.response_body] || ''];
+        if (lookyloo?.request_body === 'too_large') notes.push('The posted data is too large to be shown here: download it with its link.');
+        if (content) showNote(content, notes.filter(Boolean).join(' '));
+        showPosted(card, entry.request?.postData?.text);
+        // The body, in Content: coloured only when its section is opened (deferBody)
         deferBody(card, body);
     } catch (error) {
         showNote(pane, `Unable to load the request and the response: ${error.message}`);
@@ -126,7 +218,7 @@ async function loadExchange(card) {
     }
 }
 
-// The body in the Content tab: its folded section is shown at once, the source is
+// The body in the Exchange tab: its folded section is shown at once, the source is
 // coloured (showBody, the slow part) the first time it is opened, with the eyes meanwhile
 function deferBody(card, content) {
     const section = card.querySelector('[data-lk-body]');
@@ -184,7 +276,7 @@ function exchangeLoading() {
     return wrap;
 }
 
-// Body of the response in the Content tab: its source with colours, never rendered
+// Body of the response in the Exchange tab: its source with colours, never rendered
 const BODY_LANGUAGES = [
     [/html/, 'html'], [/javascript|ecmascript/, 'javascript'], [/css/, 'css'],
     [/json/, 'json'], [/xml|svg/, 'xml'],
@@ -323,9 +415,10 @@ function openUrlCard(urlnode) {
     bootstrap.Tab.getOrCreateInstance(document.getElementById('lk-node-tab-urls')).show();
     card.hidden = false;
     card.open = true;
-    const content = card.querySelector('[id$="-content-tab"]');
-    if (content) bootstrap.Tab.getOrCreateInstance(content).show();
-    card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    // The Exchange tab, scrolled to the content (the body of the response)
+    const exchange = card.querySelector('[id$="-exchange-tab"]');
+    if (exchange) bootstrap.Tab.getOrCreateInstance(exchange).show();
+    (card.querySelector('.lk-node-content') || card).scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
 // The table of the resources (<vt-table>): cells built as DOM nodes, values as text
