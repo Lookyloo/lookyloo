@@ -194,4 +194,8 @@ function setupScreenshotBlur() {
     spot.hidden = false;
   });
   frame?.addEventListener('pointerleave', () => { spot.hidden = true; });
+
+  // Always blurred on load: a browser can restore the slider of the last visit
+  // (reload, back), the image and the level must not disagree.
+  apply(100);
 }
