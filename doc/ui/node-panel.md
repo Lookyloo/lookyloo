@@ -26,7 +26,7 @@ helpers in `website/web/__init__.py` (`hostnode_popup`, `hostnode_summary`,
   redirects, redirect to nowhere, iFrame, WebSocket, only empty responses.
   **Final page** is the node that holds the page the browser showed at the end
   of the capture, after the redirects (`contains_rendered_urlnode`).
-- Five tabs: **URLs**, **Resources**, **Network**, **IPs**, **DNS**.
+- Six tabs: **URLs**, **Resources**, **Cookies**, **Network**, **IPs**, **DNS**.
 
 ## URLs
 
@@ -102,6 +102,16 @@ Everything the node loaded in one list (`summary.resources`, built by
 The page takes the whole width of the panel or the window (no centred
 `.container`).
 
+## Cookies
+
+Every cookie of the node in one `<vt-table>` (`#lk-node-cookies`, rows built in the
+template from the index of the capture, `setupNodeCookies()`): one row per cookie,
+URL and direction (sent; received: third party, sent later, never sent), the other
+nodes (where it was set, or where it was sent later) gathered in one cell, each a
+button that shows it in the tree; the name with *Other captures*, the whole value
+with its copy button, the URL a button that opens its card. The same data as the
+Cookies tab of each URL, all at once.
+
 ## Network
 
 `<vt-waterfall>` on the HAR entries of the node (loaded the first time the tab
@@ -128,9 +138,8 @@ components*); the waterfall keeps its own filters (type, text, third party).
 
 Like the screenshot ([screenshot-blur.md](screenshot-blur.md)), the images of a
 node can be shocking: they are **blurred when the panel opens**
-(`.lk-node.is-images-blurred`): the image of a body in the Exchange tab. *Unblur images* in the header (`#lk-node-blur`,
-`aria-pressed`, only when the node has images) shows them all, and blurs them
-again; a click on one image of the Exchange tab shows that one only.
+(`.lk-node.is-images-blurred`): the image of a body in the Exchange tab. No
+button in the header: a click on one image shows that one only.
 Nothing is remembered.
 
 ## More information about a resource

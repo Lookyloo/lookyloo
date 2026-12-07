@@ -230,7 +230,7 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-resource-actions > * { display: inline-block; margin-left: var(--lk-space-1); }
 .lk-node-resource-actions form { display: inline; }
 
-/* Images blurred at first (#lk-node-blur, js/node_panel.js, like the screenshot):
+/* Images blurred at first (js/node_panel.js, like the screenshot), a click on one shows it:
    Content tab and image bodies of the exchange; not the Resources gallery (icons, logos) */
 .lk-node.is-images-blurred .lk-node-image:not(.is-revealed) img { filter: blur(14px); }
 .lk-node.is-images-blurred .lk-node-image:not(.is-revealed) { cursor: zoom-in; overflow: hidden; }
