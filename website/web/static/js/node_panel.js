@@ -693,9 +693,12 @@ function nodeCookieColumns() {
     } };
     return [name, value,
         { key: 'direction', label: 'Direction', width: 150, render: (text) => style(el('span', '', text), muted) },
-        { key: 'url', label: 'URL', width: 260, render: (text, row) => {
-            const link = button(text, 'Show this URL, its request and response', () => openUrlCard(row.urlnode), null, 'open');
-            return style(link, { ...mono, whiteSpace: 'normal', wordBreak: 'break-all', textAlign: 'start' });
+        // The URL as text, its copy and Open buttons next to it (wrapped when narrow)
+        { key: 'url', label: 'URL', width: 320, render: (text, row) => {
+            const cell = style(el('div'), { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px' });
+            cell.append(style(el('span', '', text), { ...mono, wordBreak: 'break-all' }), smallCopy(text, 'Copy the URL'),
+                        button('Open', 'Show this URL, its request and response', () => openUrlCard(row.urlnode), null, 'open'));
+            return cell;
         } },
         nodes];
 }
