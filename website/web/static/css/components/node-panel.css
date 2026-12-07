@@ -169,26 +169,6 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-url-filter-icon { position: absolute; left: var(--lk-space-3); display: inline-flex; color: var(--lk-color-muted); pointer-events: none; }
 .lk-node-url-filter > .lk-node-small { flex: none; }
 
-/* Copy buttons (data-lk-copy, js/node_panel.js) */
-.lk-copy-button {
-  display: inline-flex;
-  align-items: center;
-  margin-left: var(--lk-space-1);
-  padding: 2px 4px;
-  border: 1px solid transparent;
-  border-radius: var(--lk-radius-sm);
-  background: none;
-  color: var(--lk-color-muted);
-  font-size: 0.85em;
-  line-height: 1;
-  vertical-align: middle;
-  cursor: pointer;
-}
-.lk-copy-button:hover { border-color: var(--lk-color-rule-strong); color: var(--lk-color-ink); }
-.lk-copy-button:focus-visible { outline: 2px solid var(--lk-focus-border); outline-offset: 1px; }
-.lk-copy-button.is-copied { color: var(--lk-color-success); }
-.lk-copy-button.is-copy-failed { color: var(--lk-color-danger); }
-.lk-node-copy-only .lk-copy-button { margin-left: 0; }
 .lk-node-body { margin-top: var(--lk-space-3); }
 
 /* More room between the parts of the panel (header, figures, flags, tabs) */
@@ -225,10 +205,6 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-chip.is-danger { border-color: var(--lk-color-danger); color: var(--lk-color-danger); }
 .lk-node-chip.is-success { border-color: var(--lk-color-success); color: var(--lk-color-success); }
 .lk-node-resources td { vertical-align: middle; }
-.lk-node-resource-name { max-width: 18rem; overflow-wrap: anywhere; }
-.lk-node-resource-actions { white-space: nowrap; }
-.lk-node-resource-actions > * { display: inline-block; margin-left: var(--lk-space-1); }
-.lk-node-resource-actions form { display: inline; }
 
 /* Images blurred at first (js/node_panel.js, like the screenshot), a click on one shows it:
    Content tab and image bodies of the exchange; not the Resources gallery (icons, logos) */
@@ -325,7 +301,6 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 
 /* Exchange of a URL (renderExchange in js/node_panel.js): request and response, their headers */
 .lk-node-start-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 .5rem; overflow-wrap: anywhere; }
-.lk-node-subsubtitle { font-size: .85rem; font-weight: 600; color: var(--lk-color-muted); margin: .75rem 0 .25rem; }
 .lk-node-code { margin-top: 1rem; }
 .lk-node-content { margin-top: 1.25rem; }
 
