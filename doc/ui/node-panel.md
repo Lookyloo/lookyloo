@@ -45,8 +45,7 @@ The components of a card are filled **the first time it opens**
 
 | Tab | Content |
 |-----|---------|
-| Exchange | Server IP (pivot page, whois), HTTP headers hash (pivot page); `<vt-http>`: request and response with their headers, bodies formatted by type (JSON, HTML, JS, CSS, form data, images), the generated code (curl, fetch, Python, HTTPie) and a **Connection** tab with the TLS details recorded by the browser. Secrets (cookies, tokens) are masked until the eye button shows them. |
-| Content | What Lookyloo knows (`macros/node.html`): the final page with a `<vt-diff>` when the address bar shows another URL, the redirect (Locate the target node), the rendered HTML and iFrames, the body (resource link, size, SHA-512, other captures with it, known content, **the image itself** for an image (route `get_ressource_preview`, lazy, on a checkerboard; also for embedded images), Pandora, context form) and its **source with colours in a `<vt-code>`, never rendered**, folded under *Show the body* (shown once the exchange is loaded); a JSON body is a `<vt-json>` tree instead, whose objects and arrays fold, with expand / collapse all, copy and download. Both have copy and download (`<URL node UUID>_body.<ext>`), the posted data, the downloaded file, the embedded resources. |
+| Exchange | One tab for the HTTP and the content, each piece of information once (no duplicate between them, none of the summary of the card: type, size, time). **Connection**: server IP (pivot page, whois, BGP Ranking), HTTP headers hash (pivot page), port, HTTP version, TLS, certificate (subject, issuer, validity) from the HAR entry. **Request**: method and URL (copy), query parameters, headers. **Response**: status, headers. Headers in Lookyloo tables (`renderExchange()` in `js/node_panel.js`, not `<vt-http>`, which always shows the bodies): every value whole with its copy button; the `Cookie` / `Set-Cookie` headers send to the Cookies tab instead of being repeated. Then what Lookyloo knows about the content (`macros/node.html`): the final page with a `<vt-diff>` when the address bar shows another URL, the redirect (Locate the target node), the rendered HTML and iFrames, the body of the response (resource link, SHA-512, other captures with it, known content, the image itself for an image, Pandora, context form) and its source with colours in a `<vt-code>` (a JSON body: a `<vt-json>` tree), never rendered, folded under *Show the body*; the posted data (info, download, its source under *Show the posted data*), the downloaded file, the embedded resources. Last, folded: *Code to replay the request* (`<vt-http view="code">`: curl, fetch, Python, HTTPie). The timings are in the Network tab. |
 | Cookies | `<vt-cookies>`: the `Set-Cookie` headers of the response checked (flags, SameSite, lifetime, party); then, from the index of the capture, the cookies sent (and the node that set them) and received (third party, sent later, never sent), each name a link to the other captures with it, each node a *Locate* button. Only when the URL has cookies. |
 | WebSocket | `<vt-log>`: the messages of the session, with their direction. Only when there are some. |
 
@@ -63,10 +62,8 @@ The components of a card are filled **the first time it opens**
   says it under the exchange. While it loads, the eyes of Lookyloo
   (`lkLoader`, js/components/loader.js) and the shape of an exchange
   (`<vt-skeleton>`) are shown where it will be.
-  The exchange is shown as soon as it arrives; a response body longer than
-  64 kB (`HTTP_BODY_MAX`) is not given to `<vt-http>` (it coloured it at once:
-  0.7 s for 800 kB, the panel frozen), a note says it is in the Content tab.
-  There, the body is coloured only the first time *Show the body* is opened
+  The exchange is shown as soon as it arrives (headers only); the body is
+  coloured only the first time *Show the body* is opened
   (`deferBody()`), with the eyes (*Colouring the body*) while it is done.
 - `GET /tree/<capture>/host/<node>/har` (`har_hostnode`): the HAR entries of all
   the URLs of the node, without bodies.
@@ -98,7 +95,7 @@ Everything the node loaded in one list (`summary.resources`, built by
   malicious*, size, number of other captures (opens the resource page), SHA-512
   in full (wrapped on several lines, never cut) with a copy button, and the actions **More info** (resource page in a tab of
   the side panel), **Open** (the URLs tab, the card of the URL that loaded it, on
-  its Content tab) and **Download** (a GET for a body, a POST of the hash for an
+  its Exchange tab, at the content) and **Download** (a GET for a body, a POST of the hash for an
   embedded resource, route `get_ressource`). The type buttons filter the table
   (`table.data`) and the gallery.
 
@@ -124,19 +121,16 @@ export.
 
 ## Search
 
-Every vitrine component of the page has its search bar (`search` attribute):
-exchange, cookies, WebSocket messages, body, DNS, diff;
-the waterfall has its own filters (type, text, third party).
+No search bar in the vitrine components (see *Headers of the vitrine
+components*); the waterfall keeps its own filters (type, text, third party).
 
 ## Images blurred at first
 
 Like the screenshot ([screenshot-blur.md](screenshot-blur.md)), the images of a
 node can be shocking: they are **blurred when the panel opens**
-(`.lk-node.is-images-blurred`): the image of a body in Content and the image
-bodies of the exchange
-(`vt-http::part(body-image)`). *Unblur images* in the header (`#lk-node-blur`,
+(`.lk-node.is-images-blurred`): the image of a body in the Exchange tab. *Unblur images* in the header (`#lk-node-blur`,
 `aria-pressed`, only when the node has images) shows them all, and blurs them
-again; a click on one image of the Content tab shows that one only.
+again; a click on one image of the Exchange tab shows that one only.
 Nothing is remembered.
 
 ## More information about a resource
@@ -163,7 +157,7 @@ when copied. The vitrine components have their own copy buttons (`variant="full"
 
 ## Resource content
 
-The JSON / text resources of the Content tab (links of `hash_icon`) open
+The JSON / text resources of the Exchange tab (links of `hash_icon`) open
 `#JsonRenderModal`: the content is shown in a `<vt-json>`, or a `<vt-code>` when
 it is not JSON, with a link to download it.
 
@@ -241,7 +235,7 @@ node in the tree). Values: empty, `null` / `true` / `false` / `none` and numbers
 styled like in the JSON viewers; JSON (as it is or URL-encoded) shown as JSON, a
 `<vt-json>` tree that folds, the copy giving the value as it was sent.
 
-Nothing is masked: `<vt-http mask-secrets="false">` and `<vt-cookies mask-values="false">`
+Nothing is masked: the header tables of the exchange, `<vt-http mask-secrets="false">` (code) and `<vt-cookies mask-values="false">`
 (vitrine masks credentials and cookie values by default, `••••••••0286`, also in its
 copies and downloads); an analyst needs the real values.
 

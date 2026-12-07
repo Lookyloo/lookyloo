@@ -23,12 +23,14 @@
                                      context_form, pandora_submit %}
 
 {% macro body_facts(tree_uuid, urlnode_uuid, mimetype, hash, size, occurrences, has_pandora,
-                    legitimacy, known_content, enable_context, seed) -%}
+                    legitimacy, known_content, enable_context, seed, show_size=True) -%}
 <dl class="lk-panel-facts lk-node-body-facts">
   <dt>Content</dt>
   <dd class="lk-node-resource">{{ hash_icon(tree_uuid=tree_uuid, urlnode_uuid=urlnode_uuid, mimetype=mimetype, h_ressource=hash, seed=seed) }}</dd>
+  {% if show_size %}
   <dt>Size</dt>
   <dd>{{ sizeof_fmt(size) }}</dd>
+  {% endif %}
   <dt>SHA-512</dt>
   <dd class="lk-mono">{{ shorten_string(hash, with_copy_button=True) }}</dd>
   <dt>Other captures</dt>
