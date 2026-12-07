@@ -705,16 +705,7 @@ function nodeCookieColumns() {
         }
         for (const [origin, uuids] of byHost) {
             if (!uuids.length) { cell.append(style(el('span', '', origin || '—'), muted)); continue; }
-            let next = 0;
-            const several = uuids.length > 1;
-            const btn = button(several ? `${origin} (${uuids.length} nodes)` : origin,
-                several ? `${uuids.length} nodes of ${origin} in the tree: each click shows the next one` : 'Show this node in the tree',
-                () => {
-                    (typeof capturePage === 'function' ? capturePage() : null)?.LocateNode(uuids[next]);
-                    if (several) btn.lastChild.textContent = `${origin} (${next + 1}/${uuids.length})`;
-                    next = (next + 1) % uuids.length;
-                }, null, 'open');
-            cell.append(btn);
+            cell.append(otherNodes(origin, uuids));
         }
         return cell;
     } };
@@ -728,6 +719,34 @@ function nodeCookieColumns() {
             return cell;
         } },
         nodes];
+}
+// The nodes of one hostname: its name shows the current one in the tree, ‹ › go to the
+// previous / next one (several nodes, 2/6), Details opens its details in the side panel
+function otherNodes(origin, uuids) {
+    const page = () => (typeof capturePage === 'function' ? capturePage() : null);
+    const group = style(el('span'), { display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px' });
+    const several = uuids.length > 1;
+    let current = 0;
+    const show = () => {
+        page()?.LocateNode(uuids[current]);
+        if (several) locate.lastChild.textContent = `${origin} (${current + 1}/${uuids.length})`;
+    };
+    const step = (delta) => { current = (current + delta + uuids.length) % uuids.length; show(); };
+    const locate = button(several ? `${origin} (${uuids.length} nodes)` : origin,
+        several ? `Show this node in the tree (${uuids.length} nodes of ${origin})` : 'Show this node in the tree',
+        show, null, 'open');
+    const details = button('Details', `Open the details of this node of ${origin} in the side panel`, () => {
+        const top = page();
+        top?.LocateNode?.(uuids[current]);
+        top?.lkTree?.openNode?.(uuids[current], origin);
+    }, null, 'info-circle');
+    if (several) {
+        group.append(button('‹', `Previous node of ${origin}`, () => step(-1)), locate,
+                     button('›', `Next node of ${origin}`, () => step(1)), details);
+    } else {
+        group.append(locate, details);
+    }
+    return group;
 }
 // One row per cookie, URL and direction: the other nodes gathered in one cell
 function groupNodeCookies(rows) {
