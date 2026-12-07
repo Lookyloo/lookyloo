@@ -1324,10 +1324,18 @@ class CaptureHide(Resource):  # type: ignore[misc]
 class CapturePrivate(Resource):  # type: ignore[misc]
 
     def post(self, capture_uuid: str) -> Response:
-        try:
-            success, seed = lookyloo.change_visibility(capture_uuid, visibility='private')
-        except Exception as e:
-            return make_response({'error': f'Unable to make capture private: {e}'}, 400)
+        cache = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
+        seed: str | None = None
+        # Fails if private and seed missing
+        if cache.private:
+            # capture already private, just make a seed
+            seed, expire = lookyloo.add_seed(capture_uuid, None)
+        else:
+            try:
+                success, seed = lookyloo.change_visibility(capture_uuid, visibility='private')
+            except Exception as e:
+                api.logger.warning(f'Unable to make capture private: {e}')
+                return make_response({'error': 'Unable to make capture private'}, 400)
         return make_response({'info': f'Capture {capture_uuid} successfully made private.',
                               'seed': seed})
 
