@@ -36,6 +36,7 @@
    search-open) and the filter button; the label stays their accessible name */
 vt-table.lk-vitrine::part(title) { display: none; }
 
-/* The "more columns on the right" indicator only in the side panel of the capture
-   page, where a click widens the panel (js/side_panel.js); not on the pages */
-vt-table.lk-vitrine:not(#lk-side-panel vt-table)::part(more-indicator) { display: none; }
+/* The "more columns on the right" indicator (the blue line on the right of a table
+   that does not show all its columns) on every vitrine table: a click widens the side
+   panel when the table is in it (js/side_panel.js, also from the details of a node in
+   its frame: js/node_panel.js), else the columns are fitted to the room there is */

@@ -722,8 +722,21 @@ function setupRepaint() {
     }, true);
 }
 
+// ---- The "more columns" indicator of the tables (blue line on their right) ----
+// In a tab of the side panel (this page is in its frame): a click widens the panel by
+// what the table misses; at its widest, or in a window of its own, vitrine fits the
+// columns to the room there is (vt-table-fit not cancelled)
+function setupTableFit() {
+    document.addEventListener('vt-table-fit', (event) => {
+        let side = null;
+        try { side = window.parent !== window ? window.parent.lkSidePanel : null; } catch { /* another origin */ }
+        if (side?.widen?.(event.detail.missing)) event.preventDefault();
+    });
+}
+
 if (panel) {
     setupRepaint();
+    setupTableFit();
     setupCookieTables();
     setupIps();
     setupCopyButtons(document);
