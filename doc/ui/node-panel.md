@@ -65,6 +65,12 @@ The components of a card are filled **the first time it opens**
   The exchange is shown as soon as it arrives (headers only); the body is
   coloured only the first time *Show the body* is opened
   (`deferBody()`), with the eyes (*Colouring the body*) while it is done.
+- The HAR file(s) of a capture are read once per worker and kept in memory without
+  the bodies (`_read_har_files()` in `lookyloo/lookyloo.py`, LRU of 16 captures, read
+  again when a file changes): the Network tab and each exchange then answer in a few
+  ms instead of about 0.6 s for a HAR of 50 MB. The first call of a worker also
+  loads the tree of the capture (several seconds for a large capture), like every
+  page of the capture.
 - `GET /tree/<capture>/host/<node>/har` (`har_hostnode`): the HAR entries of all
   the URLs of the node, without bodies.
 
