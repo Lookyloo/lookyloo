@@ -35,7 +35,7 @@ def main() -> None:
         # we need to keep the cmdline for the restart
         # And if it doesn't exist, we want to inform the user.
         for name, numbers, pids, dead_pids in AbstractManager.is_running():
-            if name == args.script:
+            if name == args.script and pids:
                 to_restart = _get_cmdline(pids.pop())
                 break
         else:
