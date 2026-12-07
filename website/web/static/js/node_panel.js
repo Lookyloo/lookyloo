@@ -98,7 +98,7 @@ const certDate = (seconds) => (typeof seconds === 'number' ? new Date(seconds * 
 // button after it; the cookie headers send to the Cookies tab of the card
 function pairsTable(pairs, caption, card) {
     const wrap = el('div', 'table-responsive');
-    const table = el('table', 'table lk-pivot-table lk-node-headers');
+    const table = el('table', 'lk-node-headers');
     const cap = el('caption', 'visually-hidden', caption);
     const body = el('tbody');
     for (const { name, value } of pairs) {
@@ -125,6 +125,26 @@ function pairsTable(pairs, caption, card) {
     table.append(cap, body);
     wrap.append(table);
     return wrap;
+}
+
+// The URL taken apart, as text: the origin muted, the path, then each query parameter
+// (its name in the accent colour, its value), the fragment muted
+function urlView(url) {
+    const node = el('code', 'lk-node-url-view');
+    let parsed = null;
+    try { parsed = new URL(url); } catch { /* not a URL: shown as it is */ }
+    if (!parsed) { node.textContent = url; return node; }
+    node.append(el('span', 'is-origin', `${parsed.protocol}//${parsed.host}`), el('span', 'is-path', parsed.pathname));
+    if (parsed.search) {
+        parsed.search.slice(1).split('&').forEach((pair, index) => {
+            const at = pair.indexOf('=');
+            node.append(el('span', 'is-sep', index ? '&' : '?'),
+                        el('span', 'is-key', at === -1 ? pair : pair.slice(0, at)));
+            if (at !== -1) node.append(el('span', 'is-sep', '='), el('span', 'is-value', pair.slice(at + 1)));
+        });
+    }
+    if (parsed.hash) node.append(el('span', 'is-hash', parsed.hash));
+    return node;
 }
 
 function factRow(list, name, value) {
@@ -176,7 +196,7 @@ function renderExchange(card, entry) {
     };
 
     const line = el('p', 'lk-node-start-line');
-    line.append(el('span', 'lk-node-method', request.method || ''), ' ', el('span', 'lk-mono', request.url || ''), ' ',
+    line.append(el('span', 'lk-node-method', request.method || ''), urlView(request.url || ''),
                 copyButton(request.url || '', 'Copy the URL'));
     const req = message('Request', 'request', line);
     if (request.queryString?.length) {
@@ -233,7 +253,7 @@ async function loadExchange(card) {
             http.content = JSON.stringify({ ...entry, response: { ...entry.response, content: { ...(body || {}), text: '' } } });
             http.closest('[data-lk-code]').hidden = false;
         }
-        const content = card.querySelector('[id$="-exchange"].tab-pane');
+        const content = card.querySelector('[id$="-body"].tab-pane');
         const notes = [BODY_NOTES[lookyloo?.response_body] || ''];
         if (lookyloo?.request_body === 'too_large') notes.push('The posted data is too large to be shown here: download it with its link.');
         if (content) showNote(content, notes.filter(Boolean).join(' '));
