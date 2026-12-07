@@ -259,3 +259,20 @@ the parts of the DNS tab (Passive DNS, DNS queries, Chain of CNAMEs,
 (`<vt-stats>`) sit on the page, without the card of their component (`::part(body)`,
 `::part(container)`), each tile a white card (`::part(stat)`); the flags (`<vt-tags>`,
 Final page, Redirects…) keep their white card.
+
+## Headers of the vitrine components
+
+Every vitrine component of the node page keeps only its **Download** button, on the
+left (`setupCleanHeaders()` in `js/node_panel.js`, also for the components created
+later: exchange, bodies, JSON cells, whois dialog; CSS in `node-panel.css`):
+
+- no search, full screen, copy, wrap toggle, blue dot, title or badge
+  (`search`, `fullscreen`, `copy`, `wrap-toggle`, `dot`, `badge` set to `false`;
+  the title hidden with `::part(title)`, the toolbar first with `::part(toolbar)`);
+- the tables (`<vt-table>`: resources, IPs, cookies, Passive DNS): the `simple`
+  preset with the header and Download back on, without the `filters` attribute
+  (vitrine shows the funnel as soon as it is there, even as `"false"`), no column
+  menus, chooser, density or shortcuts;
+- the exchange and the Set-Cookie checks keep their copy buttons at the end of the
+  rows (`copy` stays on), their other copy buttons hidden by the CSS;
+- nothing left in the header (`<vt-dns>`, `<vt-cookies>`: no Download): no header.

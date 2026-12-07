@@ -734,7 +734,45 @@ function setupTableFit() {
     });
 }
 
+// ---- Headers of the vitrine components: only the Download button, on the left ----
+// No search, full screen, filters, columns, density or shortcuts buttons, no blue dot,
+// title or badge (the CSS hides the title and puts the toolbar first: node-panel.css).
+// Copy: off, except where it also gives the copy buttons at the end of the rows (the
+// exchange, the cookies), whose header copy button is hidden by the CSS instead.
+const KEEP_ROW_COPY = new Set(['VT-HTTP', 'VT-COOKIES']);
+const NO_HEADER = new Set(['VT-STATS', 'VT-TAGS', 'VT-SKELETON', 'VT-GALLERY']);
+const NO_DOWNLOAD = new Set(['VT-DNS', 'VT-COOKIES']);
+function cleanHeader(node) {
+    if (!node.tagName?.startsWith('VT-') || NO_HEADER.has(node.tagName)) return;
+    const off = ['search', 'fullscreen', 'dot', 'badge'];
+    if (!KEEP_ROW_COPY.has(node.tagName)) off.push('copy');
+    // The funnel of a table is shown when its column menus or filters are on, or when it
+    // has a filters attribute at all (even "false"): the simple preset (neither), no
+    // filters attribute, the header back on for the Download button
+    if (node.tagName === 'VT-TABLE') {
+        off.push('column-chooser', 'density-toggle', 'shortcuts');
+        node.removeAttribute('filters');
+        if (node.getAttribute('variant') !== 'simple') node.setAttribute('variant', 'simple');
+        for (const name of ['header', 'download']) if (node.getAttribute(name) !== 'true') node.setAttribute(name, 'true');
+    }
+    // Nothing left to put in the header (no Download: the DNS answers, the cookies): no header
+    if (NO_DOWNLOAD.has(node.tagName)) off.push('header');
+    // The source of a body: wrapped already, no button to switch it
+    if (node.tagName === 'VT-CODE') off.push('wrap-toggle');
+    for (const name of off) if (node.getAttribute(name) !== 'false') node.setAttribute(name, 'false');
+}
+function setupCleanHeaders() {
+    document.querySelectorAll('*').forEach(cleanHeader);
+    // The components created later (exchange, bodies, JSON cells, whois dialog...)
+    new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(added => {
+        if (added.nodeType !== Node.ELEMENT_NODE) return;
+        cleanHeader(added);
+        added.querySelectorAll('*').forEach(cleanHeader);
+    }))).observe(document.body, { childList: true, subtree: true });
+}
+
 if (panel) {
+    setupCleanHeaders();
     setupRepaint();
     setupTableFit();
     setupCookieTables();
