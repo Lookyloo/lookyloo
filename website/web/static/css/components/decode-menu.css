@@ -119,3 +119,45 @@
   background: var(--bs-primary, #1d4ed8);
   color: #fff;
 }
+
+/* Titles of the parts of the menu (Search on Lookyloo, Decode) */
+.lk-decode-section {
+  padding: 4px 10px 2px;
+  color: var(--bs-secondary-color, #6b6b6b);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* The value searched, under the kind */
+.lk-decode-detail {
+  display: block;
+  max-width: 20rem;
+  overflow: hidden;
+  color: var(--bs-secondary-color, #6b6b6b);
+  font-family: var(--bs-font-monospace, monospace);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Search on Lookyloo: the sections the selection looks like */
+.lk-decode-item.is-detected {
+  font-weight: 600;
+}
+
+.lk-decode-badge {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bs-primary-bg-subtle, #ebeffe);
+  color: var(--bs-primary-text-emphasis, #1d4ed8);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.lk-decode-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
