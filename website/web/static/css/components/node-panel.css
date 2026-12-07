@@ -253,19 +253,6 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 /* "More info" next to a value (macros/node.html, more_info_button) */
 .lk-node-more { padding: 0 var(--lk-space-2); font-size: var(--lk-font-size-xs); vertical-align: baseline; }
 
-/* While the request and the response of a URL load (js/node_panel.js): eyes, then a skeleton */
-.lk-exchange-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--lk-space-4);
-  padding: var(--lk-space-4) 0;
-  color: var(--lk-color-muted);
-}
-.lk-exchange-skeleton { display: flex; flex-direction: column; gap: 12px; align-self: stretch; padding: var(--lk-space-4);
-  border: 1px solid var(--lk-color-rule); border-radius: 10px; }
-.lk-exchange-skeleton vt-skeleton { display: block; --vt-skeleton-color: var(--lk-color-surface-2); --vt-skeleton-highlight: var(--lk-color-surface); }
-.lk-exchange-skeleton .lk-exchange-skeleton-gap { margin-top: var(--lk-space-3); }
 
 
 /* Chain of CNAMEs (DNS & IPs tab): the hostname, then each CNAME under an arrow */
