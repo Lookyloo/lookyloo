@@ -2,8 +2,7 @@
 // web components. Data that needs no request is in #lk-node-data (hostnode_summary,
 // website/web/__init__.py); the rest is fetched when it is first shown:
 //   - a URL card, when it opens: its exchange (route urlnode_exchange) in <vt-http>,
-//     its response headers in <vt-headers>, the URL in <vt-url>, its Set-Cookie
-//     headers in <vt-cookies>, its WebSocket messages in <vt-log>;
+//     its Set-Cookie headers in <vt-cookies>, its WebSocket messages in <vt-log>;
 //   - the Network tab: the HAR entries of the node (route har_hostnode) in <vt-waterfall>;
 //   - the content of a JSON / text resource (#JsonRenderModal) in <vt-json> / <vt-code>.
 // Every value is given to the components as text or JSON, never as HTML.
@@ -12,8 +11,6 @@ import './components/vitrine.js';
 import '../vendor/vitrine/esm/vt-stats.js';
 import '../vendor/vitrine/esm/vt-tags.js';
 import '../vendor/vitrine/esm/vt-http.js';
-import '../vendor/vitrine/esm/vt-headers.js';
-import '../vendor/vitrine/esm/vt-url.js';
 import '../vendor/vitrine/esm/vt-cookies.js';
 import '../vendor/vitrine/esm/vt-log.js';
 import '../vendor/vitrine/esm/vt-waterfall.js';
@@ -263,14 +260,6 @@ function setupUrl(card) {
     card.dataset.lkReady = 'true';
     const info = nodeData.urls?.[card.dataset.urlnode];
     if (!info) return;
-
-    const headers = card.querySelector('[data-lk-component="headers"]');
-    if (headers) {
-        headers.data = { response: { status: info.status, httpVersion: info.http_version,
-                                     headers: info.headers.map(h => ({ name: h.name, value: oneLine(h.value) })) } };
-    }
-    const url = card.querySelector('[data-lk-component="url"]');
-    if (url) url.content = oneLine(info.url);
 
     const cookies = card.querySelector('[data-lk-component="cookies"]');
     if (cookies && info.set_cookie.length) {
