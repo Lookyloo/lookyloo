@@ -749,15 +749,15 @@
            in one click (js/tree_modals.js, doc/ui/screenshot-blur.md) #}
         <div class="lk-shot-blur" id="screenshotBlur">
           <label class="lk-shot-blur-level" for="blurLevel">{{ render_icon('eye-slash') }} Blur
-            <input type="range" class="form-range" id="blurLevel" min="0" max="100" step="1" value="100">
+              <input type="range" class="form-range" id="blurLevel" min="0" max="100" step="1" value="{% if blur_screenshot %}100{%else%}0{%endif%}">
             <output id="blurLevelValue" for="blurLevel">100%</output></label>
           <button type="button" class="btn btn-outline-primary btn-sm" id="spotlightScreenshot" aria-pressed="false"
                   title="A clear circle follows the mouse over the blurred screenshot">{{ render_icon('bullseye') }} Spotlight</button>
-          <button type="button" class="btn btn-outline-primary btn-sm" id="blurScreenshot" aria-pressed="true">{{ render_icon('eye') }} <span>Unblur</span></button>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="blurScreenshot" aria-pressed={% if blur_screenshot %}"true"{%else%}"false"{%endif%}>{{ render_icon('eye') }} <span>{% if blur_screenshot %}Unblur{%else%}Blur{%endif%}</span></button>
         </div>
         <div class="lk-shot-frame" id="screenshotFrame">
           <img src="{{ url_for('image', tree_uuid=tree_uuid, width=1024 if screenshot_too_big else '', seed=seed) }}"
-               class="img-fluid blur" id="screenshot" alt="Screenshot of the rendered page"/>
+               class="img-fluid {% if blur_screenshot %}blur{%endif%}" id="screenshot" alt="Screenshot of the rendered page"/>
           <img src="{{ url_for('image', tree_uuid=tree_uuid, width=1024 if screenshot_too_big else '', seed=seed) }}"
                class="lk-shot-spot" id="screenshotSpot" alt="" aria-hidden="true" hidden/>
         </div>
