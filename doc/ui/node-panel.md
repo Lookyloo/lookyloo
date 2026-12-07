@@ -288,3 +288,12 @@ later: exchange, bodies, JSON cells, whois dialog; CSS in `node-panel.css`):
 - the exchange and the Set-Cookie checks keep their copy buttons at the end of the
   rows (`copy` stays on), their other copy buttons hidden by the CSS;
 - nothing left in the header (`<vt-dns>`, `<vt-cookies>`: no Download): no header.
+
+## A URL alone (page or window)
+
+At the top of each URL card, **Open in a page** (new tab) and **Open in a window** (a
+browser window of its own, `setupUrlWindows()` in `js/node_panel.js`) show that URL
+alone: the same route as the node with `?url=<uuid of the URL node>`
+(`hostnode_popup()`), its card open, the URL as title (*Of the node …*), without the
+figures, the flags and the tabs of the node (`.lk-node.is-single-url`). *Locate in
+tree* still works from the window (through `window.opener`). A URL not in the node: 404.

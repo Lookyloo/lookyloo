@@ -1374,6 +1374,12 @@ def hostnode_summary(hostnode: HostNode, urls: list[dict[str, Any]]) -> dict[str
 def hostnode_popup(tree_uuid: str, node_uuid: str) -> str | WerkzeugResponse | Response:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     hostnode, urls = get_hostnode_investigator(capture, node_uuid)
+    # One URL of the node alone (?url=<uuid of the URL node>): its card as a page of its own
+    single_url: dict[str, Any] | None = None
+    if (url_uuid := request.args.get('url')):
+        single_url = next((url for url in urls if url['url_object'].uuid == url_uuid), None)
+        if single_url is None:
+            abort(404, 'This URL is not in this node.')
 
     url_in_address_bar: str | None = None
     diff: str | None = None
@@ -1386,6 +1392,11 @@ def hostnode_popup(tree_uuid: str, node_uuid: str) -> str | WerkzeugResponse | R
         if url_in_address_bar and url_in_address_bar != urls[0]['url_object'].name:
             d = Differ()
             diff = '\n'.join(d.compare([urls[0]['url_object'].name], [url_in_address_bar]))
+    if single_url is not None:
+        # The final page is the first URL of the node only
+        if single_url is not urls[0]:
+            url_in_address_bar, diff = None, None
+        urls = [single_url]
     return render_template('tree/hostname_popup.html',
                            tree_uuid=tree_uuid,
                            seed=session['known_private'].get(tree_uuid),
@@ -1394,6 +1405,7 @@ def hostnode_popup(tree_uuid: str, node_uuid: str) -> str | WerkzeugResponse | R
                            last_url_in_address_bar=url_in_address_bar,
                            last_url_diff=diff,
                            urls=urls,
+                           single_url=single_url,
                            dns_records=hostnode_dns_records(hostnode),
                            summary=hostnode_summary(hostnode, urls),
                            has_pandora=lookyloo.pandora.available,

@@ -14,7 +14,7 @@
 {% from 'macros/macros.html' import pandora_submit %}
 {% from 'macros/pdns.html' import pdns_table %}
 
-{% block title %}Details for {{ hostnode.idna or hostnode.name }}{% endblock %}
+{% block title %}{% if single_url %}URL {{ single_url['url_object'].name }}{% else %}Details for {{ hostnode.idna or hostnode.name }}{% endif %}{% endblock %}
 
 {% block styles %}
   {{ super() }}
@@ -52,12 +52,17 @@
 <script type="application/json" id="lk-node-data">{{ {'stats': summary.stats, 'flags': summary.flags,
                                                       'urls': summary.urls, 'dns': dns_records} | tojson }}</script>
 
-<div class="lk-panel lk-node is-images-blurred" data-hostnode="{{ hostnode_uuid }}"
+{# ?url=<uuid>: one URL of the node alone, its card open, as a page of its own (no figures, no tabs) #}
+<div class="lk-panel lk-node is-images-blurred{% if single_url %} is-single-url{% endif %}" data-hostnode="{{ hostnode_uuid }}"
      data-har="{{ url_for('har_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}">
 
-  {% call panel_header('Node', hostnode.idna or hostnode.name,
-                       description=('Punycode: ' ~ hostnode.name) if hostnode.idna else None,
-                       icon_name='hdd-network', copy=hostnode.name, copy_label='Copy the hostname') %}
+  {% if single_url %}
+  {% set header_args = ('URL', single_url['url_object'].name, 'Of the node ' ~ (hostnode.idna or hostnode.name), 'link-45deg', single_url['url_object'].name, 'Copy the URL') %}
+  {% else %}
+  {% set header_args = ('Node', hostnode.idna or hostnode.name, ('Punycode: ' ~ hostnode.name) if hostnode.idna else None, 'hdd-network', hostnode.name, 'Copy the hostname') %}
+  {% endif %}
+  {% call panel_header(header_args[0], header_args[1], description=header_args[2],
+                       icon_name=header_args[3], copy=header_args[4], copy_label=header_args[5]) %}
     <button type="button" class="btn btn-primary btn-sm locateInTree" data-hostnode="{{ hostnode_uuid }}"
             title="Show this node in the tree">{{ render_icon('crosshair') }} Locate in tree</button>
     {# The other captures with this hostname: a tab of the side panel, like every More info #}
@@ -163,7 +168,7 @@
 
     {# ---------- URLs: one folding card per URL, its components built when it opens ---------- #}
     <div class="tab-pane fade show active" id="lk-node-urls" role="tabpanel" aria-labelledby="lk-node-tab-urls">
-      {% if urls|length > 1 %}
+      {% if urls|length > 1 and not single_url %}
       {# Filter of the cards: URL, method, status, type (js/node_panel.js, setupUrlFilter) #}
       <div class="lk-node-url-filter">
         <label class="visually-hidden" for="lk-node-url-filter">Filter the URLs</label>
@@ -208,6 +213,16 @@
 
         <div class="lk-node-url-body">
           {% set id = 'lk-u-' ~ u.uuid %}
+          {% if not single_url %}
+          {# This URL alone, as a page of its own: in a new tab, or in a window (js/node_panel.js, setupUrlWindows) #}
+          {% set alone = url_for('hostnode_popup', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, url=u.uuid) %}
+          <div class="lk-node-url-open">
+            <a href="{{ alone }}" target="_blank" rel="noopener"
+               title="This URL alone, in a new tab">{{ render_icon('box-arrow-up-right') }} Open in a page</a>
+            <a href="{{ alone }}" data-lk-window
+               title="This URL alone, in a window of its own">{{ render_icon('window-stack') }} Open in a window</a>
+          </div>
+          {% endif %}
           <ul class="nav nav-tabs lk-panel-tabs lk-node-url-tabs" role="tablist">
             {% for key, label, icon_name, shown in [
                 ('exchange', 'Exchange', 'arrow-down-up', True),

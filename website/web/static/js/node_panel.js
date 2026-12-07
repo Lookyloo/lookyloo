@@ -52,6 +52,18 @@ function setupCopyButtons(root) {
 
 // ---- Downloads of content written in the page (rendered iFrames): data-lk-download="<base64>" ----
 // A Blob URL, not a data: URL: browsers block the data: links in a frame (side panel)
+// "Open in a window" of a URL card: the URL alone in a browser window of its own
+function setupUrlWindows() {
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest?.('a[data-lk-window]');
+        if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        const width = Math.min(1100, screen.availWidth - 40);
+        const height = Math.min(900, screen.availHeight - 40);
+        window.open(link.href, `lk-url-${link.closest('[data-urlnode]')?.dataset.urlnode || ''}`,
+                    `popup,width=${width},height=${height}`);
+    });
+}
 function setupDownloads(root) {
     root.querySelectorAll('[data-lk-download]').forEach(button => button.addEventListener('click', () => {
         const bytes = Uint8Array.from(atob(button.dataset.lkDownload), c => c.charCodeAt(0));
@@ -957,6 +969,7 @@ if (panel) {
     setupIps();
     setupCopyButtons(document);
     setupDownloads(document);
+    setupUrlWindows();
     setupSummary();
     setupUrls();
     setupUrlFilter();

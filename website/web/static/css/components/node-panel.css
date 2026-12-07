@@ -369,3 +369,31 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 /* The Body tab of a URL: one card, its parts folded */
 .lk-node-body-card { margin-top: .5rem; }
 .lk-node-body-card > .lk-node-section:first-child { border-top: 0; }
+
+/* One URL alone (?url=<uuid>, a page or a window of its own): its card only */
+.lk-node.is-single-url .lk-node-stats,
+.lk-node.is-single-url .lk-node-flags,
+.lk-node.is-single-url > .nav-tabs {
+  display: none;
+}
+
+/* Open a URL in a page / a window of its own, at the top of its card */
+.lk-node-url-open {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 0.8125rem;
+}
+
+.lk-node-url-open a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--lk-color-muted, #6b6b6b);
+  text-decoration: none;
+}
+
+.lk-node-url-open a:hover {
+  color: var(--lk-color-accent, #1d4ed8);
+}
