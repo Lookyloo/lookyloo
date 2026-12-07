@@ -1,9 +1,19 @@
-# Decode menu (right click on a selection)
+# Right click on a selection: search and decode
 
 On every page (loaded by `layouts/main.html`, so in the side panel and the node
 details too), select a text and right click it: a small menu replaces the one of the
 browser.
 
+- **Search on Lookyloo…**: a second menu with every pivot section: IP, Hostname, URL,
+  Resource (body SHA-512), Favicon (SHA-512), HTTP headers hash, Cookie name. The ones
+  the selection looks like come first, marked *detected*: an IPv4 / IPv6, a URL (and its
+  hostname or IP), a hostname (an IDN in punycode, the last dot removed), `hhh:…`, a
+  SHA-512 (resource and favicon), else a short token (cookie name). Every other section
+  stays a choice, under *Other sections*; Resource and Favicon only for a SHA-512. On the
+  tree page (and from the node details in its side panel), the section opens in the side
+  panel (`lkSidePanel.openRemote`); elsewhere in a new tab. The pages come from
+  `url_for` (`#lk-search-routes` in `layouts/main.html`), the URL page with the URL in
+  URL-safe Base64, like the search page.
 - **Decode Base64**: standard and URL-safe (`-` `_`), spaces and line breaks ignored,
   missing `=` padding accepted.
 - **Decode URL (%XX)**: `decodeURIComponent`, a `+` read as a space.

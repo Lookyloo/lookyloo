@@ -105,6 +105,15 @@
             {{get_sri('static', 'js/components/pdns.js')}}
             nonce="{{ csp_nonce() }}"
             crossorigin="anonymous"></script>
+    {# The pivot pages the menu searches: the value goes in place of the sample (a SHA-512
+       for the routes that only take one) #}
+    {% set lk_sample = '0' * 128 %}
+    <script type="application/json" id="lk-search-routes">{{ {
+      'sample': lk_sample,
+      'ip': url_for('ip_details', ip=lk_sample), 'hostname': url_for('hostname_details', hostname=lk_sample),
+      'url': url_for('url_details', url=lk_sample), 'body': url_for('body_hash_details', body_hash=lk_sample),
+      'favicon': url_for('favicon_detail', favicon_sha512=lk_sample), 'hhh': url_for('hhh_detail', hhh=lk_sample),
+      'cookie': url_for('cookies_name_detail', cookie_name=lk_sample), 'search': url_for('search')}|tojson }}</script>
     <script src='{{ url_for('static', filename='js/components/decode_menu.js') }}'
             {{get_sri('static', 'js/components/decode_menu.js')}}
             nonce="{{ csp_nonce() }}"
