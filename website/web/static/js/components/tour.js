@@ -5,7 +5,9 @@
 // The "Tutorial" menu of the site header starts the tour of the page, or the full
 // tour of the site: every page of #lk-tour-full-pages, one after the other (the
 // capture tree is not part of it). Steps whose element is missing or hidden are
-// skipped. Doc: doc/ui/tour.md
+// skipped. A step can be in the page shown in the side panel (frame: 'side-panel', the
+// details of a node) and can prepare the page first (prepare: the name of a function of
+// window.lkTourPrepare, awaited: e.g. open the details of a node). Doc: doc/ui/tour.md
 (() => {
     // Full tour going on: {page: index in the list of pages} in sessionStorage
     const FULL_KEY = 'lk-tour-full';
@@ -35,6 +37,10 @@
     function quit() { session.clear(); stop(); }
 
     let steps = [];
+    // The steps of the running tour, chosen when it starts (a step that the tour itself
+    // prepares, or in the side panel, is kept: it is checked when it comes)
+    let plan = [];
+    let going = 0;
     let index = 0;
     let overlay = null;
     let spotlight = null;
@@ -46,9 +52,20 @@
         try { return JSON.parse(data.textContent) || []; } catch (e) { return []; }
     }
 
+    // The frame of a step in the side panel (the details of a node), when it is shown
+    function frameOf(step) {
+        if (step.frame !== 'side-panel') return null;
+        return window.lkSidePanel?.currentFrame?.() || null;
+    }
+
     function target(step) {
         if (!step.selector) return null;
-        const element = document.querySelector(step.selector);
+        let doc = document;
+        if (step.frame) {
+            try { doc = frameOf(step)?.contentDocument || null; } catch (e) { doc = null; }
+            if (!doc) return null;
+        }
+        const element = doc.querySelector(step.selector);
         if (!element) return null;
         // An entry of a menu opened by the step is hidden until the menu opens
         if (step.open) return document.querySelector(step.open) ? element : null;
@@ -57,9 +74,19 @@
         return element;
     }
 
-    // Steps of this page that can be shown now (an element, or a general step without selector)
+    // Steps of this page that can be shown now (an element, or a general step without
+    // selector), and the ones checked when they come (prepared, in the side panel)
     function available() {
-        return steps.filter(step => !step.selector || target(step));
+        return steps.filter(step => !step.selector || step.frame || step.prepare || target(step));
+    }
+
+    // The box of an element in the page (an element of a frame: moved by the frame)
+    function boxOf(step, element) {
+        const box = element.getBoundingClientRect();
+        const frame = step.frame && frameOf(step);
+        if (!frame) return box;
+        const outer = frame.getBoundingClientRect();
+        return new DOMRect(box.left + outer.left, box.top + outer.top, box.width, box.height);
     }
 
     // Menus (Bootstrap dropdowns) opened by the steps: open the one of the step, close the others
@@ -143,7 +170,7 @@
 
     function place() {
         if (!card) return;
-        const step = available()[index];
+        const step = plan[index];
         const element = step && target(step);
         const margin = 12;
         // General step (no element): the whole page is veiled and blurred, the card centred
@@ -154,7 +181,7 @@
             card.style.top = `${Math.max(16, (window.innerHeight - card.offsetHeight) / 2)}px`;
             return;
         }
-        const box = element.getBoundingClientRect();
+        const box = boxOf(step, element);
         spot(box);
         // Entry of an opened menu: the card goes beside the menu, at the height of the entry
         const menu = step.open ? element.closest('.dropdown-menu') : null;
@@ -181,8 +208,11 @@
         card.style.top = `${top}px`;
     }
 
-    function go(to) {
-        const list = available();
+    async function go(to) {
+        if (!card) return;
+        const token = ++going;
+        const list = plan;
+        const forward = to >= index;
         const full = session.get();
         if (to >= list.length) {
             stop();
@@ -191,6 +221,30 @@
         }
         index = Math.max(0, to);
         const step = list[index];
+        // The page prepares itself first (e.g. the details of a node opened in the side
+        // panel): the card waits, its buttons disabled
+        // (again when going back: the user may have closed it)
+        if (step.prepare && window.lkTourPrepare?.[step.prepare]) {
+            card.querySelectorAll('button').forEach(node => { node.disabled = true; });
+            card.querySelector('.lk-tour-progress').textContent = `Tutorial · ${index + 1} / ${list.length}`;
+            card.querySelector('h2').textContent = step.title;
+            card.querySelector('.lk-tour-text').textContent = 'Opening…';
+            try { await window.lkTourPrepare[step.prepare](); } catch (e) { /* shown as it is */ }
+            if (token !== going || !card) return;
+            card.querySelectorAll('button').forEach(node => { node.disabled = false; });
+        }
+        // A step in the side panel whose element is not there (this node does not have
+        // it, the panel was closed): the next one in the same direction
+        if (step.frame && !target(step)) {
+            if (forward || index === 0) go(index + 1);
+            else go(index - 1);
+            return;
+        }
+        const frame = frameOf(step);
+        if (frame && !frame.dataset.lkTourScroll) {
+            frame.dataset.lkTourScroll = 'true';
+            try { frame.contentWindow.addEventListener('scroll', place, true); } catch (e) { /* not followed */ }
+        }
         const pages = fullPages();
         card.querySelector('.lk-tour-progress').textContent = full
             ? `Full tour · page ${full.page + 1} / ${pages.length} · ${index + 1} / ${list.length}`
@@ -208,7 +262,8 @@
         document.querySelectorAll('.lk-tour-target').forEach(node => node.classList.remove('lk-tour-target'));
         spotlight.classList.toggle('is-under', Boolean(step.open));
         if (step.open && element) element.classList.add('lk-tour-target');
-        if (element && !step.open) element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        // In the side panel: in the middle of its frame (its bottom is under the card)
+        if (element && !step.open) element.scrollIntoView({ block: step.frame ? 'center' : 'nearest', inline: 'nearest' });
         place();
         setTimeout(place, 320);   // after a smooth scroll / a menu opening
         card.querySelector('[data-role="next"]').focus({ preventScroll: true });
@@ -220,6 +275,8 @@
         steps = readSteps();
         if (!available().length) return;
         stop();
+        plan = available();
+        index = 0;
         build();
         document.body.classList.add('lk-tour-running');
         go(0);

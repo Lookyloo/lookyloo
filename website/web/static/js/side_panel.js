@@ -456,7 +456,12 @@
         openModal(modal, target.pathname + target.search, title);
         return true;
     }
-    window.lkSidePanel = { openPage, restore, openRemote };
+    // The frame of the tab shown, when it is a page (the details of a node): the tutorial
+    // explains its parts (js/components/tour.js)
+    const currentFrame = () => (current && current.page && !current.win ? current.content.querySelector('iframe') : null);
+    // Close the tab of a page (the details of a node the tutorial opened)
+    const closePage = (url) => { const tab = tabs.find(t => t.page && t.url === url); if (tab) closeTab(tab); };
+    window.lkSidePanel = { openPage, restore, openRemote, currentFrame, closePage };
 
     function open(modal, opener) {
         openModal(modal, opener?.dataset.remote || null, titleOf(modal, opener));

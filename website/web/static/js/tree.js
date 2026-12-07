@@ -869,3 +869,61 @@ function update(root, computed_node_width=0) {
   // Nodes shown again after an expand keep the legend filter
   if (active_filters.size > 0) applyLegendFilter();
 }
+
+// ---- Tutorial (js/components/tour.js, the steps at the end of tree/tree.html) ----
+// 'final-node': the details of the node of the final page (else the first node) opened
+// in the side panel, its first URL open, awaited until drawn; closed again when the
+// tour stops, if the tour opened them
+(() => {
+    let opened_url = null;
+    const pageUrl = (uuid) => {
+        const seed = new URLSearchParams(document.location.search).get('seed');
+        return `/tree/${treeUUID}/host/${uuid}${seed ? `?seed=${encodeURIComponent(seed)}` : ''}`;
+    };
+    const isShown = (url) => [...document.querySelectorAll('#lk-side-panel iframe')].some(frame => {
+        try { const u = new URL(frame.src); return u.pathname + u.search === url; } catch (e) { return false; }
+    });
+    const ready = (frame) => {
+        try { return frame?.contentDocument?.readyState === 'complete' && frame.contentDocument.querySelector('.lk-node .lk-node-url'); } catch (e) { return false; }
+    };
+
+    window.lkTourPrepare = {
+        'final-node': async () => {
+            if (!window.lkSidePanel) return;
+            let uuid = center_node;
+            let name = null;
+            if (!uuid) {
+                const root = node_container.selectAll('g.node').filter(d => !d.parent).datum();
+                if (!root) return;
+                uuid = root.data.uuid;
+                name = root.data.idna || root.data.name;
+            } else {
+                const node = document.getElementById(`node_${uuid}`);
+                const data = node ? d3.select(node).datum()?.data : null;
+                name = data ? (data.idna || data.name) : null;
+            }
+            const url = pageUrl(uuid);
+            if (!isShown(url)) opened_url = url;
+            open_hostnode_popup(uuid, name);
+            // The page of the node loads in its frame (the tree of the capture is cached)
+            const until = Date.now() + 30000;
+            let frame = window.lkSidePanel.currentFrame?.();
+            while (!ready(frame) && Date.now() < until) {
+                await new Promise(resolve => setTimeout(resolve, 150));
+                frame = window.lkSidePanel.currentFrame?.();
+            }
+            if (!ready(frame)) return;
+            // The URLs tab, its first URL open (its Exchange, Body, Cookies)
+            const doc = frame.contentDocument;
+            doc.getElementById('lk-node-tab-urls')?.click();
+            const card = doc.querySelector('.lk-node-url');
+            if (card && !card.open) card.open = true;
+            frame.contentWindow.scrollTo(0, 0);
+            await new Promise(resolve => setTimeout(resolve, 300));
+        },
+    };
+    document.addEventListener('lk-tour:stop', () => {
+        if (opened_url) window.lkSidePanel?.closePage?.(opened_url);
+        opened_url = null;
+    });
+})();
