@@ -681,13 +681,28 @@ function cookieColumns(originLabel) {
 // URL, with the direction and the URL (a click opens its card)
 function nodeCookieColumns() {
     const [name, value] = cookieColumns('Other node');
-    // The other nodes of a cookie (where it was set, or sent later), one button each
+    // The other nodes of a cookie (where it was set, or sent later): one button per
+    // hostname; several nodes of the same hostname (other branches of the tree) share it,
+    // with their count, each click showing the next one in the tree (1/6, 2/6…)
     const nodes = { key: 'origins', label: 'Other nodes', width: 240, sortable: false, render: (list) => {
         const cell = style(el('div'), { display: 'flex', flexWrap: 'wrap', gap: '4px' });
+        const byHost = new Map();
         for (const { origin, node } of list || []) {
-            cell.append(node
-                ? button(origin, 'Show this node in the tree', () => (typeof capturePage === 'function' ? capturePage() : null)?.LocateNode(node), null, 'open')
-                : style(el('span', '', origin || '—'), muted));
+            if (!byHost.has(origin)) byHost.set(origin, []);
+            if (node && !byHost.get(origin).includes(node)) byHost.get(origin).push(node);
+        }
+        for (const [origin, uuids] of byHost) {
+            if (!uuids.length) { cell.append(style(el('span', '', origin || '—'), muted)); continue; }
+            let next = 0;
+            const several = uuids.length > 1;
+            const btn = button(several ? `${origin} (${uuids.length} nodes)` : origin,
+                several ? `${uuids.length} nodes of ${origin} in the tree: each click shows the next one` : 'Show this node in the tree',
+                () => {
+                    (typeof capturePage === 'function' ? capturePage() : null)?.LocateNode(uuids[next]);
+                    if (several) btn.lastChild.textContent = `${origin} (${next + 1}/${uuids.length})`;
+                    next = (next + 1) % uuids.length;
+                }, null, 'open');
+            cell.append(btn);
         }
         return cell;
     } };
