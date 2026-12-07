@@ -134,11 +134,14 @@
               type="button" role="tab" aria-controls="lk-node-resources" aria-selected="false">
         {{ render_icon('boxes') }} Resources <span class="lk-panel-count">{{ summary.resources|length }}</span></button>
     </li>
+    {# Only when the node has cookies #}
+    {% if node_cookies %}
     <li class="nav-item" role="presentation">
       <button title="Every cookie of this node: sent and received by its URLs" class="nav-link" id="lk-node-tab-cookies" data-bs-toggle="tab" data-bs-target="#lk-node-cookies"
               type="button" role="tab" aria-controls="lk-node-cookies" aria-selected="false">
-        {{ render_icon('cookie') }} Cookies{% if node_cookies %} <span class="lk-panel-count" title="{{ node_cookies|length }} cookie(s)">{{ node_cookies|length }}</span>{% endif %}</button>
+        {{ render_icon('cookie') }} Cookies <span class="lk-panel-count" title="{{ node_cookies|length }} cookie(s)">{{ node_cookies|length }}</span></button>
     </li>
+    {% endif %}
     <li class="nav-item" role="presentation">
       <button title="The timings of the requests of this node, as a waterfall" class="nav-link" id="lk-node-tab-network" data-bs-toggle="tab" data-bs-target="#lk-node-network"
               type="button" role="tab" aria-controls="lk-node-network" aria-selected="false">
@@ -488,16 +491,14 @@
     </div>
 
     {# ---------- Every cookie of the node (js/node_panel.js, setupNodeCookies) ---------- #}
+    {% if node_cookies %}
     <div class="tab-pane fade" id="lk-node-cookies" role="tabpanel" aria-labelledby="lk-node-tab-cookies">
-      {% if node_cookies %}
       <vt-table class="lk-vitrine lk-node-all-cookies" data-lk-node-cookies variant="full" row-numbers="false" selectable="none"
                 reorderable="false" expandable="false" wrap layout="table" fullscreen="false"
                 page-size="25" label="Cookies of {{ hostnode.name }} ({{ node_cookies|length }})"></vt-table>
       <script type="application/json" id="lk-node-cookies-data">{{ node_cookies|tojson }}</script>
-      {% else %}
-      {{ panel_empty('No cookie', 'The URLs of this node sent and received no cookie.', icon_name='cookie') }}
-      {% endif %}
     </div>
+    {% endif %}
 
     {# ---------- IP addresses ---------- #}
     <div class="tab-pane fade" id="lk-node-ips" role="tabpanel" aria-labelledby="lk-node-tab-ips">

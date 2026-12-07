@@ -110,7 +110,7 @@ The page takes the whole width of the panel or the window (no centred
 
 ## Cookies
 
-Every cookie of the node in one `<vt-table>` (`#lk-node-cookies`, rows built in the
+Only when the node has cookies (no tab otherwise). Every cookie of the node in one `<vt-table>` (`#lk-node-cookies`, rows built in the
 template from the index of the capture, `setupNodeCookies()`): one row per cookie,
 URL and direction (sent; received: third party, sent later, never sent), the other
 nodes (where it was set, or where it was sent later) gathered in one cell, each a
