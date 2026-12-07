@@ -175,3 +175,35 @@ div.dt-processing > div:last-child {
 .lk-btn-loading .lk-loader-eyes {
   width: 34px;
 }
+
+/* A section that loads (lkSkeleton in js/components/loader.js): the eyes, then at least
+   20 lines in the shape of what comes, a light shimmer over them */
+.lk-skeleton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lk-space-4, 16px);
+  padding: var(--lk-space-4, 16px) 0;
+  color: var(--lk-color-muted);
+}
+.lk-skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: stretch;
+  padding: var(--lk-space-4, 16px);
+  border: 1px solid var(--lk-color-rule);
+  border-radius: 10px;
+}
+.lk-skeleton-line {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--lk-color-surface-2) 25%, var(--lk-color-surface) 50%, var(--lk-color-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: lk-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.lk-skeleton-line.is-heading { height: 18px; margin-top: 8px; }
+.lk-skeleton-line.is-heading:first-child { margin-top: 0; }
+@keyframes lk-skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .lk-skeleton-line { animation: none; } }

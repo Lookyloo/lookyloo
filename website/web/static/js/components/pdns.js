@@ -112,6 +112,9 @@
         if (table.dataset.lkPdnsReady) return;
         table.dataset.lkPdnsReady = 'loading';
         const query = table.dataset.lkPdns;
+        // The eyes and the shape of the table while it loads (js/components/loader.js, when the page has it)
+        const waiting = window.lkSkeleton ? window.lkSkeleton(`Loading the Passive DNS records of ${query}`, 20) : null;
+        if (waiting) { table.hidden = true; table.before(waiting); }
         const live = table.dataset.lkPdnsLive === 'true' ? '1' : '0';
         try {
             const [data] = await Promise.all([
@@ -126,6 +129,9 @@
             table.dataset.lkPdnsReady = 'true';
         } catch (error) {
             message(table, `Unable to get the Passive DNS records of ${query}: ${error.message}`);
+        } finally {
+            waiting?.remove();
+            table.hidden = false;
         }
     };
 

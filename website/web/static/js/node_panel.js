@@ -15,7 +15,6 @@ import '../vendor/vitrine/esm/vt-cookies.js';
 import '../vendor/vitrine/esm/vt-log.js';
 import '../vendor/vitrine/esm/vt-waterfall.js';
 import '../vendor/vitrine/esm/vt-dns.js';
-import '../vendor/vitrine/esm/vt-skeleton.js';
 import '../vendor/vitrine/esm/vt-diff.js';
 import '../vendor/vitrine/esm/vt-json.js';
 import '../vendor/vitrine/esm/vt-code.js';
@@ -192,7 +191,7 @@ async function loadExchange(card) {
     const view = card.querySelector('[data-lk-exchange]');
     const pane = view?.closest('.tab-pane');
     if (!view) return;
-    const waiting = exchangeLoading();
+    const waiting = sectionLoading('Loading the request and the response');
     view.after(waiting);
     try {
         const { entry, lookyloo } = await fetchJSON(card.dataset.exchange);
@@ -247,32 +246,13 @@ function deferBody(card, content) {
     else section.addEventListener('toggle', () => { if (section.open) render(); });
 }
 
-// While an exchange loads: the eyes of Lookyloo (js/components/loader.js) and the
-// shape of a request and a response (<vt-skeleton>)
-function exchangeLoading() {
-    const wrap = document.createElement('div');
-    wrap.className = 'lk-exchange-loading';
-    if (window.lkLoader) {
-        const eyes = document.createElement('template');
-        eyes.innerHTML = window.lkLoader('Loading the request and the response', 'md', true);
-        wrap.appendChild(eyes.content);
-    } else {
-        wrap.textContent = 'Loading the request and the response…';
-    }
-    // Request line, a few headers, response line, a few headers
-    const bones = document.createElement('div');
-    bones.className = 'lk-exchange-skeleton';
-    bones.setAttribute('aria-hidden', 'true');
-    ['55%', '80%', '70%', '60%', '45%', '75%', '65%', '85%'].forEach((width, index) => {
-        const bone = document.createElement('vt-skeleton');
-        bone.setAttribute('shape', index % 4 === 0 ? 'heading' : 'text');
-        bone.setAttribute('lines', '1');
-        bone.setAttribute('width', width);
-        bone.setAttribute('active', '');
-        if (index === 4) bone.classList.add('lk-exchange-skeleton-gap');
-        bones.appendChild(bone);
-    });
-    wrap.appendChild(bones);
+// While a section loads: the eyes of Lookyloo and at least 20 lines in the shape of what
+// comes (lkSkeleton, js/components/loader.js)
+function sectionLoading(label) {
+    if (window.lkSkeleton) return window.lkSkeleton(label, 20);
+    const wrap = document.createElement('p');
+    wrap.className = 'lk-node-muted';
+    wrap.textContent = `${label}…`;
     return wrap;
 }
 
@@ -730,13 +710,16 @@ function setupNetwork() {
         if (waterfall.dataset.lkReady) return;
         waterfall.dataset.lkReady = 'true';
         waterfall.hidden = true;
-        showNote(pane, 'Loading the requests of this node…');
+        const waiting = sectionLoading('Loading the requests of this node');
+        waterfall.before(waiting);
         try {
             waterfall.content = JSON.stringify(await fetchJSON(panel.dataset.har));
             waterfall.hidden = false;
             showNote(pane, '');
         } catch (error) {
             showNote(pane, `Unable to load the requests of this node: ${error.message}`);
+        } finally {
+            waiting.remove();
         }
     });
 }
