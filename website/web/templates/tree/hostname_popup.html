@@ -261,7 +261,7 @@
                  downloads, embedded resources (no size or time: they are in the summary of the card) #}
               <div class="lk-node-content">
               {% if rendered and last_url_in_address_bar != u.name %}
-              <div class="lk-node-callout">
+              <div class="lk-node-callout" data-lk-to="response">
                 <p><strong>The address bar shows another URL.</strong> This node holds the page rendered at the end of
                    the capture, but the browser displayed a different URL.</p>
                 <vt-diff search class="lk-vitrine" copy wrap view="unified" original-label="URL of the node" modified-label="Address bar">
@@ -272,7 +272,8 @@
               {% endif %}
 
               {% if u.redirect %}
-              <h4 class="lk-node-subtitle">{{ render_icon('arrow-return-right') }} Redirect</h4>
+              <details class="lk-node-section" open data-lk-to="response">
+                <summary>{{ render_icon('arrow-return-right') }} Redirect</summary>
               <p class="lk-node-redirect">
                 <span class="lk-mono">{{ shorten_string(u.redirect_url, with_copy_button=True) }}</span>
                 {% for child in u.children if child.name == u.redirect_url %}
@@ -282,10 +283,12 @@
                 <span class="lk-node-muted">(not in the capture)</span>
                 {% endfor %}
               </p>
+              </details>
               {% endif %}
 
               {% if u.rendered_html or u.rendered_frame %}
-              <h4 class="lk-node-subtitle">{{ render_icon('window') }} Rendered page</h4>
+              <details class="lk-node-section" open data-lk-to="response">
+                <summary>{{ render_icon('window') }} Rendered page</summary>
               <div class="lk-node-actions">
                 {% if u.rendered_html %}
                 <a title="The HTML of the page as the browser rendered it" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
@@ -299,9 +302,11 @@
                         data-lk-download-name="{{ u.uuid }}_iframe_{{ loop.index }}.html">{{ render_icon('download') }} Rendered iFrame {{ loop.index }}</button>
                 {% endfor %}
               </div>
+              </details>
               {% endif %}
 
-              <h4 class="lk-node-subtitle">{{ render_icon('file-earmark-binary') }} Body of the response</h4>
+              <details class="lk-node-section" open data-lk-to="response">
+                <summary>{{ render_icon('file-earmark-binary') }} Body</summary>
               {% if u.empty_response %}
               {{ panel_empty('Empty body', 'The response has no content.') }}
               {% else %}
@@ -316,9 +321,11 @@
                          label="{{ u.mimetype or 'Body' }}"></vt-code>
               </details>
               {% endif %}
+              </details>
 
               {% if u.posted_data is defined %}
-              <h4 class="lk-node-subtitle">{{ render_icon('send') }} Posted data</h4>
+              <details class="lk-node-section" open data-lk-to="request">
+                <summary>{{ render_icon('send') }} Posted data</summary>
               {% if u.posted_data %}
               <dl class="lk-panel-facts">
                 {% if u.posted_data_info %}<dt>Info</dt><dd>{{ u.posted_data_info }}</dd>{% endif %}
@@ -338,10 +345,12 @@
               {% else %}
               <p class="lk-node-muted">The request posts nothing.</p>
               {% endif %}
+              </details>
               {% endif %}
 
               {% if u.downloaded_filename %}
-              <h4 class="lk-node-subtitle">{{ render_icon('file-earmark-arrow-down') }} Downloaded file</h4>
+              <details class="lk-node-section" open data-lk-to="response">
+                <summary>{{ render_icon('file-earmark-arrow-down') }} Downloaded file</summary>
               <dl class="lk-panel-facts">
                 <dt>Name</dt><dd class="lk-mono">{{ u.downloaded_filename }} <span data-lk-copy="{{ u.downloaded_filename }}"></span></dd>
                 <dt>Size</dt><dd>{{ sizeof_fmt(u.downloaded_file.getbuffer().nbytes) }}</dd>
@@ -350,11 +359,12 @@
                 <a title="Download the file the capture downloaded" class="btn btn-outline-secondary btn-sm" href="{{ url_for('data', tree_uuid=tree_uuid, seed=seed) }}">{{ render_icon('download') }} Download</a>
                 {% if has_pandora %}{{ pandora_submit(tree_uuid) }}{% endif %}
               </div>
+              </details>
               {% endif %}
 
               {% if url['embedded_ressources'] %}
-              <h4 class="lk-node-subtitle">{{ render_icon('boxes') }} Embedded resources
-                <span class="lk-panel-count">{{ url['embedded_ressources']|length }}</span></h4>
+              <details class="lk-node-section" open data-lk-to="response">
+                <summary>{{ render_icon('boxes') }} Embedded resources <span class="lk-panel-count">{{ url['embedded_ressources']|length }}</span></summary>
               {% for hash, details in url['embedded_ressources'].items() %}
               <details class="lk-pivot-details lk-node-embedded">
                 <summary><span class="lk-mono">{{ details['type'] }}</span> · {{ sizeof_fmt(details['body_size']) }}</summary>
@@ -362,6 +372,7 @@
                               has_pandora, details.get('legitimacy'), details.get('known_content'), enable_context_by_users, seed) }}
               </details>
               {% endfor %}
+              </details>
               {% endif %}
               </div>
               {# Code to replay the request (curl, fetch, Python, HTTPie); nothing masked #}
@@ -558,6 +569,10 @@
   </div>
 </div>
 
+{# Icons of the Request and Response cards of an exchange (js/node_panel.js, renderExchange) #}
+<template id="lk-icon-connection">{{ render_icon('plug') }}</template>
+<template id="lk-icon-request">{{ render_icon('box-arrow-up-right') }}</template>
+<template id="lk-icon-response">{{ render_icon('box-arrow-in-down-left') }}</template>
 {# Icon of the copy buttons added next to [data-lk-copy] (js/node_panel.js) #}
 <template id="lk-copy-icon">{{ render_icon('clipboard') }}</template>
 
