@@ -34,6 +34,10 @@
           {{get_sri('static', 'css/components/ip-geo.css')}}
           crossorigin="anonymous">
     {% endif %}
+    {# Right click on a selected text: decode it (js/components/decode_menu.js, doc/ui/decode-menu.md) #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/decode-menu.css') }}"
+          {{get_sri('static', 'css/components/decode-menu.css')}}
+          crossorigin="anonymous">
     {# The flashed messages of every page (partials/toasts.html) #}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components/toasts.css') }}"
           {{get_sri('static', 'css/components/toasts.css')}}
@@ -99,6 +103,10 @@
     {# Passive DNS tables (js/components/pdns.js, doc/ui/passive-dns.md) #}
     <script src='{{ url_for('static', filename='js/components/pdns.js') }}'
             {{get_sri('static', 'js/components/pdns.js')}}
+            nonce="{{ csp_nonce() }}"
+            crossorigin="anonymous"></script>
+    <script src='{{ url_for('static', filename='js/components/decode_menu.js') }}'
+            {{get_sri('static', 'js/components/decode_menu.js')}}
             nonce="{{ csp_nonce() }}"
             crossorigin="anonymous"></script>
     {# Whois in a dialog (js/components/whois.js, doc/ui/whois.md) #}
