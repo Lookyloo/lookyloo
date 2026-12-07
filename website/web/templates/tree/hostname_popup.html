@@ -211,6 +211,7 @@
           <ul class="nav nav-tabs lk-panel-tabs lk-node-url-tabs" role="tablist">
             {% for key, label, icon_name, shown in [
                 ('exchange', 'Exchange', 'arrow-down-up', True),
+                ('body', 'Body', 'file-earmark-binary', True),
                 ('cookies', 'Cookies', 'cookie', url['cookies_sent'] or url['cookies_received'] or u.response_cookie),
                 ('websocket', 'WebSocket', 'arrow-left-right', u.websocket_messages)] if shown %}
             <li class="nav-item" role="presentation">
@@ -308,23 +309,6 @@
               </details>
               {% endif %}
 
-              <details class="lk-node-section" open data-lk-to="response">
-                <summary>{{ render_icon('file-earmark-binary') }} Body</summary>
-              {% if u.empty_response %}
-              {{ panel_empty('Empty body', 'The response has no content.') }}
-              {% else %}
-              {# No size: it is in the summary of the card #}
-              {{ body_facts(tree_uuid, u.uuid, u.mimetype, u.body_hash, u.body.getbuffer().nbytes, url.get('body_hash_freq', 0),
-                            has_pandora, url.get('legitimacy'), url.get('known_content'), enable_context_by_users, seed, show_size=False) }}
-              {# The source of the body with colours, never rendered (<vt-code>, filled from the exchange),
-                 folded: a page source is long. Shown once the exchange is loaded (js/node_panel.js) #}
-              <details class="lk-pivot-details lk-node-body" data-lk-body hidden>
-                <summary>{{ render_icon('code-slash') }} Show the body (source, or a JSON tree)</summary>
-                <vt-code search class="lk-vitrine" variant="full" wrap max-height="32rem" data-lk-component="body"
-                         label="{{ u.mimetype or 'Body' }}"></vt-code>
-              </details>
-              {% endif %}
-              </details>
 
               {% if u.posted_data is defined %}
               <details class="lk-node-section" open data-lk-to="request">
@@ -365,8 +349,38 @@
               </details>
               {% endif %}
 
+              </div>
+              {# Code to replay the request (curl, fetch, Python, HTTPie); nothing masked #}
+              <details class="lk-pivot-details lk-node-code" data-lk-code hidden>
+                <summary>{{ render_icon('code-slash') }} Code to replay the request</summary>
+                <vt-http class="lk-vitrine" view="code" tabs="false" mask-secrets="false" data-lk-component="http"
+                         aria-label="Code to replay the request"></vt-http>
+              </details>
+              <p class="lk-node-note" data-lk-note hidden></p>
+            </div>
+
+            {# The body of the response and the resources embedded in it #}
+            <div class="tab-pane" id="{{ id }}-body" role="tabpanel" aria-labelledby="{{ id }}-body-tab">
+              <section class="lk-node-message lk-node-body-card">
+              <details class="lk-node-section" open>
+                <summary>{{ render_icon('file-earmark-binary') }} Body</summary>
+              {% if u.empty_response %}
+              {{ panel_empty('Empty body', 'The response has no content.') }}
+              {% else %}
+              {# No size: it is in the summary of the card #}
+              {{ body_facts(tree_uuid, u.uuid, u.mimetype, u.body_hash, u.body.getbuffer().nbytes, url.get('body_hash_freq', 0),
+                            has_pandora, url.get('legitimacy'), url.get('known_content'), enable_context_by_users, seed, show_size=False) }}
+              {# The source of the body with colours, never rendered (<vt-code>, filled from the exchange),
+                 folded: a page source is long. Shown once the exchange is loaded (js/node_panel.js) #}
+              <details class="lk-pivot-details lk-node-body" data-lk-body hidden>
+                <summary>{{ render_icon('code-slash') }} Show the body (source, or a JSON tree)</summary>
+                <vt-code search class="lk-vitrine" variant="full" wrap max-height="32rem" data-lk-component="body"
+                         label="{{ u.mimetype or 'Body' }}"></vt-code>
+              </details>
+              {% endif %}
+              </details>
               {% if url['embedded_ressources'] %}
-              <details class="lk-node-section" open data-lk-to="response">
+              <details class="lk-node-section" open>
                 <summary>{{ render_icon('boxes') }} Embedded resources <span class="lk-panel-count">{{ url['embedded_ressources']|length }}</span></summary>
               {% for hash, details in url['embedded_ressources'].items() %}
               <details class="lk-pivot-details lk-node-embedded">
@@ -377,13 +391,7 @@
               {% endfor %}
               </details>
               {% endif %}
-              </div>
-              {# Code to replay the request (curl, fetch, Python, HTTPie); nothing masked #}
-              <details class="lk-pivot-details lk-node-code" data-lk-code hidden>
-                <summary>{{ render_icon('code-slash') }} Code to replay the request</summary>
-                <vt-http class="lk-vitrine" view="code" tabs="false" mask-secrets="false" data-lk-component="http"
-                         aria-label="Code to replay the request"></vt-http>
-              </details>
+              </section>
               <p class="lk-node-note" data-lk-note hidden></p>
             </div>
 

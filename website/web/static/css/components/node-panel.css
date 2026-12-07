@@ -326,9 +326,6 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 /* Exchange of a URL (renderExchange in js/node_panel.js): request and response, their headers */
 .lk-node-start-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 .5rem; overflow-wrap: anywhere; }
 .lk-node-subsubtitle { font-size: .85rem; font-weight: 600; color: var(--lk-color-muted); margin: .75rem 0 .25rem; }
-.lk-node-headers { font-size: .8rem; }
-.lk-node-headers th { width: 30%; min-width: 8rem; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
-.lk-node-headers td { white-space: normal; overflow-wrap: anywhere; }
 .lk-node-code { margin-top: 1rem; }
 .lk-node-content { margin-top: 1.25rem; }
 
@@ -347,3 +344,28 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-message-body { padding: .6rem .9rem; }
 .lk-node-message-body .lk-panel-facts { margin: 0; }
 .lk-node-message-head:has(> p:empty) .lk-node-message-title, .lk-node-message-head > .lk-node-message-title:only-child { margin: 0; }
+
+/* Header tables of an exchange: two light columns, the name muted, the value as text,
+   a line between rows, the copy button shown on hover (or focus) */
+.lk-node-headers { width: 100%; border-collapse: collapse; font-family: var(--lk-font-mono); font-size: .78rem; }
+.lk-node-headers tr { border-bottom: 1px solid var(--lk-color-rule); }
+.lk-node-headers tr:last-child { border-bottom: 0; }
+.lk-node-headers tr:hover { background: var(--lk-color-surface-2); }
+.lk-node-headers th, .lk-node-headers td { padding: 5px 8px; vertical-align: top; text-align: start; overflow-wrap: anywhere; }
+.lk-node-headers th { width: 32%; min-width: 7rem; font-weight: 500; color: var(--lk-color-muted); }
+.lk-node-headers td { color: var(--lk-color-ink); }
+.lk-node-headers td .lk-copy-action { opacity: 0; transition: opacity .15s; }
+.lk-node-headers tr:hover .lk-copy-action, .lk-node-headers tr:focus-within .lk-copy-action { opacity: 1; }
+@media (hover: none) { .lk-node-headers td .lk-copy-action { opacity: 1; } }
+.lk-node-headers .table-responsive, .lk-node-section > .table-responsive { margin-inline: .5rem; }
+
+/* The URL of the request taken apart (urlView in js/node_panel.js) */
+.lk-node-url-view { font-family: var(--lk-font-mono); font-size: .88rem; color: var(--lk-color-ink); background: none; padding: 0;
+  overflow-wrap: anywhere; word-break: break-all; }
+.lk-node-url-view .is-origin, .lk-node-url-view .is-sep, .lk-node-url-view .is-hash { color: var(--lk-color-muted); }
+.lk-node-url-view .is-key { color: var(--lk-color-accent); }
+.lk-node-url-view .is-value { font-weight: 600; }
+
+/* The Body tab of a URL: one card, its parts folded */
+.lk-node-body-card { margin-top: .5rem; }
+.lk-node-body-card > .lk-node-section:first-child { border-top: 0; }
