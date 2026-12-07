@@ -128,6 +128,14 @@
           {% endfor %}
         {% endfor %}
       {% endfor %}
+      {# The cookies counted as the table shows them (groupNodeCookies in js/node_panel.js):
+         one per name, value, direction and URL, its other nodes gathered #}
+      {% set ns_cookies = namespace(keys=[]) %}
+      {% for c in node_cookies %}
+        {% set key = [c.name, c.value, c.direction, c.urlnode]|join('\x00') %}
+        {% if key not in ns_cookies.keys %}{% set ns_cookies.keys = ns_cookies.keys + [key] %}{% endif %}
+      {% endfor %}
+      {% set node_cookie_count = ns_cookies.keys|length %}
   <ul class="nav nav-tabs lk-panel-tabs" role="tablist">
     <li class="nav-item" role="presentation">
       <button title="The URLs of this node, each with its request and response" class="nav-link active" id="lk-node-tab-urls" data-bs-toggle="tab" data-bs-target="#lk-node-urls"
@@ -144,7 +152,7 @@
     <li class="nav-item" role="presentation">
       <button title="Every cookie of this node: sent and received by its URLs" class="nav-link" id="lk-node-tab-cookies" data-bs-toggle="tab" data-bs-target="#lk-node-cookies"
               type="button" role="tab" aria-controls="lk-node-cookies" aria-selected="false">
-        {{ render_icon('cookie') }} Cookies <span class="lk-panel-count" title="{{ node_cookies|length }} cookie(s)">{{ node_cookies|length }}</span></button>
+        {{ render_icon('cookie') }} Cookies <span class="lk-panel-count" title="{{ node_cookie_count }} cookie(s)">{{ node_cookie_count }}</span></button>
     </li>
     {% endif %}
     <li class="nav-item" role="presentation">
@@ -518,7 +526,7 @@
     <div class="tab-pane fade" id="lk-node-cookies" role="tabpanel" aria-labelledby="lk-node-tab-cookies">
       <vt-table class="lk-vitrine lk-node-all-cookies" data-lk-node-cookies variant="full" row-numbers="false" selectable="none"
                 reorderable="false" expandable="false" wrap layout="table" fullscreen="false"
-                page-size="25" label="Cookies of {{ hostnode.name }} ({{ node_cookies|length }})"></vt-table>
+                page-size="25" label="Cookies of {{ hostnode.name }} ({{ node_cookie_count }})"></vt-table>
       <script type="application/json" id="lk-node-cookies-data">{{ node_cookies|tojson }}</script>
     </div>
     {% endif %}
