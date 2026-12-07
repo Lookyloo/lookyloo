@@ -112,7 +112,8 @@ function clearNodeSelection() {
     selected_node = null;
     document.querySelectorAll('g.node.is-selected').forEach(n => n.classList.remove('is-selected'));
 }
-window.lkTree = { selectNode, clearNodeSelection };
+// openNode: the details of a node in the side panel (js/node_panel.js, other nodes of a cookie)
+window.lkTree = { selectNode, clearNodeSelection, openNode: open_hostnode_popup };
 
 // Show the zoom, and disable - / + at the limits
 function updateZoomButtons() {
