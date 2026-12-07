@@ -60,11 +60,6 @@
                        icon_name='hdd-network', copy=hostnode.name, copy_label='Copy the hostname') %}
     <button type="button" class="btn btn-primary btn-sm locateInTree" data-hostnode="{{ hostnode_uuid }}"
             title="Show this node in the tree">{{ render_icon('crosshair') }} Locate in tree</button>
-    {% if summary.resources|selectattr('type', 'equalto', 'image')|list %}
-    {# Images blurred at first, like the screenshot (doc/ui/screenshot-blur.md); one click on an image shows it #}
-    <button type="button" class="btn btn-outline-secondary btn-sm" id="lk-node-blur" aria-pressed="true"
-            title="The images of this node are blurred: click to show them">{{ render_icon('eye') }} <span>Unblur images</span></button>
-    {% endif %}
     {# The other captures with this hostname: a tab of the side panel, like every More info #}
     <a class="lk-action is-primary" href="{{ url_for('hostname_details', hostname=hostnode.name, from_popup=True) }}" target="_blank" rel="noopener"
        title="The other captures that contacted this hostname"
@@ -104,6 +99,30 @@
         {% set _ = har_ips.append(url['url_object'].ip_address|string) %}
       {% endfor %}
       {% set all_ips = dns_ips + (har_ips|reject('in', dns_ips)|list) %}
+      {# Every cookie of the node, from the index of the capture (Cookies tab): one row per
+         cookie, URL and direction; the same data as the Cookies tab of each URL #}
+      {% set node_cookies = [] %}
+      {% for url in urls %}
+        {% set uo = url['url_object'] %}
+        {% set groups = [('Sent', url['cookies_sent'])] %}
+        {% if url['cookies_received'] %}
+          {% set _ = groups.extend([('Received, third party', url['cookies_received']['3rd_party']),
+                                     ('Received, sent later', url['cookies_received']['sent']),
+                                     ('Received, never sent', url['cookies_received']['not_sent'])]) %}
+        {% endif %}
+        {% for direction, cookies in groups if cookies %}
+          {% for cookie, details in cookies.items() %}
+            {% set name_value = cookie.split('=', 1) %}
+            {% for detail in details %}
+              {% set _ = node_cookies.append({'name': name_value[0], 'value': name_value[1] if name_value|length > 1 else '',
+                                              'direction': direction, 'url': uo.name, 'urlnode': uo.uuid,
+                                              'origin': detail[0], 'node': detail[1] if detail|length > 1 else None,
+                                              'more_page': url_for('cookies_name_detail', cookie_name=name_value[0], from_popup=True),
+                                              'more': url_for('cookies_name_detail', cookie_name=name_value[0])}) %}
+            {% endfor %}
+          {% endfor %}
+        {% endfor %}
+      {% endfor %}
   <ul class="nav nav-tabs lk-panel-tabs" role="tablist">
     <li class="nav-item" role="presentation">
       <button title="The URLs of this node, each with its request and response" class="nav-link active" id="lk-node-tab-urls" data-bs-toggle="tab" data-bs-target="#lk-node-urls"
@@ -114,6 +133,11 @@
       <button title="Everything this node loaded: bodies and embedded resources" class="nav-link" id="lk-node-tab-resources" data-bs-toggle="tab" data-bs-target="#lk-node-resources"
               type="button" role="tab" aria-controls="lk-node-resources" aria-selected="false">
         {{ render_icon('boxes') }} Resources <span class="lk-panel-count">{{ summary.resources|length }}</span></button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button title="Every cookie of this node: sent and received by its URLs" class="nav-link" id="lk-node-tab-cookies" data-bs-toggle="tab" data-bs-target="#lk-node-cookies"
+              type="button" role="tab" aria-controls="lk-node-cookies" aria-selected="false">
+        {{ render_icon('cookie') }} Cookies{% if node_cookies %} <span class="lk-panel-count" title="{{ node_cookies|length }} cookie(s)">{{ node_cookies|length }}</span>{% endif %}</button>
     </li>
     <li class="nav-item" role="presentation">
       <button title="The timings of the requests of this node, as a waterfall" class="nav-link" id="lk-node-tab-network" data-bs-toggle="tab" data-bs-target="#lk-node-network"
@@ -450,6 +474,18 @@
     <div class="tab-pane fade" id="lk-node-network" role="tabpanel" aria-labelledby="lk-node-tab-network">
       <vt-waterfall search class="lk-vitrine" variant="full" data-lk-node="waterfall" label="Requests of {{ hostnode.name }}"></vt-waterfall>
       <p class="lk-node-note" data-lk-note hidden></p>
+    </div>
+
+    {# ---------- Every cookie of the node (js/node_panel.js, setupNodeCookies) ---------- #}
+    <div class="tab-pane fade" id="lk-node-cookies" role="tabpanel" aria-labelledby="lk-node-tab-cookies">
+      {% if node_cookies %}
+      <vt-table class="lk-vitrine lk-node-all-cookies" data-lk-node-cookies variant="full" row-numbers="false" selectable="none"
+                reorderable="false" expandable="false" wrap layout="table" fullscreen="false"
+                page-size="25" label="Cookies of {{ hostnode.name }} ({{ node_cookies|length }})"></vt-table>
+      <script type="application/json" id="lk-node-cookies-data">{{ node_cookies|tojson }}</script>
+      {% else %}
+      {{ panel_empty('No cookie', 'The URLs of this node sent and received no cookie.', icon_name='cookie') }}
+      {% endif %}
     </div>
 
     {# ---------- IP addresses ---------- #}
