@@ -488,8 +488,8 @@ app.jinja_env.globals.update(
      'lookyloo_version': pkg_version,
      'ip_geo_enabled': lookyloo.ip_geolookup.available,
      # Page of an AS on BGP Ranking (module BGPRanking), None when it is not enabled
-     'bgpranking_url': lambda asn: lookyloo.bgpranking.asn_url(asn),
-     'bgpranking_ip_url': lambda ip: lookyloo.bgpranking.ip_url(ip),
+     'bgpranking_url': lookyloo.bgpranking.asn_url,
+     'bgpranking_ip_url': lookyloo.bgpranking.ip_url,
      }
 )
 
@@ -3870,7 +3870,9 @@ def pdns_records(query: str) -> Response:
                      'count': raw.get('count'), 'origin': raw.get('origin') or raw.get('sensor_id'),
                      'rrname_links': links(record.rrname) if record.rrname.rstrip('.') != query.rstrip('.') else {},
                      'rdata_links': links(rdata) if isinstance(record.rdata, str) and record.rrtype in ('A', 'AAAA', 'CNAME', 'NS', 'PTR', 'MX') else {}})
-    return jsonify({'query': query, 'records': rows})
+    # live: cut at CIRCLPDNS.live_limit records (a busy IP or domain has far more)
+    truncated = live and len(records) >= lookyloo.circl_pdns.live_limit
+    return jsonify({'query': query, 'records': rows, 'truncated': truncated})
 
 
 @app.route('/whois/<string:query>', methods=['GET'])
