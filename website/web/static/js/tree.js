@@ -688,7 +688,11 @@ function drawNode(group, d, toggle) {
         shot.append('rect').attr('width', THUMBNAIL_SIZE).attr('height', THUMBNAIL_SIZE).attr('rx', 6);
         shot.append('image')
             .attr('id', 'screenshot_thumbnail')
-            .attr('class', document.getElementById('screenshot')?.classList.contains('blur') === false ? null : 'blur')
+            // Blurred like the screenshot (js/tree_modals.js): 3 px at 100 %
+            .style('filter', (() => {
+                const level = Number(document.getElementById('blurLevel')?.value ?? 100);
+                return level ? `blur(${3 * level / 100}px)` : 'none';
+            })())
             .attr('width', THUMBNAIL_SIZE).attr('height', THUMBNAIL_SIZE)
             .attr('href', `data:image/png;base64,${screenshot_thumbnail}`)
             .on('click', () => new bootstrap.Modal('#screenshotModal').show(document.getElementById('screenshotModal')));

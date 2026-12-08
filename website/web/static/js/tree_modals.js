@@ -106,7 +106,8 @@ document.addEventListener("DOMContentLoaded", () => {
      "#urlsInPageModal", "#storageStateModal", "#downloadsModal",
      "#ipsModal", "#ipDetailsModal", "#ollamaModal",
      "#mispPushModal", "#mispLookupModal"].forEach(modal => {
-        document.querySelector(modal).addEventListener('show.bs.modal', function(e) {
+        // A modal can be absent (categorization, MISP, Ollama... disabled)
+        document.querySelector(modal)?.addEventListener('show.bs.modal', function(e) {
           var curTarget = e.currentTarget;
           fetch(e.relatedTarget.dataset.remote)
             .then(response => response.text())
@@ -195,7 +196,8 @@ function setupScreenshotBlur() {
   });
   frame?.addEventListener('pointerleave', () => { spot.hidden = true; });
 
-  // Always blurred on load: a browser can restore the slider of the last visit
-  // (reload, back), the image and the level must not disagree.
-  apply(100);
+  // On load: blurred unless enable_default_blur_screenshot is false
+  // (data-default-blur). A browser can restore the slider of the last visit
+  // (reload, back): the image and the level must not disagree.
+  apply(document.getElementById('screenshotBlur')?.dataset.defaultBlur === 'false' ? 0 : 100);
 }

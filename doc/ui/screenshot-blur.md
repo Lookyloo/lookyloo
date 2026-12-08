@@ -1,10 +1,11 @@
 # Screenshot blurred at first (capture page)
 
 A capture can show shocking content (gore, porn, scam pages...). On the
-capture page (`tree/tree.html`), the screenshot is therefore **always blurred
-at first**, whatever `enable_default_blur_screenshot` says (this setting is no
-longer read by the capture page; it is kept in `config/generic.json` for
-compatibility):
+capture page (`tree/tree.html`), the screenshot is therefore **blurred at
+first** when `enable_default_blur_screenshot` is `true` in
+`config/generic.json` (passed to the page as `data-default-blur` on
+`#screenshotBlur`); when it is `false`, the screenshot is shown clear (slider at
+0 %) and can still be blurred with the controls below:
 
 - the screenshot of the **Screenshot** panel (`#screenshot`, class `blur`,
   `blur(20px)`);
