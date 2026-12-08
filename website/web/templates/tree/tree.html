@@ -810,19 +810,19 @@
         <p class="lk-shot-note">{{ render_icon('exclamation-triangle') }} Image too big ({{ sizeof_fmt(screenshot_size) }}) to display
           in the browser: the screenshot below is cropped. Download it to see it all.</p>
         {% endif %}
-        {# Always blurred at first: blur level, clear spot under the mouse, Unblur / Blur
+        {# Blurred at first if enable_default_blur_screenshot is true: blur level, clear spot under the mouse, Unblur / Blur
            in one click (js/tree_modals.js, doc/ui/screenshot-blur.md) #}
-        <div class="lk-shot-blur" id="screenshotBlur">
+        <div class="lk-shot-blur" id="screenshotBlur" data-default-blur="{{ 'true' if blur_screenshot else 'false' }}">
           <label class="lk-shot-blur-level" for="blurLevel">{{ render_icon('eye-slash') }} Blur
-            <input type="range" class="form-range" id="blurLevel" min="0" max="100" step="1" value="100" autocomplete="off">
-            <output id="blurLevelValue" for="blurLevel">100%</output></label>
+            <input type="range" class="form-range" id="blurLevel" min="0" max="100" step="1" value="{{ 100 if blur_screenshot else 0 }}" autocomplete="off">
+            <output id="blurLevelValue" for="blurLevel">{{ 100 if blur_screenshot else 0 }}%</output></label>
           <button type="button" class="btn btn-outline-primary btn-sm" id="spotlightScreenshot" aria-pressed="false"
                   title="A clear circle follows the mouse over the blurred screenshot">{{ render_icon('bullseye') }} Spotlight</button>
-          <button type="button" class="btn btn-outline-primary btn-sm" id="blurScreenshot" aria-pressed={% if blur_screenshot %}"true"{%else%}"false"{%endif%}>{{ render_icon('eye') }} <span>{% if blur_screenshot %}Unblur{%else%}Blur{%endif%}</span></button>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="blurScreenshot" aria-pressed="{{ 'true' if blur_screenshot else 'false' }}">{{ render_icon('eye') }} <span>{{ 'Unblur' if blur_screenshot else 'Blur' }}</span></button>
         </div>
         <div class="lk-shot-frame" id="screenshotFrame">
           <img src="{{ url_for('image', tree_uuid=tree_uuid, width=1024 if screenshot_too_big else '', seed=seed) }}"
-               class="img-fluid {% if blur_screenshot %}blur{%endif%}" id="screenshot" alt="Screenshot of the rendered page"/>
+               class="img-fluid{{ ' blur' if blur_screenshot }}" id="screenshot" alt="Screenshot of the rendered page"/>
           <img src="{{ url_for('image', tree_uuid=tree_uuid, width=1024 if screenshot_too_big else '', seed=seed) }}"
                class="lk-shot-spot" id="screenshotSpot" alt="" aria-hidden="true" hidden/>
         </div>
