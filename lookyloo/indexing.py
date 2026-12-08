@@ -160,44 +160,62 @@ class Indexing():
             return
 
         start_index = time.monotonic()
-        p = self.redis.pipeline()
+        p = self.redis.pipeline(transaction=False)
         p.hdel('lazy_force_reindex', capture_uuid)
-        p.srem('indexed_urls', capture_uuid)
-        p.srem('indexed_body_hashes', capture_uuid)
-        p.srem('indexed_cookies', capture_uuid)
-        p.srem('indexed_hhhashes', capture_uuid)
-        p.srem('indexed_favicons', capture_uuid)
-        p.srem('indexed_identifiers', capture_uuid)
-        p.srem('indexed_categories', capture_uuid)
-        p.srem('indexed_tlds', capture_uuid)
-        p.srem('indexed_domains', capture_uuid)
-        p.srem('indexed_ips', capture_uuid)
-        p.srem('indexed_cloudflare_ns', capture_uuid)
+        if self.redis.sismember('indexed_urls', capture_uuid):
+            p.srem('indexed_urls', capture_uuid)
+        if self.redis.sismember('indexed_body_hashes', capture_uuid):
+            p.srem('indexed_body_hashes', capture_uuid)
+        if self.redis.sismember('indexed_cookies', capture_uuid):
+            p.srem('indexed_cookies', capture_uuid)
+        if self.redis.sismember('indexed_hhhashes', capture_uuid):
+            p.srem('indexed_hhhashes', capture_uuid)
+        if self.redis.sismember('indexed_favicons', capture_uuid):
+            p.srem('indexed_favicons', capture_uuid)
+        if self.redis.sismember('indexed_identifiers', capture_uuid):
+            p.srem('indexed_identifiers', capture_uuid)
+        if self.redis.sismember('indexed_categories', capture_uuid):
+            p.srem('indexed_categories', capture_uuid)
+        if self.redis.sismember('indexed_tlds', capture_uuid):
+            p.srem('indexed_tlds', capture_uuid)
+        if self.redis.sismember('indexed_domains', capture_uuid):
+            p.srem('indexed_domains', capture_uuid)
+        if self.redis.sismember('indexed_ips', capture_uuid):
+            p.srem('indexed_ips', capture_uuid)
+        if self.redis.sismember('indexed_cloudflare_ns', capture_uuid):
+            p.srem('indexed_cloudflare_ns', capture_uuid)
         for identifier_type in self.identifiers_types():
-            p.srem(f'indexed_identifiers|{identifier_type}|captures', capture_uuid)
+            if self.redis.sismember(f'indexed_identifiers|{identifier_type}|captures', capture_uuid):
+                p.srem(f'indexed_identifiers|{identifier_type}|captures', capture_uuid)
 
         for hash_type in self.captures_hashes_types():
             if hash_type == 'certpl_html_structure_hash':
                 self._rename_certpl_hash_domhash()
             else:
-                p.srem(f'indexed_hash_type|{hash_type}', capture_uuid)
+                if not self.redis.sismember(f'indexed_hash_type|{hash_type}', capture_uuid):
+                    continue
                 if hash_to_index := self.redis.hget(f'capture_hash_types|{capture_uuid}', hash_type):
-                    p.delete(f'capture_hash_types|{capture_uuid}')
                     p.zrem(f'capture_hash_types|{hash_type}|{hash_to_index}|captures', capture_uuid)
+                p.srem(f'indexed_hash_type|{hash_type}', capture_uuid)
+        if self.redis.exists(f'capture_hash_types|{capture_uuid}'):
+            p.delete(f'capture_hash_types|{capture_uuid}')
 
-        for internal_index in self.redis.smembers(f'capture_indexes|{capture_uuid}'):
-            # NOTE: these ones need to be removed because the node UUIDs are recreated on tree rebuild
-            # internal_index can be "tlds" or "domains"
-            for entry in self.redis.smembers(f'capture_indexes|{capture_uuid}|{internal_index}'):
-                # entry can be a "com", we delete a set of UUIDs, remove from the captures set
-                for i in self.redis.smembers(f'capture_indexes|{capture_uuid}|{internal_index}|{entry}'):
-                    # optional, but present in the identifiers, entry is the itentifier type,
-                    # i is the value
-                    p.zrem(f'identifiers|{entry}|{i}|captures', capture_uuid)
-                p.delete(f'capture_indexes|{capture_uuid}|{internal_index}|{entry}')
-                p.zrem(f'{internal_index}|{entry}|captures', capture_uuid)
-            p.delete(f'capture_indexes|{capture_uuid}|{internal_index}')
-        p.delete(f'capture_indexes|{capture_uuid}')
+        if self.redis.exists(f'capture_indexes|{capture_uuid}'):
+            for internal_index in self.redis.smembers(f'capture_indexes|{capture_uuid}'):
+                # NOTE: these ones need to be removed because the node UUIDs are recreated on tree rebuild
+                # internal_index can be "tlds" or "domains"
+                if not self.redis.exists(f'capture_indexes|{capture_uuid}|{internal_index}'):
+                    continue
+                for entry in self.redis.smembers(f'capture_indexes|{capture_uuid}|{internal_index}'):
+                    # entry can be a "com", we delete a set of UUIDs, remove from the captures set
+                    for i in self.redis.smembers(f'capture_indexes|{capture_uuid}|{internal_index}|{entry}'):
+                        # optional, but present in the identifiers, entry is the itentifier type,
+                        # i is the value
+                        p.zrem(f'identifiers|{entry}|{i}|captures', capture_uuid)
+                    p.delete(f'capture_indexes|{capture_uuid}|{internal_index}|{entry}')
+                    p.zrem(f'{internal_index}|{entry}|captures', capture_uuid)
+                p.delete(f'capture_indexes|{capture_uuid}|{internal_index}')
+            p.delete(f'capture_indexes|{capture_uuid}')
         p.execute()
         self._lazy_index_add(capture_uuid, capture_dir_str)
         logger.info(f'Cleared in {round(time.monotonic() - start_index, 3)}.')
