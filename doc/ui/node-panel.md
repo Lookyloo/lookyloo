@@ -98,7 +98,9 @@ Everything the node loaded in one list (`summary.resources`, built by
   search with `type:image` / `size:>1000` filters, column chooser, CSV export,
   pagination by 25), rows from `#lk-node-resources-data`, cells built in
   `RESOURCE_COLUMNS` (`js/node_panel.js`) as DOM nodes, values as text: type
-  (badge), name (the full URL in its title) and mimetype, *Known* / *Known
+  (badge; an image: the image itself next to the mouse while the type is hovered or
+  focused, `imagePreview()`, `row.preview` = `get_ressource_preview`, loaded only
+  then), name (the full URL in its title) and mimetype, *Known* / *Known
   malicious*, size, number of other captures (opens the resource page), SHA-512
   in full (wrapped on several lines, never cut) with a copy button, and the actions **More info** (resource page in a tab of
   the side panel), **Open** (the URLs tab, the card of the URL that loaded it, on
