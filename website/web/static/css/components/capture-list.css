@@ -526,3 +526,8 @@ tbody.lk-skeleton-loading > tr:not(.lk-skeleton-row) { display: none; }
 .lk-skeleton-text { display: flex; flex: 1; flex-direction: column; gap: 10px; min-width: 0; padding-top: 2px; }
 .lk-skeleton-side { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 8px; }
 @media (max-width: 576px) { .lk-skeleton-side { display: none; } }
+
+.lk-onion::after {
+  content: "\1F9C5";
+  margin-left: 0.25em;
+}
