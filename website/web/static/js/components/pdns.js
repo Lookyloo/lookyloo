@@ -116,18 +116,44 @@
         const waiting = window.lkSkeleton ? window.lkSkeleton(`Loading the Passive DNS records of ${query}`, 20) : null;
         if (waiting) { table.hidden = true; table.before(waiting); }
         const live = table.dataset.lkPdnsLive === 'true' ? '1' : '0';
+        const url = (cursor) => `/pdns_records/${encodeURIComponent(query)}?live=${live}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+        const get = (cursor) => fetch(url(cursor), { credentials: 'same-origin' }).then(r => r.json());
+        const label = table.getAttribute('label') || 'Passive DNS';
+        // A live query comes one page at a time (the server cannot filter by date: a busy
+        // IP or domain has thousands of records): "Load more" asks the next one
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'btn btn-outline-secondary btn-sm lk-pdns-more';
+        more.textContent = 'Load more records';
+        let rows = [];
+        const show = (data) => {
+            rows = rows.concat(data.records || []);
+            table.setAttribute('label', `${label} (${rows.length}${data.next ? '+' : ''})`);
+            table.data = rows;
+            more.hidden = !data.next;
+            more.dataset.cursor = data.next || '';
+        };
+        more.addEventListener('click', async () => {
+            more.disabled = true;
+            more.textContent = 'Loading…';
+            try {
+                const data = await get(more.dataset.cursor);
+                if (data.error) throw new Error(data.error);
+                show(data);
+                more.textContent = 'Load more records';
+            } catch (error) {
+                more.textContent = `Unable to load more: ${error.message} (click to retry)`;
+            } finally {
+                more.disabled = false;
+            }
+        });
         try {
-            const [data] = await Promise.all([
-                fetch(`/pdns_records/${encodeURIComponent(query)}?live=${live}`, { credentials: 'same-origin' }).then(r => r.json()),
-                loadTable(),
-            ]);
+            const [data] = await Promise.all([get(null), loadTable()]);
             if (data.error) { message(table, data.error); return; }
             if (!data.records?.length) { message(table, `Passive DNS has no record for ${query}.`); return; }
-            // A live query stops at a limit (the server cannot filter by date)
-            const count = data.truncated ? `${data.records.length}, the first ones only` : data.records.length;
-            table.setAttribute('label', `${table.getAttribute('label') || 'Passive DNS'} (${count})`);
             table.columns = COLUMNS;
-            table.data = data.records;
+            show(data);
+            table.after(more);
             table.dataset.lkPdnsReady = 'true';
         } catch (error) {
             message(table, `Unable to get the Passive DNS records of ${query}: ${error.message}`);
