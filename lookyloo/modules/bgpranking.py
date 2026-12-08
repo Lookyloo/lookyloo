@@ -19,7 +19,11 @@ from .abstractmodule import AbstractModule
 class BGPRanking(AbstractModule):
 
     def module_init(self) -> bool:
-        self.url = str(self.config.get('url') or '').strip()
+        if not self.config.get('enabled'):
+            self.logger.info('Not enabled')
+            return False
+
+        self.url = self.config.get('url')
         if not self.url:
             self.logger.info('No URL configured.')
             return False
