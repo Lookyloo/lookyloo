@@ -84,7 +84,8 @@
     </div>
     {%- endif %}
     {%- if capture.url %}
-    <div class="lk-capture-url"><span class="lk-capture-url-text" title="{{ capture.url }}">{{ capture.url }}</span>{{ copy_button(capture.url) }}</div>
+    <div class="lk-capture-url"><span class="lk-capture-url-text" title="{{ capture.url }}">{{ capture.url }}</span>
+    {%- if (capture.url.split('/')[2:3]|join).split(':')[0].lower().endswith('.onion') %} <span class="lk-onion" title="easteregg.onion"></span>{% endif %}{{ copy_button(capture.url) }}</div>
     {%- endif %}
     {%- if capture.hostnames %}
     <div class="lk-capture-hostnames">
