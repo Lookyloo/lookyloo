@@ -20,7 +20,7 @@
     "css/components/page-header.css": "D6UsQqj4cakBtwNDrCtOLwGQx7XTuEzgwCsjrqJjIN7BJ1HAt/R0VFl3W+MNcj6OVR84/m2yKybi1KMW3VO+AA==",
     "css/components/pivot.css": "o2Kvl2VKhRj6omQt0EvcUyO35IdW1VXbNS0NIbYaA8qp+YMVTTPrSbBiq7X04iiwEM2ilsyMyhaCxNV+SCxDiQ==",
     "css/components/side-panel.css": "pvSCWhvMbOTw7zidZ75hq8CAxHX/iH2/X3evi2b8V0j7QhQGHhz/xsTnOkHzu5dQ5lfFSGJoMFE+dibm1ahKLA==",
-    "css/components/site.css": "WZz3vWc2I2Qrx3pF4QAUSRfbFGEQZ0WRqr0Qy9syng4PfCmgeYq1CAAclRzBi3PfU9PEWbX7fcB6k5GFwY5nyw==",
+    "css/components/site.css": "0svqC6Ah0Oi2qoyMH4UB4iT2j/30ISjy+2P8xERAV56YVzopptpzFAg1IhmOexhBnp4Y2nnz0w/2d7FO4Dv/rw==",
     "css/components/tag.css": "k4c9KXW87oVQOPbkRhuTS8W6wzkc9qSVa8IYGb3jSBSPH2kpeTlRygLoVlbbSGFtd0e6R08v09lM5wBW32EKBg==",
     "css/components/toasts.css": "ws29dn0xbAkL9KT/8JME/0Bd6bP+vmg2NaK/QlnuXzy+2igsjDicNVdGuyrsnjJoJYtOPDi4T1YftS6wAxmwWQ==",
     "css/components/tour.css": "EKOIEjS0d73O6igx0KqUC+M69G+E5AJfKeobtepg1nAKAtpR9r8Bw2NY9FIWmv7aymQV8PgP4IsCVhFJ/LO4nQ==",
