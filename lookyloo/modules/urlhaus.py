@@ -28,6 +28,9 @@ class URLhaus(AbstractModule):
             return False
 
         self.url = self.config.get('url')
+        if not self.url:
+            self.logger.info('No URL configured.')
+            return False
 
         self.session = prepare_global_session()
         self.session.headers.update({'Auth-Key': self.config['apikey']})
