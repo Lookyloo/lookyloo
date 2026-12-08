@@ -483,6 +483,48 @@ function openResourcePanel(event, row) {
     }
 }
 
+// An image resource: the image itself next to the mouse while its type is hovered (or
+// focused), like the icons of the old details of a node; loaded only then
+let previewBox = null;
+function imagePreview(cell, src, name) {
+    cell.tabIndex = 0;
+    cell.title = 'Hover to preview the image';
+    style(cell, { cursor: 'zoom-in' });
+    const place = (x, y) => {
+        const { innerWidth: w, innerHeight: h } = window;
+        const box = previewBox.getBoundingClientRect();
+        previewBox.style.left = `${Math.max(8, x + 16 + box.width > w ? x - 16 - box.width : x + 16)}px`;
+        previewBox.style.top = `${Math.max(8, Math.min(y + 16, h - box.height - 8))}px`;
+    };
+    const show = (event) => {
+        if (!previewBox) {
+            previewBox = style(el('div'), { position: 'fixed', zIndex: '2000', padding: '6px', pointerEvents: 'none',
+                background: 'var(--bs-body-bg, #fff)', border: '1px solid var(--bs-border-color, #ccc)',
+                borderRadius: '8px', boxShadow: '0 8px 24px rgba(0, 0, 0, 0.18)' });
+            previewBox.className = 'lk-node-image-preview';
+            document.body.append(previewBox);
+        }
+        const img = style(el('img'), { display: 'block', maxWidth: '320px', maxHeight: '320px', objectFit: 'contain',
+            background: 'repeating-conic-gradient(#e5e5e5 0 25%, #fff 0 50%) 50% / 16px 16px' });
+        img.alt = name || 'Preview of the image';
+        img.src = src;
+        img.addEventListener('load', () => previewBox && place(lastX, lastY));
+        img.addEventListener('error', () => previewBox?.replaceChildren(style(el('span', '', 'No preview available'), muted)));
+        previewBox.replaceChildren(img);
+        previewBox.hidden = false;
+        const box = cell.getBoundingClientRect();
+        lastX = event.clientX ?? box.right;
+        lastY = event.clientY ?? box.top;
+        place(lastX, lastY);
+    };
+    let lastX = 0, lastY = 0;
+    const hide = () => { if (previewBox) { previewBox.hidden = true; previewBox.replaceChildren(); } };
+    cell.addEventListener('mouseenter', show);
+    cell.addEventListener('mousemove', (event) => { lastX = event.clientX; lastY = event.clientY; if (previewBox && !previewBox.hidden) place(lastX, lastY); });
+    cell.addEventListener('mouseleave', hide);
+    cell.addEventListener('focus', show);
+    cell.addEventListener('blur', hide);
+}
 const RESOURCE_COLUMNS = [
     // The icon of the type (the same as the nodes of the tree and the legend); the value
     // stays the type, for the sort and the filters (type:js)
@@ -494,6 +536,7 @@ const RESOURCE_COLUMNS = [
         icon.width = 20;
         icon.height = 20;
         cell.append(icon, el('span', '', value));
+        if (row.preview) imagePreview(cell, row.preview, row.name);
         return cell;
     } },
     { key: 'name', label: 'Resource', width: 200, render: (value, row) => {

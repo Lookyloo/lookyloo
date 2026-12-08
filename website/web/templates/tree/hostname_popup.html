@@ -502,6 +502,7 @@
              'occurrences': r.occurrences, 'hash': r.hash, 'embedded': r.embedded, 'urlnode': r.urlnode,
              'known': 'malicious' if r.malicious else ('known' if r.known else ''),
              'download': url_for('get_ressource', tree_uuid=tree_uuid, node_uuid=r.urlnode, seed=seed),
+             'preview': url_for('get_ressource_preview', tree_uuid=tree_uuid, node_uuid=r.urlnode, h_ressource=r.hash, seed=seed) if r.type == 'image' else None,
              'more': url_for('body_hash_details', body_hash=r.hash),
              'more_page': url_for('body_hash_details', body_hash=r.hash, from_popup=True),
              'pandora': url_for('pandora_submit', tree_uuid=tree_uuid, seed=seed) if has_pandora else None}) %}
