@@ -240,13 +240,14 @@ body.lk-page > #content {
 }
 
 /* Blues (buttons, links, pagination, checkboxes, focus): a bit darker than the
-   Bootstrap default (#0D6EFD) */
-body.lk-page {
+   Bootstrap default (#0D6EFD). The New capture button of the header gets them
+   on every page, the capture page included (no lk-page there) */
+body.lk-page, .lk-header-cta {
   --lk-btn-blue: #1D4ED8;
   --lk-btn-blue-hover: #1E40AF;
 }
 
-.lk-page .btn-primary {
+.lk-page .btn-primary, .lk-header-cta .btn-primary {
   --bs-btn-bg: var(--lk-btn-blue);
   --bs-btn-border-color: var(--lk-btn-blue);
   --bs-btn-hover-bg: var(--lk-btn-blue-hover);
