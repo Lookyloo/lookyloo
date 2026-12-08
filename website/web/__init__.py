@@ -3837,12 +3837,20 @@ def pdns_records(query: str) -> Response:
     vitrine tables (js/components/pdns.js): the record as given by the server (Passive DNS
     Common Output Format), its dates in ISO 8601, and the links to show next to its name and
     its value (other captures, whois, BGP Ranking), only those this instance has.
-    live=1: asked now; else the last lookup kept by the module (Historical lookups).'''
+    live=1: asked now, one page (cursor=: the next one, given as next); else the last
+    lookup kept by the module (Historical lookups).'''
     if not lookyloo.circl_pdns.available:
         return jsonify({'error': 'Passive DNS is not available on this instance.'})
     query = query.strip()
     live = request.args.get('live') in ('1', 'true')
-    records = lookyloo.circl_pdns.get_passivedns(query, live=live)
+    # live: one page at a time (CIRCLPDNS.get_passivedns_page), cursor: the next one
+    next_cursor: int | None = None
+    if live:
+        cursor = request.args.get('cursor', type=int)
+        page = lookyloo.circl_pdns.get_passivedns_page(query, cursor)
+        records, next_cursor = page if page else (None, None)
+    else:
+        records = lookyloo.circl_pdns.get_passivedns(query)
     if records is None:
         return jsonify({'error': 'The Passive DNS server did not answer.' if live else 'No historical lookup for this value yet.'})
 
@@ -3872,9 +3880,7 @@ def pdns_records(query: str) -> Response:
                      'count': raw.get('count'), 'origin': raw.get('origin') or raw.get('sensor_id'),
                      'rrname_links': links(record.rrname) if record.rrname.rstrip('.') != query.rstrip('.') else {},
                      'rdata_links': links(rdata) if isinstance(record.rdata, str) and record.rrtype in ('A', 'AAAA', 'CNAME', 'NS', 'PTR', 'MX') else {}})
-    # live: cut at CIRCLPDNS.live_limit records (a busy IP or domain has far more)
-    truncated = live and len(records) >= lookyloo.circl_pdns.live_limit
-    return jsonify({'query': query, 'records': rows, 'truncated': truncated})
+    return jsonify({'query': query, 'records': rows, 'next': next_cursor})
 
 
 @app.route('/whois/<string:query>', methods=['GET'])

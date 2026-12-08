@@ -20,10 +20,14 @@ A vitrine table, shown directly (not folded), `pdns_table(query, live)` of
 loads vitrine only when such a table is on the page, also in panels opened later) from
 `/pdns_records/<query>?live=1` (`pdns_records` in `website/web/__init__.py`): the records
 as JSON, newest first, with the links each value can have on this instance. A live
-query stops at 500 records, 10 s a request (`live_limit`, `live_timeout` of the module):
-the server cannot filter by date, all the records of a busy IP or domain would outlast
-the timeout of the web worker; `truncated` is then true and the label says "the first
-ones only".
+query comes one page at a time (`CIRCLPDNS.get_passivedns_page`, 100 records, 10 s at
+most, `page_size` / `page_timeout` of the module): the server cannot filter by date, all
+the records of a busy IP or domain would outlast the timeout of the web worker. The JSON
+gives `next`, the cursor of the next page (none: the last one); *Load more records* under
+the table asks it (`&cursor=`), the label says `(100+)` while there are more. Each page
+is kept for the day (`circl_pypdns/pdns_pages/`, the older days removed): the same page
+again is not asked to the server. `get_passivedns` (the API, the Historical lookups) is
+unchanged.
 
 | Column | Shown |
 |---|---|
