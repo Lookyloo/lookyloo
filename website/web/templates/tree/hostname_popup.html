@@ -234,7 +234,7 @@
           <ul class="nav nav-tabs lk-panel-tabs lk-node-url-tabs" role="tablist">
             {% for key, label, icon_name, shown in [
                 ('exchange', 'Exchange', 'arrow-down-up', True),
-                ('body', 'Body', 'file-earmark-binary', True),
+                ('body', 'Body', 'file-earmark-binary', not u.empty_response),
                 ('cookies', 'Cookies', 'cookie', url['cookies_sent'] or url['cookies_received'] or u.response_cookie),
                 ('websocket', 'WebSocket', 'arrow-left-right', u.websocket_messages)] if shown %}
             <li class="nav-item" role="presentation">
