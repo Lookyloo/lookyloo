@@ -398,11 +398,17 @@
                             has_pandora, url.get('legitimacy'), url.get('known_content'), enable_context_by_users, seed, show_size=False) }}
               {# The source of the body with colours, never rendered (<vt-code>, filled from the exchange),
                  folded: a page source is long. Shown once the exchange is loaded (js/node_panel.js) #}
+              {# Download, whatever the content (text, image, binary, too large), next to Show the body
+                 (shown only when the source can be shown) #}
+              <div class="lk-node-body-row">
               <details class="lk-pivot-details lk-node-body" data-lk-body hidden>
                 <summary>{{ render_icon('code-slash') }} Show the body (source, or a JSON tree)</summary>
                 <vt-code search class="lk-vitrine" variant="full" wrap max-height="32rem" data-lk-component="body"
                          label="{{ u.mimetype or 'Body' }}"></vt-code>
               </details>
+              <a class="btn btn-outline-primary btn-sm lk-node-body-download" href="{{ url_for('get_ressource', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}"
+                 title="Download the body">{{ render_icon('download') }} Download</a>
+              </div>
               {% endif %}
               </details>
               {% if url['embedded_ressources'] %}
