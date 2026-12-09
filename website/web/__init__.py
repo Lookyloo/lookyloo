@@ -1309,7 +1309,6 @@ HOSTNODE_FLAGS: list[tuple[str, str, str, str]] = [
     ('posted_data', 'Sends data (POST)', 'info', 'At least one request posts content'),
     ('redirect', 'Redirects', 'info', 'At least one response redirects'),
     ('redirect_to_nothing', 'Redirect to nowhere', 'info', 'A redirect to a URL missing in the capture'),
-    ('iframe', 'iFrame', 'info', 'Resources loaded from an iFrame'),
     ('websocket_session', 'WebSocket', 'info', 'A WebSocket session'),
     ('all_empty', 'Only empty responses', 'neutral', 'Every response of this node is empty'),
 ]
