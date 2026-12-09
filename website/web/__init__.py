@@ -1230,24 +1230,26 @@ def urlnode_exchange(tree_uuid: str, node_uuid: str) -> Response:
     "lookyloo" says why a body is missing: "empty", "too_large" or "binary".'''
     cache = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     urlnode = lookyloo.get_urlnode_from_tree(cache.tree, node_uuid)
-    entries = lookyloo.get_har_entries(cache, [urlnode])['entries']
-    if not entries:
-        return make_response(jsonify({'error': 'This URL is not in the HAR file of the capture.'}), 404)
-    entry = entries[0]
+    if not hasattr(urlnode, 'raw_har'):
+        # the pickle needs to be rebuild
+        return jsonify({'entry': {}, 'lookyloo': {'error': 'New format, please rebuild the capture.'}})
     about: dict[str, str] = {}
 
     # Body of the request (POST): the text kept in the tree
-    post_data = urlnode.request.get('postData')
-    if post_data and post_data.get('text'):
-        if len(post_data['text']) <= EXCHANGE_BODY_MAX:
-            entry['request'].setdefault('postData', {})['text'] = post_data['text']
-        else:
+    if hasattr(urlnode, 'posted_data_size'):
+        if urlnode.posted_data_size > EXCHANGE_BODY_MAX:
             about['request_body'] = 'too_large'
+        else:
+            try:
+                urlnode.raw_har['request']['postData']['text'] = orjson.dumps(urlnode.posted_data).decode()
+            except TypeError as e:
+                app.logger.warning(f'Unable to json dump the POST: {e}')
+                urlnode.raw_har['request']['postData']['text'] = base64.b64encode(urlnode.posted_data).decode()
 
     # Body of the response: the body kept in the tree (decoded)
     mimetype = urlnode.mimetype if 'mimetype' in urlnode.features else ''
     body = urlnode.body.getvalue() if 'body' in urlnode.features else b''
-    content = entry['response'].setdefault('content', {})
+    content = urlnode.raw_har['response']['content'] = {}
     if not body:
         about['response_body'] = 'empty'
     elif len(body) > EXCHANGE_BODY_MAX:
@@ -1260,7 +1262,7 @@ def urlnode_exchange(tree_uuid: str, node_uuid: str) -> Response:
         content['encoding'] = 'base64'
     else:
         about['response_body'] = 'binary'
-    return jsonify({'entry': entry, 'lookyloo': about})
+    return jsonify({'entry': urlnode.raw_har, 'lookyloo': about})
 
 
 def hostnode_dns_records(hostnode: HostNode) -> list[dict[str, str]]:
