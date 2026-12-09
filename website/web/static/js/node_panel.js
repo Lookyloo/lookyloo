@@ -223,9 +223,10 @@ function renderExchange(card, entry) {
     new ResizeObserver(() => {
         if (urlLine.classList.contains('is-clamped')) whole.hidden = urlLine.scrollHeight <= urlLine.clientHeight + 1;
     }).observe(urlLine);
-    line.append(el('span', 'lk-node-method', request.method || ''), urlLine, whole,
-                copyButton(request.url || '', 'Copy the URL'));
+    line.append(urlLine, whole, copyButton(request.url || '', 'Copy the URL'));
     const req = message('Request', 'request', line);
+    // The method next to the title, on the same line
+    if (request.method) req.querySelector('.lk-node-message-title').append(' ', el('span', 'lk-node-method', request.method));
     const tree = request.url ? urlTree(request.url) : null;
     if (tree) req.append(section('URL taken apart', queryCount(request.url) || null, tree));
     req.append(section('Headers', (request.headers || []).length, pairsTable(request.headers || [], 'Request headers', card)));
