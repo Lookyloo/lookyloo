@@ -375,3 +375,8 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-url-open a:hover {
   color: var(--lk-color-accent, #1d4ed8);
 }
+
+/* Download of the body, next to Show the body (tree/hostname_popup.html) */
+.lk-node-body-row { display: flex; align-items: flex-start; gap: var(--lk-space-3); }
+.lk-node-body-row > .lk-node-body { flex: 1 1 auto; min-width: 0; }
+.lk-node-body-download { flex: none; padding: 0 .5rem; font-size: .78rem; }
