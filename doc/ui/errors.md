@@ -12,6 +12,10 @@ Handlers in `website/web/__init__.py`:
 - The errors raised by the capture views (`IndexError`, ...) keep their own
   handlers and render the same template with their message.
 
+In a frame (a panel of the side panel: the browser sends `Sec-Fetch-Dest:
+iframe`), the page has no site header and no links away: only the eyes, the
+code, the title and the message.
+
 Clients that do not accept HTML (API, scripts) get JSON instead:
 `{"message": "Not found."}` / `{"message": "Internal server error."}`, with
 the same status code.
