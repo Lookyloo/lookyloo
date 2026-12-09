@@ -135,17 +135,23 @@
         {% if key not in ns_cookies.keys %}{% set ns_cookies.keys = ns_cookies.keys + [key] %}{% endif %}
       {% endfor %}
       {% set node_cookie_count = ns_cookies.keys|length %}
+  {# A tab with nothing in it is not shown #}
+  {% set no_resources = not summary.resources %}
+  {% set no_ips = not all_ips %}
+  {% set no_dns = not circl_pdns_available and not dns_records and not hostnode.cname %}
   <ul class="nav nav-tabs lk-panel-tabs" role="tablist">
     <li class="nav-item" role="presentation">
       <button title="The URLs of this node, each with its request and response" class="nav-link active" id="lk-node-tab-urls" data-bs-toggle="tab" data-bs-target="#lk-node-urls"
               type="button" role="tab" aria-controls="lk-node-urls" aria-selected="true">
         {{ render_icon('link-45deg') }} URLs <span class="lk-panel-count">{{ urls|length }}</span></button>
     </li>
+    {% if not no_resources %}
     <li class="nav-item" role="presentation">
       <button title="Everything this node loaded: bodies and embedded resources" class="nav-link" id="lk-node-tab-resources" data-bs-toggle="tab" data-bs-target="#lk-node-resources"
               type="button" role="tab" aria-controls="lk-node-resources" aria-selected="false">
         {{ render_icon('boxes') }} Resources <span class="lk-panel-count">{{ summary.resources|length }}</span></button>
     </li>
+    {% endif %}
     {# Only when the node has cookies #}
     {% if node_cookies %}
     <li class="nav-item" role="presentation">
@@ -159,16 +165,20 @@
               type="button" role="tab" aria-controls="lk-node-network" aria-selected="false">
         {{ render_icon('bar-chart-steps') }} Network</button>
     </li>
+    {% if not no_ips %}
     <li class="nav-item" role="presentation">
       <button title="The IP addresses of this hostname: answered by the DNS, connected to by the browser" class="nav-link" id="lk-node-tab-ips" data-bs-toggle="tab" data-bs-target="#lk-node-ips"
               type="button" role="tab" aria-controls="lk-node-ips" aria-selected="false">
         {{ render_icon('hdd-network') }} IPs{% if all_ips %} <span class="lk-panel-count" title="{{ all_ips|length }} IP address(es)">{{ all_ips|length }}</span>{% endif %}</button>
     </li>
+    {% endif %}
+    {% if not no_dns %}
     <li class="nav-item" role="presentation">
       <button title="The DNS of this hostname: Passive DNS (what was seen over time), the queries of Lookyloo, the chain of CNAMEs" class="nav-link" id="lk-node-tab-dns" data-bs-toggle="tab" data-bs-target="#lk-node-dns"
               type="button" role="tab" aria-controls="lk-node-dns" aria-selected="false">
         {{ render_icon('globe2') }} DNS</button>
     </li>
+    {% endif %}
   </ul>
 
   <div class="tab-content">
