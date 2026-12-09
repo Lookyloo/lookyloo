@@ -168,7 +168,7 @@ function factRow(list, name, value) {
 // no timings (Network)
 function renderExchange(card, entry) {
     // A part of the connection, the request or the response, folded by a click on its title
-    const section = (title, count, content, open = true) => {
+    const section = (title, count, content, open = false) => {
         const details = el('details', 'lk-node-section');
         details.open = open;
         const summary = el('summary', '', title);
@@ -190,7 +190,7 @@ function renderExchange(card, entry) {
             const from = certDate(tls.validFrom), to = certDate(tls.validTo);
             if (from || to) factRow(more, 'Valid', `${from} → ${to}`);
         }
-        if (more.children.length) connectionMore = section(tls ? 'Port, HTTP version, TLS' : 'Port, HTTP version', null, more, false);
+        if (more.children.length) connectionMore = section(tls ? 'Port, HTTP version, TLS' : 'Port, HTTP version', null, more);
         else if (!connection.children.length) connection.previousElementSibling?.remove(), connection.remove();
     }
     const view = card.querySelector('[data-lk-exchange]');
