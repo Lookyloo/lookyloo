@@ -29,7 +29,7 @@ set from `data-bs-theme` on `<html>` and updated when it changes,
   `vt-stats`, `vt-log`, `vt-tags`, `vt-terminal`); it raises the size limit for
   the MISP exports.
 - `js/node_panel.js`: details of a node, see [node-panel.md](node-panel.md)
-  (`vt-stats`, `vt-tags`, `vt-http`, `vt-cookies`,
+  (`vt-stats`, `vt-tags`, `vt-cookies`,
   `vt-log`, `vt-waterfall`, `vt-dns`, `vt-diff`, `vt-json`, `vt-code`).
 
 ## Syntax highlighting
