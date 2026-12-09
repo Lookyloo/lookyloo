@@ -1,7 +1,7 @@
 // Details of a node of the tree (tree/hostname_popup.html), built with the vitrine
 // web components. Data that needs no request is in #lk-node-data (hostnode_summary,
 // website/web/__init__.py); the rest is fetched when it is first shown:
-//   - a URL card, when it opens: its exchange (route urlnode_exchange) in <vt-http>,
+//   - a URL card, when it opens: its exchange (route urlnode_exchange) in Lookyloo tables,
 //     its Set-Cookie headers in <vt-cookies>, its WebSocket messages in <vt-log>;
 //   - the Network tab: the HAR entries of the node (route har_hostnode) in <vt-waterfall>;
 //   - the content of a JSON / text resource (#JsonRenderModal) in <vt-json> / <vt-code>.
@@ -10,7 +10,6 @@
 import './components/vitrine.js';
 import '../vendor/vitrine/esm/vt-stats.js';
 import '../vendor/vitrine/esm/vt-tags.js';
-import '../vendor/vitrine/esm/vt-http.js';
 import '../vendor/vitrine/esm/vt-cookies.js';
 import '../vendor/vitrine/esm/vt-log.js';
 import '../vendor/vitrine/esm/vt-waterfall.js';
@@ -259,12 +258,6 @@ async function loadExchange(card) {
         const { entry, lookyloo } = await fetchJSON(card.dataset.exchange);
         const body = entry.response?.content;
         renderExchange(card, entry);
-        // Code to replay the request: the request only (the response and its body are not needed)
-        const http = card.querySelector('[data-lk-component="http"]');
-        if (http) {
-            http.content = JSON.stringify({ ...entry, response: { ...entry.response, content: { ...(body || {}), text: '' } } });
-            http.closest('[data-lk-code]').hidden = false;
-        }
         const content = card.querySelector('[id$="-body"].tab-pane');
         const notes = [BODY_NOTES[lookyloo?.response_body] || ''];
         if (lookyloo?.request_body === 'too_large') notes.push('The posted data is too large to be shown here: download it with its link.');

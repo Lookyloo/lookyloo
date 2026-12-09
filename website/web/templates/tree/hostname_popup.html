@@ -4,7 +4,7 @@
   a tab of the side panel (js/side_panel.js, openPage) or in its own window.
   Built with the vitrine components (js/node_panel.js): figures (<vt-stats>), flags
   (<vt-tags>), network waterfall (<vt-waterfall>), DNS (<vt-dns>), and for each URL
-  the exchange (<vt-http>), the cookies (<vt-cookies>), the WebSocket messages (<vt-log>).
+  the exchange (Lookyloo tables), the cookies (<vt-cookies>), the WebSocket messages (<vt-log>).
   What only Lookyloo knows (indexes, known content, Pandora, context) is in
   macros/node.html. Doc: doc/ui/node-panel.md
 #}
@@ -373,12 +373,6 @@
               {% endif %}
 
               </div>
-              {# Code to replay the request (curl, fetch, Python, HTTPie); nothing masked #}
-              <details class="lk-pivot-details lk-node-code" data-lk-code hidden>
-                <summary>{{ render_icon('code-slash') }} Code to replay the request</summary>
-                <vt-http class="lk-vitrine" view="code" tabs="false" mask-secrets="false" data-lk-component="http"
-                         aria-label="Code to replay the request"></vt-http>
-              </details>
               <p class="lk-node-note" data-lk-note hidden></p>
             </div>
 

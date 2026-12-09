@@ -174,13 +174,6 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 /* More room between the parts of the panel (header, figures, flags, tabs) */
 .lk-node.lk-panel { gap: var(--lk-space-5); }
 
-/* <vt-http>: each body scrolls on its own (a minified script is one very long
-   line), instead of the whole exchange; long bodies get a height limit */
-.lk-node vt-http::part(message-body) {
-  max-height: 32rem;
-  overflow: auto;
-}
-.lk-node vt-http::part(headers) { overflow-wrap: anywhere; }
 
 /* Image of a body (macros/node.html, body_facts): on a checkerboard, so transparent parts show */
 .lk-node-image {
@@ -210,7 +203,6 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
    Content tab and image bodies of the exchange; not the Resources gallery (icons, logos) */
 .lk-node.is-images-blurred .lk-node-image:not(.is-revealed) img { filter: blur(14px); }
 .lk-node.is-images-blurred .lk-node-image:not(.is-revealed) { cursor: zoom-in; overflow: hidden; }
-.lk-node.is-images-blurred vt-http::part(body-image) { filter: blur(14px); }
 .lk-node-image img { transition: filter var(--lk-transition-fast); }
 
 /* Resources > images: hidden at first, "N images hidden" and a Show button; open,
@@ -294,14 +286,11 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
    buttons at the end of the rows, not the others. */
 .lk-node [class~="lk-vitrine"]::part(title) { display: none; }
 .lk-node [class~="lk-vitrine"]::part(toolbar) { order: -1; margin-inline-end: auto; }
-.lk-node vt-http::part(copy-button),
 .lk-node vt-cookies::part(copy-button) { display: none; }
-.lk-node vt-http::part(row-copy),
 .lk-node vt-cookies::part(row-copy) { display: inline-grid; }
 
 /* Exchange of a URL (renderExchange in js/node_panel.js): request and response, their headers */
 .lk-node-start-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 .5rem; overflow-wrap: anywhere; }
-.lk-node-code { margin-top: 1rem; }
 .lk-node-content { margin-top: 1.25rem; }
 
 /* Request and Response cards of an exchange, their parts folded by a click on the title */

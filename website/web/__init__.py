@@ -1226,7 +1226,7 @@ def _is_text_mimetype(mimetype: str) -> bool:
 def urlnode_exchange(tree_uuid: str, node_uuid: str) -> Response:
     '''The HAR entry of a URL (headers, timings, TLS details), with the bodies when they
     are text or an image of at most EXCHANGE_BODY_MAX bytes: the request and the response
-    of a URL in the details of a node (tree/hostname_popup.html, <vt-http>).
+    of a URL in the details of a node (tree/hostname_popup.html, renderExchange in js/node_panel.js).
     "lookyloo" says why a body is missing: "empty", "too_large" or "binary".'''
     cache = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     urlnode = lookyloo.get_urlnode_from_tree(cache.tree, node_uuid)
