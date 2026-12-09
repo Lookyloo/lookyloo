@@ -751,10 +751,14 @@ function nodeCookieColumns() {
     } };
     return [name, value,
         { key: 'direction', label: 'Direction', width: 150, render: (text) => style(el('span', '', text), muted) },
-        // The URL as text, its copy and Open buttons next to it (wrapped when narrow)
+        // The URL on one line, cut like the paths of the URL cards (whole in its title and
+        // its copy), its copy and Open buttons next to it
         { key: 'url', label: 'URL', width: 320, render: (text, row) => {
-            const cell = style(el('div'), { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px' });
-            cell.append(style(el('span', '', text), { ...mono, wordBreak: 'break-all' }), smallCopy(text, 'Copy the URL'),
+            const cell = style(el('div'), { display: 'flex', alignItems: 'center', gap: '4px', minWidth: '0' });
+            const url = style(el('span', '', text), { ...mono, flex: '1 1 auto', minWidth: '0', overflow: 'hidden',
+                                                      textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
+            url.title = text;
+            cell.append(url, smallCopy(text, 'Copy the URL'),
                         button('Open', 'Show this URL, its request and response', () => openUrlCard(row.urlnode), null, 'open'));
             return cell;
         } },
