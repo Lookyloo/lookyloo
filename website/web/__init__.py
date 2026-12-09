@@ -1301,7 +1301,6 @@ def hostnode_dns_records(hostnode: HostNode) -> list[dict[str, str]]:
 HOSTNODE_FLAGS: list[tuple[str, str, str, str]] = [
     ('malicious', 'Known malicious', 'danger', 'Content of this node is known as malicious'),
     ('legitimate', 'Known content only', 'success', 'All the content of this node is known'),
-    ('contains_rendered_urlnode', 'Final page', 'accent', 'Holds the page the browser showed at the end of the capture (after the redirects)'),
     ('http_content', 'Unencrypted', 'warning', 'At least one request in plain HTTP'),
     ('mixed_content', 'Mixed content', 'warning', 'HTTP requests from an HTTPS page'),
     ('third_party_cookies_received', 'Third-party cookies', 'warning', 'Cookies set for another domain'),
