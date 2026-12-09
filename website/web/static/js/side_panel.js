@@ -106,9 +106,12 @@
         tab.content.replaceChildren(loading());
         fetch(tab.url)
             .then(response => {
-                // A redirect (an error handler sends to the landing page) gives a whole
-                // page, not a panel: never put it in the panel
-                if (!response.ok || response.redirected) {
+                // A redirect out of the capture (an error handler sends to the landing
+                // page) gives a whole page, not a panel: never put it in the panel. A redirect
+                // within the capture is a panel (trigger_modules sends to modules)
+                const capture = (url) => new URL(url, window.location.origin).pathname.match(/^\/tree\/[^/]+\//)?.[0];
+                const elsewhere = response.redirected && (!capture(tab.url) || capture(response.url) !== capture(tab.url));
+                if (!response.ok || elsewhere) {
                     throw new Error(response.statusText);
                 }
                 return response.text();
