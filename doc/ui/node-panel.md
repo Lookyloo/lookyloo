@@ -17,7 +17,8 @@ helpers in `website/web/__init__.py` (`hostnode_popup`, `hostnode_summary`,
 - **Header** (`panel_header`, macros/panel.html): the hostname (Unicode, the
   punycode under it), *Locate in tree*, *Other captures* (pivot page of the
   hostname) and a *Download* menu: the URLs, the hashes, the requests of the
-  node as a HAR file, the whois of the hostname.
+  node as a HAR file, the whois of the hostname. Some space above it (`padding-top`
+  of `.lk-node.lk-panel`), so it does not stick to the tabs of the side panel.
 - No figures (URLs, bodies, IPs, cookies...): the tabs give the same counts.
 - **Flags** (`<vt-tags>`, read only): what the node holds, in words with a
   colour (`HOSTNODE_FLAGS`): known malicious, known content only, final page,
