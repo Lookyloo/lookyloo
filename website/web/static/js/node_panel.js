@@ -8,6 +8,7 @@
 // Every value is given to the components as text or JSON, never as HTML.
 // Doc: doc/ui/node-panel.md
 import './components/vitrine.js';
+import { urlTree, queryCount } from './components/url_tree.js';
 import '../vendor/vitrine/esm/vt-tags.js';
 import '../vendor/vitrine/esm/vt-cookies.js';
 import '../vendor/vitrine/esm/vt-log.js';
@@ -206,13 +207,27 @@ function renderExchange(card, entry) {
         return box;
     };
 
+    // The URL on 3 lines at most ("Whole URL" shows the rest), then taken apart (folded)
     const line = el('p', 'lk-node-start-line');
-    line.append(el('span', 'lk-node-method', request.method || ''), urlView(request.url || ''),
+    const urlLine = urlView(request.url || '');
+    urlLine.classList.add('is-clamped');
+    const whole = el('button', 'btn btn-link btn-sm p-0 lk-node-url-whole', 'Whole URL');
+    whole.type = 'button';
+    whole.title = 'Show the whole URL';
+    whole.hidden = true;
+    whole.addEventListener('click', () => {
+        const clamped = urlLine.classList.toggle('is-clamped');
+        whole.textContent = clamped ? 'Whole URL' : 'Less';
+    });
+    // Only when the URL is cut (measured whenever its size changes: shown, resized)
+    new ResizeObserver(() => {
+        if (urlLine.classList.contains('is-clamped')) whole.hidden = urlLine.scrollHeight <= urlLine.clientHeight + 1;
+    }).observe(urlLine);
+    line.append(el('span', 'lk-node-method', request.method || ''), urlLine, whole,
                 copyButton(request.url || '', 'Copy the URL'));
     const req = message('Request', 'request', line);
-    if (request.queryString?.length) {
-        req.append(section('Query parameters', request.queryString.length, pairsTable(request.queryString, 'Query parameters', card)));
-    }
+    const tree = request.url ? urlTree(request.url) : null;
+    if (tree) req.append(section('URL taken apart', queryCount(request.url) || null, tree));
     req.append(section('Headers', (request.headers || []).length, pairsTable(request.headers || [], 'Request headers', card)));
 
     const status = el('p', 'lk-node-start-line');
