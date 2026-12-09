@@ -3944,6 +3944,20 @@ def urlnode_rendered_content(tree_uuid: str, node_uuid: str) -> Response | None:
                      as_attachment=True, download_name=f'{tree_uuid}_rendered_content.txt')
 
 
+@app.route('/tree/<uuid:tree_uuid>/url/<uuid:node_uuid>/rendered_frame/<int:index>', methods=['GET'])
+@file_response  # type: ignore[untyped-decorator]
+def urlnode_rendered_frame(tree_uuid: str, node_uuid: str, index: int) -> Response:
+    '''An iFrame of a URL as the browser rendered it (index from 1, as in the details of a node).
+    A link to download, the same in every browser (it was a Blob built in the page).'''
+    capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+    urlnode = lookyloo.get_urlnode_from_tree(capture.tree, node_uuid)
+    frames = getattr(urlnode, 'rendered_frame', None) or []
+    if not 1 <= index <= len(frames):
+        abort(404, 'No such iFrame for this URL.')
+    return send_file(BytesIO(frames[index - 1].getvalue()), mimetype='text/plain',
+                     as_attachment=True, download_name=f'{node_uuid}_iframe_{index}.html')
+
+
 @app.route('/tree/<uuid:tree_uuid>/url/<uuid:node_uuid>/posted_data', methods=['GET'])
 @file_response  # type: ignore[untyped-decorator]
 def urlnode_post_request(tree_uuid: str, node_uuid: str) -> WerkzeugResponse | str | Response | None:
