@@ -21,7 +21,7 @@ from base64 import b64decode, b64encode
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
-from functools import cached_property, lru_cache
+from functools import cached_property
 from io import BytesIO
 from pathlib import Path
 from typing import Any, TYPE_CHECKING, overload, Literal
@@ -97,31 +97,6 @@ if TYPE_CHECKING:
 # \A and \Z anchors (rather than ^/$) reject any embedded or trailing newline, blocking
 # Reply-To header injection.
 EMAIL_RE = re.compile(r"\A[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\Z")
-
-
-
-@lru_cache(maxsize=16)
-def _read_har_files(signature: tuple[tuple[str, int, int], ...]) -> dict[str, Any]:
-    '''The HAR file(s) of a capture, without the bodies (content.text of the responses,
-    postData.text of the requests), kept in memory for the next calls: reading and
-    parsing a HAR file of tens of MB took about 0.6 s for each URL opened in the details
-    of a node. signature: (path, mtime, size) of each file, so a file written again is
-    read again. Read only: callers copy what they change (Lookyloo.get_har_entries).'''
-    to_return: dict[str, Any] = {'pages': [], 'entries': []}
-    for path, _, _ in signature:
-        har_file = Path(path)
-        with (gzip.open(har_file, 'rb') if har_file.suffix == '.gz' else har_file.open('rb')) as f:
-            har_log = orjson.loads(f.read())['log']
-        for key in ('creator', 'browser'):
-            if key in har_log and key not in to_return:
-                to_return[key] = har_log[key]
-        to_return['pages'] += har_log.get('pages', [])
-        for entry in har_log.get('entries', []):
-            entry['response'].get('content', {}).pop('text', None)
-            if 'postData' in entry['request']:
-                entry['request']['postData'].pop('text', None)
-            to_return['entries'].append(entry)
-    return to_return
 
 
 class Lookyloo():
@@ -1754,35 +1729,11 @@ class Lookyloo():
         A URL node is the entry with the same request URL and start time.
         The bodies are left out (content.text of the responses, postData.text of the requests):
         they are in the tree, and can be large.'''
-
-        def _start(value: str) -> datetime | None:
-            # Same formats as har2tree (URLNode.start_time)
-            for fmt in ('%Y-%m-%dT%H:%M:%S.%f%z', '%Y-%m-%dT%H:%M:%S%z'):
-                try:
-                    return datetime.strptime(value, fmt)
-                except ValueError:
-                    continue
-            return None
-
-        wanted = {(urlnode.request['url'], urlnode.start_time) for urlnode in urlnodes}
-        capture_dir = capture.capture_dir
-        if not (har_files := sorted(capture_dir.glob('*.har'))):
-            har_files = sorted(capture_dir.glob('*.har.gz'))
-        # The files with their size and time: a HAR written again is read again
-        signature = tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in har_files)
-        har = _read_har_files(signature)
-        to_return: dict[str, Any] = {'version': '1.2', 'pages': [], 'entries': []}
-        to_return.update({key: har[key] for key in ('creator', 'browser') if key in har})
-        pagerefs: set[str] = set()
-        for entry in har['entries']:
-            if (entry['request']['url'], _start(entry['startedDateTime'])) not in wanted:
-                continue
-            if entry.get('pageref'):
-                pagerefs.add(entry['pageref'])
-            # A copy: the callers add the bodies of the tree to it
-            to_return['entries'].append(copy.deepcopy(entry))
-        to_return['pages'] = [copy.deepcopy(page) for page in har['pages'] if page.get('id') in pagerefs]
-        return to_return
+        return {'version': capture.tree.root_hartree.har.har['log']['version'],
+                'creator': capture.tree.root_hartree.har.har['log']['creator'],
+                'browser': capture.tree.root_hartree.har.har['log']['browser'],
+                'pages': capture.tree.root_hartree.har.har['log']['pages'],
+                'entries': [urlnode.raw_har for urlnode in urlnodes]}
 
     def get_video(self, capture: CaptureCache, /, *, index_in_zip: int | None=None) -> tuple[bool, str, BytesIO]:
         '''Get the video'''
