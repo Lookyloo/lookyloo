@@ -32,11 +32,16 @@
   <dd>{{ sizeof_fmt(size) }}</dd>
   {% endif %}
   <dt>SHA-512</dt>
-  <dd class="lk-mono">{{ shorten_string(hash, with_copy_button=True) }}</dd>
+  {# On one line, cut by an ellipsis; "Show all" wraps it whole (a click on the copy button does not fold it) #}
+  <dd class="lk-mono"><details class="lk-node-hash">
+    <summary><span class="lk-node-hash-value">{{ hash }}</span><span data-lk-copy="{{ hash }}" data-lk-copy-label="Copy the SHA-512"></span>
+      <span class="lk-node-hash-toggle"></span></summary>
+  </details></dd>
   <dt>Other captures</dt>
   <dd>
     {% if occurrences > 0 %}Seen {{ occurrences }} time{{ 's' if occurrences > 1 }} on this instance
     {% else %}<span class="lk-node-muted">Not seen in another capture</span>{% endif %}
+    {{ more_info(hash) }}
   </dd>
   {% if legitimacy or known_content %}
   <dt>Known content</dt>
@@ -46,7 +51,6 @@
   </dd>
   {% endif %}
 </dl>
-<div class="lk-node-actions">{{ more_info(hash) }}</div>
 {% if generic_type(mimetype) == 'image' %}
 {# The image itself (route get_ressource_preview), loaded when it is shown; an <img> never runs scripts (SVG included) #}
 <figure class="lk-node-image">
