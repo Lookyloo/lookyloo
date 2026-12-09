@@ -177,6 +177,7 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-url-filter > .lk-node-small { flex: none; }
 
 .lk-node-body { margin-top: var(--lk-space-3); }
+.lk-node-body > summary { padding-bottom: var(--lk-space-3); }
 
 /* More room between the parts of the panel (header, figures, flags, tabs) */
 .lk-node.lk-panel { gap: var(--lk-space-5); padding-top: var(--lk-space-5); }
