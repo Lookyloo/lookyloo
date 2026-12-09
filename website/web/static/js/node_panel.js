@@ -167,26 +167,7 @@ function factRow(list, name, value) {
 // request and the response with their headers; no body (Content), no cookie (Cookies),
 // no timings (Network)
 function renderExchange(card, entry) {
-    const connection = card.querySelector('[data-lk-connection]');
-    if (connection) {
-        factRow(connection, 'Port', entry._serverPort);
-        factRow(connection, 'HTTP version', entry.response?.httpVersion || entry.request?.httpVersion);
-        const tls = entry._securityDetails;
-        if (tls) {
-            factRow(connection, 'TLS', tls.protocol);
-            factRow(connection, 'Certificate', [tls.subjectName, tls.issuer && `issued by ${tls.issuer}`].filter(Boolean).join(', '));
-            const from = certDate(tls.validFrom), to = certDate(tls.validTo);
-            if (from || to) factRow(connection, 'Valid', `${from} → ${to}`);
-        }
-        if (!connection.children.length) connection.previousElementSibling?.remove(), connection.remove();
-    }
-    const view = card.querySelector('[data-lk-exchange]');
-    if (!view) return;
-    const request = entry.request || {};
-    const response = entry.response || {};
-    const icon = (name) => document.getElementById(`lk-icon-${name}`)?.content.cloneNode(true) || '';
-
-    // A part of the request or the response, folded by a click on its title
+    // A part of the connection, the request or the response, folded by a click on its title
     const section = (title, count, content, open = true) => {
         const details = el('details', 'lk-node-section');
         details.open = open;
@@ -195,6 +176,28 @@ function renderExchange(card, entry) {
         details.append(summary, content);
         return details;
     };
+    const connection = card.querySelector('[data-lk-connection]');
+    let connectionMore = null;
+    if (connection) {
+        // Server IP and headers hash shown; port, HTTP version and TLS folded (rarely needed)
+        const more = el('dl', 'lk-panel-facts lk-node-connection');
+        factRow(more, 'Port', entry._serverPort);
+        factRow(more, 'HTTP version', entry.response?.httpVersion || entry.request?.httpVersion);
+        const tls = entry._securityDetails;
+        if (tls) {
+            factRow(more, 'TLS', tls.protocol);
+            factRow(more, 'Certificate', [tls.subjectName, tls.issuer && `issued by ${tls.issuer}`].filter(Boolean).join(', '));
+            const from = certDate(tls.validFrom), to = certDate(tls.validTo);
+            if (from || to) factRow(more, 'Valid', `${from} → ${to}`);
+        }
+        if (more.children.length) connectionMore = section(tls ? 'Port, HTTP version, TLS' : 'Port, HTTP version', null, more, false);
+        else if (!connection.children.length) connection.previousElementSibling?.remove(), connection.remove();
+    }
+    const view = card.querySelector('[data-lk-exchange]');
+    if (!view) return;
+    const request = entry.request || {};
+    const response = entry.response || {};
+    const icon = (name) => document.getElementById(`lk-icon-${name}`)?.content.cloneNode(true) || '';
     // A card: its title with the start line under it, then its sections
     const message = (title, iconName, line) => {
         const box = el('section', 'lk-node-message');
@@ -233,6 +236,7 @@ function renderExchange(card, entry) {
         facts.previousElementSibling?.matches('h4') && facts.previousElementSibling.remove();
         const body = el('div', 'lk-node-message-body');
         body.append(facts);
+        if (connectionMore) body.append(connectionMore);
         conn.append(body);
         parts.unshift(conn);
     }
