@@ -180,7 +180,7 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-body > summary { padding-bottom: var(--lk-space-3); }
 
 /* More room between the parts of the panel (header, figures, flags, tabs) */
-.lk-node.lk-panel { gap: var(--lk-space-5); padding-top: var(--lk-space-5); }
+.lk-node.lk-panel { gap: var(--lk-space-5); padding-top: var(--lk-space-2); }
 
 
 /* Image of a body (macros/node.html, body_facts): on a checkerboard, so transparent parts show */
