@@ -40,6 +40,13 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
   container-type: inline-size;
 }
 .lk-node-url[open] { border-color: var(--lk-color-rule-strong); box-shadow: var(--lk-shadow-sm); }
+/* An opened URL: its summary reads as the title of the card (bolder path, a rule under it) */
+.lk-node-url[open] > .lk-node-url-summary { border-bottom: 1px solid var(--lk-color-rule); }
+.lk-node-url[open] > .lk-node-url-summary .lk-node-path {
+  color: var(--lk-color-ink);
+  font-size: 1rem;
+  font-weight: var(--lk-font-weight-semibold);
+}
 
 .lk-node-url-summary {
   display: grid;

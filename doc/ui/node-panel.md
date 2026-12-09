@@ -37,7 +37,8 @@ word typed (`data-lk-filter`, `setupUrlFilter()`), with the count shown.
 One card per URL (`<details class="lk-node-url">`). Its summary: HTTPS or not,
 method, status (coloured by class, the meaning in its title), path, marks (final
 page, redirect, POST, cookies, download, WebSocket), type, size, load time, and a
-button that copies the URL. A node with one URL opens it directly; a link to the
+button that copies the URL. Once the card is open, its summary is its title: the
+path bolder and larger, a rule under it. A node with one URL opens it directly; a link to the
 page ending in `#<URL node UUID>` opens that URL.
 
 The components of a card are filled **the first time it opens**
