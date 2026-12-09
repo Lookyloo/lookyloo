@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import calendar
+import copy
 import functools
 import gzip
 import hashlib
@@ -1234,22 +1235,28 @@ def urlnode_exchange(tree_uuid: str, node_uuid: str) -> Response:
         # the pickle needs to be rebuild
         return jsonify({'entry': {}, 'lookyloo': {'error': 'New format, please rebuild the capture.'}})
     about: dict[str, str] = {}
+    # A copy: the HAR entry is part of the tree kept in memory, the bodies added below
+    # must not end up in it (nor the content of the response be emptied in it)
+    entry = copy.deepcopy(urlnode.raw_har)
 
     # Body of the request (POST): the text kept in the tree
     if hasattr(urlnode, 'posted_data_size'):
         if urlnode.posted_data_size > EXCHANGE_BODY_MAX:
             about['request_body'] = 'too_large'
         else:
+            post_data = entry['request'].setdefault('postData', {})
             try:
-                urlnode.raw_har['request']['postData']['text'] = orjson.dumps(urlnode.posted_data).decode()
+                post_data['text'] = orjson.dumps(urlnode.posted_data).decode()
             except TypeError as e:
                 app.logger.warning(f'Unable to json dump the POST: {e}')
-                urlnode.raw_har['request']['postData']['text'] = base64.b64encode(urlnode.posted_data).decode()
+                post_data['text'] = base64.b64encode(urlnode.posted_data).decode()
 
     # Body of the response: the body kept in the tree (decoded)
     mimetype = urlnode.mimetype if 'mimetype' in urlnode.features else ''
     body = urlnode.body.getvalue() if 'body' in urlnode.features else b''
-    content = urlnode.raw_har['response']['content'] = {}
+    # The content of the HAR entry (size, mimeType...) kept, its text replaced
+    content = entry['response'].setdefault('content', {})
+    content.pop('text', None)
     if not body:
         about['response_body'] = 'empty'
     elif len(body) > EXCHANGE_BODY_MAX:
@@ -1262,7 +1269,7 @@ def urlnode_exchange(tree_uuid: str, node_uuid: str) -> Response:
         content['encoding'] = 'base64'
     else:
         about['response_body'] = 'binary'
-    return jsonify({'entry': urlnode.raw_har, 'lookyloo': about})
+    return jsonify({'entry': entry, 'lookyloo': about})
 
 
 def hostnode_dns_records(hostnode: HostNode) -> list[dict[str, str]]:
