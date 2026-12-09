@@ -22,7 +22,10 @@ phase, before Bootstrap) and opens a tab instead:
   of the content and sets it up like the modal loader of `js/tree_modals.js`
   (`renderTables`, `submitPandoraListener`, `mispSelector`, `downloadSvg`). So
   two hostnames, two favicons… can be open at the same time. Opening the same
-  panel with the same URL again goes back to its tab and reloads it.
+  panel with the same URL again goes back to its tab and reloads it. A redirect
+  within the capture (`/tree/<uuid>/...`, e.g. `trigger_modules` to `modules`) is
+  followed; one out of it (an error handler sending to the landing page) shows the
+  error message instead of a whole page.
 - **Panels written in the page** (details, screenshot, visibility, push, mail,
   monitoring): their `.modal-body` and `.modal-footer` are moved into the tab,
   and back into the modal when the tab is closed. `show.bs.modal`,
