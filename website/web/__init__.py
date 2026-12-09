@@ -1316,26 +1316,9 @@ HOSTNODE_FLAGS: list[tuple[str, str, str, str]] = [
 
 
 def hostnode_summary(hostnode: HostNode, urls: list[dict[str, Any]]) -> dict[str, Any]:
-    '''What the top of the details of a node shows, from the tree only: figures for
-    <vt-stats>, flags for <vt-tags>, and per URL the data of the vitrine components
+    '''What the top of the details of a node shows, from the tree only: flags for
+    <vt-tags> (no figures: the tabs give the counts), and per URL the data of the vitrine components
     that need no request (response headers, Set-Cookie headers, WebSocket messages).'''
-    sizes = [url['url_object'].body.getbuffer().nbytes for url in urls if 'body' in url['url_object'].features]
-    times = [url['url_object'].time.total_seconds() for url in urls if 'time' in url['url_object'].features]
-    # The same IPs as the IPs tab: the DNS answers and the addresses the browser connected
-    # to (a URL without answer has no server IP: no serverIPAddress in the HAR)
-    ips = {str(ip) for url in urls if (ip := getattr(url['url_object'], 'ip_address', None))}
-    resolved = getattr(hostnode, 'resolved_ips', None) or {}
-    ips |= {str(ip) for ip in ([*(resolved.get('v4') or []), *(resolved.get('v6') or [])] if isinstance(resolved, dict) else resolved)}
-    cookies_sent = sum(len(url.get('cookies_sent') or {}) for url in urls)
-    cookies_received = sum(len(cookies) for url in urls for cookies in (url.get('cookies_received') or {}).values())
-    stats = [
-        {'label': 'URLs', 'value': len(urls)},
-        {'label': 'Bodies', 'value': sum(sizes), 'format': 'bytes'},
-        {'label': 'Longest load', 'value': max(times) if times else 0, 'format': 'duration', 'digits': 2},
-        {'label': 'IP addresses', 'value': len(ips)},
-        {'label': 'Cookies sent', 'value': cookies_sent},
-        {'label': 'Cookies received', 'value': cookies_received},
-    ]
 
     def _has(feature: str) -> bool:
         value = getattr(hostnode, feature, None)
@@ -1376,7 +1359,7 @@ def hostnode_summary(hostnode: HostNode, urls: list[dict[str, Any]]) -> dict[str
                               'occurrences': details.get('hash_freq', 0),
                               'malicious': bool(details.get('legitimacy') and details['legitimacy'][0] is False),
                               'known': bool(details.get('known_content') or (details.get('legitimacy') and details['legitimacy'][0]))})
-    return {'stats': stats, 'flags': flags, 'urls': per_url, 'resources': resources}
+    return {'flags': flags, 'urls': per_url, 'resources': resources}
 
 
 @app.route('/tree/<uuid:tree_uuid>/host/<uuid:node_uuid>', methods=['GET'])

@@ -8,7 +8,6 @@
 // Every value is given to the components as text or JSON, never as HTML.
 // Doc: doc/ui/node-panel.md
 import './components/vitrine.js';
-import '../vendor/vitrine/esm/vt-stats.js';
 import '../vendor/vitrine/esm/vt-tags.js';
 import '../vendor/vitrine/esm/vt-cookies.js';
 import '../vendor/vitrine/esm/vt-log.js';
@@ -84,8 +83,6 @@ async function fetchJSON(url) {
 // ---- Top of the panel: figures and flags of the node ----
 
 function setupSummary() {
-    const stats = panel.querySelector('[data-lk-node="stats"]');
-    if (stats) stats.data = nodeData.stats || [];
     const flags = panel.querySelector('[data-lk-node="flags"]');
     if (flags) flags.data = nodeData.flags || [];
     const dns = panel.querySelector('[data-lk-node="dns"]');
