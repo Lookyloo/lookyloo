@@ -1,4 +1,7 @@
-{% extends "layouts/page.html" %}
+{# In a frame (a panel of the side panel, Sec-Fetch-Dest: iframe): no site header,
+   no links away, only the message #}
+{% set in_frame = request.headers.get('Sec-Fetch-Dest') == 'iframe' %}
+{% extends "layouts/main.html" if in_frame else "layouts/page.html" %}
 {#
   Error page: 404, 500 and the errors raised in the views (handlers in
   website/web/__init__.py). Variables: error_message, error_title (optional),
@@ -25,10 +28,12 @@
   {% if requested_path %}
   <p class="lk-error-path"><code>{{ requested_path }}</code></p>
   {% endif %}
+  {% if not in_frame %}
   <div class="lk-error-actions">
     <a class="btn btn-primary" href="{{ url_for('landing_page') }}">{{ render_icon('house') }} Back to the home page</a>
     <a class="btn btn-outline-primary" href="{{ url_for('index') }}">Recent captures</a>
     <a class="btn btn-outline-primary" href="{{ url_for('search') }}">{{ render_icon('search') }} Search</a>
   </div>
+  {% endif %}
 </section>
 {% endblock %}
