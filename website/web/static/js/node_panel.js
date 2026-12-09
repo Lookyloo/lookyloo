@@ -49,8 +49,6 @@ function setupCopyButtons(root) {
     });
 }
 
-// ---- Downloads of content written in the page (rendered iFrames): data-lk-download="<base64>" ----
-// A Blob URL, not a data: URL: browsers block the data: links in a frame (side panel)
 // "Open in a window" of a URL card: the URL alone in a browser window of its own
 function setupUrlWindows() {
     document.addEventListener('click', (event) => {
@@ -62,16 +60,6 @@ function setupUrlWindows() {
         window.open(link.href, `lk-url-${link.closest('[data-urlnode]')?.dataset.urlnode || ''}`,
                     `popup,width=${width},height=${height}`);
     });
-}
-function setupDownloads(root) {
-    root.querySelectorAll('[data-lk-download]').forEach(button => button.addEventListener('click', () => {
-        const bytes = Uint8Array.from(atob(button.dataset.lkDownload), c => c.charCodeAt(0));
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([bytes], { type: 'text/plain' }));
-        link.download = button.dataset.lkDownloadName || 'download.txt';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    }));
 }
 
 async function fetchJSON(url) {
@@ -1044,7 +1032,6 @@ if (panel) {
     setupNodeCookies();
     setupIps();
     setupCopyButtons(document);
-    setupDownloads(document);
     setupUrlWindows();
     setupSummary();
     setupUrls();

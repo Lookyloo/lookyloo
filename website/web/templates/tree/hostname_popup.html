@@ -335,8 +335,8 @@
                 {% endif %}
                 {% for rendered_content in u.rendered_frame or [] %}
                 {# Downloaded as a Blob (js/node_panel.js): browsers block data: links in a frame #}
-                <button title="Download the iFrame as the browser rendered it" type="button" class="btn btn-outline-secondary btn-sm" data-lk-download="{{ rendered_content|b64encode }}"
-                        data-lk-download-name="{{ u.uuid }}_iframe_{{ loop.index }}.html">{{ render_icon('download') }} Rendered iFrame {{ loop.index }}</button>
+                <a title="Download the iFrame as the browser rendered it" class="btn btn-outline-secondary btn-sm"
+                   href="{{ url_for('urlnode_rendered_frame', tree_uuid=tree_uuid, node_uuid=u.uuid, index=loop.index, seed=seed) }}">{{ render_icon('download') }} Rendered iFrame {{ loop.index }}</a>
                 {% endfor %}
               </div>
               </details>
