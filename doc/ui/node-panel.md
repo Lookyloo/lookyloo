@@ -285,9 +285,11 @@ Every vitrine component of the node page keeps only its **Download** button, on 
 left (`setupCleanHeaders()` in `js/node_panel.js`, also for the components created
 later: exchange, bodies, JSON cells, whois dialog; CSS in `node-panel.css`):
 
-- no search, full screen, copy, wrap toggle, blue dot, title or badge
-  (`search`, `fullscreen`, `copy`, `wrap-toggle`, `dot`, `badge` set to `false`;
+- no search, full screen, copy, blue dot, title or badge
+  (`search`, `fullscreen`, `copy`, `dot`, `badge` set to `false`;
   the title hidden with `::part(title)`, the toolbar first with `::part(toolbar)`);
+- the source of a body (`<vt-code>`) keeps its wrap toggle next to Download:
+  wrapped at first, or one line per line of the source with a horizontal scroll;
 - the tables (`<vt-table>`: resources, IPs, cookies, Passive DNS): the `simple`
   preset with the header and Download back on, without the `filters` attribute
   (vitrine shows the funnel as soon as it is there, even as `"false"`), no column

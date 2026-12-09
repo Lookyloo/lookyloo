@@ -987,7 +987,7 @@ function setupTableFit() {
     });
 }
 
-// ---- Headers of the vitrine components: only the Download button, on the left ----
+// ---- Headers of the vitrine components: only the Download button (and the wrap toggle of a source), on the left ----
 // No search, full screen, filters, columns, density or shortcuts buttons, no blue dot,
 // title or badge (the CSS hides the title and puts the toolbar first: node-panel.css).
 // Copy: off, except where it also gives the copy buttons at the end of the rows (the
@@ -1010,8 +1010,8 @@ function cleanHeader(node) {
     }
     // Nothing left to put in the header (no Download: the DNS answers, the cookies): no header
     if (NO_DOWNLOAD.has(node.tagName)) off.push('header');
-    // The source of a body: wrapped already, no button to switch it
-    if (node.tagName === 'VT-CODE') off.push('wrap-toggle');
+    // The source of a body: wrapped at first, its own button next to Download switches to one
+    // line per line of the source (a horizontal scroll)
     for (const name of off) if (node.getAttribute(name) !== 'false') node.setAttribute(name, 'false');
 }
 function setupCleanHeaders() {
