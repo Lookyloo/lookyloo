@@ -27,6 +27,9 @@ helpers in `website/web/__init__.py` (`hostnode_popup`, `hostnode_summary`,
   **Final page** is the node that holds the page the browser showed at the end
   of the capture, after the redirects (`contains_rendered_urlnode`).
 - Six tabs: **URLs**, **Resources**, **Cookies**, **Network**, **IPs**, **DNS**.
+  A tab with nothing in it is not shown: Resources when every response is empty,
+  IPs without any address, DNS without DNS answer, CNAME and Passive DNS, Cookies
+  when the node has none.
 
 ## URLs
 
