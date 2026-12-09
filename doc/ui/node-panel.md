@@ -23,7 +23,7 @@ helpers in `website/web/__init__.py` (`hostnode_popup`, `hostnode_summary`,
 - **Flags** (`<vt-tags>`, read only): what the node holds, in words with a
   colour (`HOSTNODE_FLAGS`): known malicious, known content only, final page,
   unencrypted, mixed content, third-party cookies, downloaded file, POST,
-  redirects, redirect to nowhere, iFrame, WebSocket, only empty responses.
+  redirects, redirect to nowhere, WebSocket, only empty responses.
   **Final page** is the node that holds the page the browser showed at the end
   of the capture, after the redirects (`contains_rendered_urlnode`).
 - Six tabs: **URLs**, **Resources**, **Cookies**, **Network**, **IPs**, **DNS**.
@@ -39,7 +39,8 @@ word typed (`data-lk-filter`, `setupUrlFilter()`), with the count shown.
 
 One card per URL (`<details class="lk-node-url">`). Its summary: HTTPS or not,
 method, status (coloured by class, the meaning in its title), path, marks (final
-page, redirect, POST, cookies, download, WebSocket), type, size, load time, and a
+page, iFrame, redirect, POST, cookies, download, WebSocket; the iFrame is a mark
+of the URL, not a flag of the node), type, size, load time, and a
 button that copies the URL. Once the card is open, its summary is its title: the
 path bolder and larger, a rule under it. A node with one URL opens it directly; a link to the
 page ending in `#<URL node UUID>` opens that URL.

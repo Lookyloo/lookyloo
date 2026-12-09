@@ -214,6 +214,7 @@
           <span class="lk-node-path">/{{ url['url_path'] }}</span>
           <span class="lk-node-url-marks">
             {% if rendered %}<span class="lk-node-mark is-accent" title="Final page: the page the browser showed at the end of the capture">{{ render_icon('window') }}</span>{% endif %}
+            {% if 'iframe' in u.features %}<span class="lk-node-mark" title="Loaded in an iFrame">{{ render_icon('window-split') }}</span>{% endif %}
             {% if u.redirect %}<span class="lk-node-mark" title="Redirects">{{ render_icon('arrow-return-right') }}</span>{% endif %}
             {% if u.posted_data is defined %}<span class="lk-node-mark" title="Posts content">{{ render_icon('send') }}</span>{% endif %}
             {% if url['cookies_sent'] or url['cookies_received'] %}<span class="lk-node-mark" title="Cookies">{{ render_icon('cookie') }}</span>{% endif %}
