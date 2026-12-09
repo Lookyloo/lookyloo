@@ -21,11 +21,11 @@ helpers in `website/web/__init__.py` (`hostnode_popup`, `hostnode_summary`,
   of `.lk-node.lk-panel`), so it does not stick to the tabs of the side panel.
 - No figures (URLs, bodies, IPs, cookies...): the tabs give the same counts.
 - **Flags** (`<vt-tags>`, read only): what the node holds, in words with a
-  colour (`HOSTNODE_FLAGS`): known malicious, known content only, final page,
+  colour (`HOSTNODE_FLAGS`): known malicious, known content only,
   unencrypted, mixed content, third-party cookies, downloaded file, POST,
   redirects, redirect to nowhere, WebSocket, only empty responses.
-  **Final page** is the node that holds the page the browser showed at the end
-  of the capture, after the redirects (`contains_rendered_urlnode`).
+  The final page (the page the browser showed at the end of the capture, after
+  the redirects) and the iFrames are marks of their URL, not flags of the node.
 - Six tabs: **URLs**, **Resources**, **Cookies**, **Network**, **IPs**, **DNS**.
   A tab with nothing in it is not shown: Resources when every response is empty,
   IPs without any address, DNS without DNS answer, CNAME and Passive DNS, Cookies
@@ -40,7 +40,7 @@ word typed (`data-lk-filter`, `setupUrlFilter()`), with the count shown.
 One card per URL (`<details class="lk-node-url">`). Its summary: HTTPS or not,
 method, status (coloured by class, the meaning in its title), path, marks (final
 page, iFrame, redirect, POST, cookies, download, WebSocket; the iFrame is a mark
-of the URL, not a flag of the node), type, size, load time, and a
+of the URL, not a flag of the node, like the final page), type, size, load time, and a
 button that copies the URL. Once the card is open, its summary is its title: the
 path bolder and larger, a rule under it. A node with one URL opens it directly; a link to the
 page ending in `#<URL node UUID>` opens that URL.
@@ -277,7 +277,7 @@ then the standalone DNS queries of Lookyloo and the chain of CNAMEs.
 Each tab (URLs, Resources, Network, IPs, DNS) is one white card, close under the tabs;
 the parts of the DNS tab (Passive DNS, DNS queries, Chain of CNAMEs,
 `.lk-node-section-card`) share its card, spaced. The vitrine tables keep their own title. The flags (`<vt-tags>`,
-Final page, Redirects…) keep their white card.
+Redirects…) keep their white card.
 
 ## Headers of the vitrine components
 
