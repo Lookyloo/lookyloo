@@ -277,17 +277,6 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
   font-weight: var(--lk-font-weight-semibold); color: var(--lk-color-ink); }
 .lk-node-section-label .bi { color: var(--lk-color-accent); }
 
-/* The figures (URLs, Bodies…) and the flags of a node: on the page, without the card of
-   their component around them (the figures keep their own tiles) */
-.lk-node-stats::part(container),
-.lk-node-stats::part(body) { border: 0; background: transparent; box-shadow: none; padding-inline: 0; }
-/* The tiles of the figures (URLs, Bodies…): white cards on the page */
-.lk-node-stats::part(stat) {
-  background: var(--lk-color-surface);
-  border: 1px solid var(--lk-color-rule);
-  box-shadow: var(--lk-shadow-sm);
-}
-
 /* Headers of the vitrine components (setupCleanHeaders in js/node_panel.js): no title,
    the Download button first, on the left. The exchange and the cookies keep their copy
    buttons at the end of the rows, not the others. */
@@ -342,7 +331,6 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-body-card > .lk-node-section:first-child { border-top: 0; }
 
 /* One URL alone (?url=<uuid>, a page or a window of its own): its card only */
-.lk-node.is-single-url .lk-node-stats,
 .lk-node.is-single-url .lk-node-flags,
 .lk-node.is-single-url > .nav-tabs {
   display: none;

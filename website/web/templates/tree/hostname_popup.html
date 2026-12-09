@@ -2,7 +2,7 @@
 {#
   Details of a node of the tree (a hostname and the URLs loaded from it), opened in
   a tab of the side panel (js/side_panel.js, openPage) or in its own window.
-  Built with the vitrine components (js/node_panel.js): figures (<vt-stats>), flags
+  Built with the vitrine components (js/node_panel.js): flags
   (<vt-tags>), network waterfall (<vt-waterfall>), DNS (<vt-dns>), and for each URL
   the exchange (Lookyloo tables), the cookies (<vt-cookies>), the WebSocket messages (<vt-log>).
   What only Lookyloo knows (indexes, known content, Pandora, context) is in
@@ -49,10 +49,10 @@
 
 {% block content %}
 {# Data of the vitrine components that need no request (hostnode_summary in website/web/__init__.py) #}
-<script type="application/json" id="lk-node-data">{{ {'stats': summary.stats, 'flags': summary.flags,
+<script type="application/json" id="lk-node-data">{{ {'flags': summary.flags,
                                                       'urls': summary.urls, 'dns': dns_records} | tojson }}</script>
 
-{# ?url=<uuid>: one URL of the node alone, its card open, as a page of its own (no figures, no tabs) #}
+{# ?url=<uuid>: one URL of the node alone, its card open, as a page of its own (no flags, no tabs) #}
 <div class="lk-panel lk-node is-images-blurred{% if single_url %} is-single-url{% endif %}" data-hostnode="{{ hostnode_uuid }}"
      data-har="{{ url_for('har_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}">
 
@@ -85,8 +85,7 @@
     </div>
   {% endcall %}
 
-  {# Figures and flags of the node (js/node_panel.js) #}
-  <vt-stats class="lk-vitrine lk-node-stats" trend="false" changes="false" data-lk-node="stats"></vt-stats>
+  {# Flags of the node (js/node_panel.js); no figures: the tabs give the counts #}
   {% if summary.flags %}
   <vt-tags class="lk-vitrine lk-node-flags" allow-create="false" data-lk-node="flags" aria-label="Flags of this node"></vt-tags>
   {% endif %}

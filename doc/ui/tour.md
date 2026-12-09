@@ -7,7 +7,7 @@ not use `layouts/page.html`) loads `js/components/tour.js` and `tour.css` itself
 has its tour at the end of `tree/tree.html`: the capture bar and its menus, zoom, center,
 background, legend & filter, a node, the final page, fold a branch; then the tour opens
 the details of the node of the final page (else the first node) in the side panel, its
-first URL open, and explains them: the node and its buttons, the figures, the flags, the
+first URL open, and explains them: the node and its buttons, the flags, the
 sections (URLs, Resources, Cookies, Network, IPs, DNS), a URL, open it alone, Exchange /
 Body / Cookies; last, the right click on a selected text (search on Lookyloo, decode,
 [decode-menu.md](decode-menu.md)). When the tour stops, the details it opened are

@@ -18,8 +18,7 @@ helpers in `website/web/__init__.py` (`hostnode_popup`, `hostnode_summary`,
   punycode under it), *Locate in tree*, *Other captures* (pivot page of the
   hostname) and a *Download* menu: the URLs, the hashes, the requests of the
   node as a HAR file, the whois of the hostname.
-- **Figures** (`<vt-stats>`): URLs, size of the bodies, longest load, IP
-  addresses, cookies sent and received.
+- No figures (URLs, bodies, IPs, cookies...): the tabs give the same counts.
 - **Flags** (`<vt-tags>`, read only): what the node holds, in words with a
   colour (`HOSTNODE_FLAGS`): known malicious, known content only, final page,
   unencrypted, mixed content, third-party cookies, downloaded file, POST,
@@ -54,7 +53,7 @@ The components of a card are filled **the first time it opens**
 ### Data
 
 - Without a request (`#lk-node-data`, JSON written by `hostnode_summary()`): the
-  figures, the flags, and per URL its `Set-Cookie` headers and
+  flags, and per URL its `Set-Cookie` headers and
   WebSocket messages; the DNS records.
 - `GET /tree/<capture>/url/<node>/exchange` (`urlnode_exchange`): the HAR entry
   of the URL from the HAR file of the capture (the tree does not keep the
@@ -272,9 +271,7 @@ then the standalone DNS queries of Lookyloo and the chain of CNAMEs.
 
 Each tab (URLs, Resources, Network, IPs, DNS) is one white card, close under the tabs;
 the parts of the DNS tab (Passive DNS, DNS queries, Chain of CNAMEs,
-`.lk-node-section-card`) share its card, spaced. The vitrine tables keep their own title. The figures of the node
-(`<vt-stats>`) sit on the page, without the card of their component (`::part(body)`,
-`::part(container)`), each tile a white card (`::part(stat)`); the flags (`<vt-tags>`,
+`.lk-node-section-card`) share its card, spaced. The vitrine tables keep their own title. The flags (`<vt-tags>`,
 Final page, Redirects…) keep their white card.
 
 ## Headers of the vitrine components
@@ -300,5 +297,5 @@ At the top of each URL card, **Open in a page** (new tab) and **Open in a window
 browser window of its own, `setupUrlWindows()` in `js/node_panel.js`) show that URL
 alone: the same route as the node with `?url=<uuid of the URL node>`
 (`hostnode_popup()`), its card open, the URL as title (*Of the node …*), without the
-figures, the flags and the tabs of the node (`.lk-node.is-single-url`). *Locate in
+flags and the tabs of the node (`.lk-node.is-single-url`). *Locate in
 tree* still works from the window (through `window.opener`). A URL not in the node: 404.
