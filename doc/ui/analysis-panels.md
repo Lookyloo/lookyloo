@@ -26,7 +26,7 @@ the search).
 - **URLs in the capture**: the URL nodes with the value, each one shows its node
   in the tree (`LocateNode()`, js/tree_modals.js); folded when there are more
   than 3. `(embedded)` marks a resource found inside another one.
-  A URL longer than 120 characters is cut in the middle (`shortUrl()`): scheme
+  A URL longer than 120 characters is cut in the middle (`shortUrl()`, `js/components/short_url.js`, also used by the Cookies tab of a node): scheme
   and host kept whole, the start and the last 30 characters of the rest; the full
   URL is in its title, its copy button and the search.
 - Copy buttons next to every value (`withCopy()`, [capture-panels.md](capture-panels.md));
