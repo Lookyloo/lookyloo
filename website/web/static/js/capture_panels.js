@@ -7,7 +7,7 @@
 // when it is shown (js/side_panel.js) or when the page loads. Doc: doc/ui/capture-panels.md
 // Paths of vitrine and theme of the site (js/components/vitrine.js)
 import { configure } from './components/vitrine.js';
-import { jsonViewButton } from './components/json_view.js';
+import { jsonViewButton, setupJsonFormat } from './components/json_view.js';
 import '../vendor/vitrine/esm/vt-json.js';
 import '../vendor/vitrine/esm/vt-table.js';
 import '../vendor/vitrine/esm/vt-stats.js';
@@ -1053,3 +1053,5 @@ window.copyWithFeedback = copyWithFeedback;
 
 // The "Open as a page" versions of the panels, and the panels already in the page
 setupCapturePanels(document);
+// The Format button of the raw JSON / sources of the panels (js/components/json_view.js)
+setupJsonFormat(document);
