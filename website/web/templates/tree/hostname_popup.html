@@ -622,6 +622,7 @@
 
       {# The standalone DNS queries of Lookyloo #}
       <section class="lk-node-section-card">
+      <p class="lk-node-section-label">{{ render_icon('globe2') }} DNS records <span class="lk-node-muted">(queried by Lookyloo when it built the tree)</span></p>
       {% if dns_records %}
       {# Made by Lookyloo when it built the tree, not by the browser (the TTLs are not kept) #}
       <vt-dns search class="lk-vitrine" variant="full" copy data-lk-node="dns" label="DNS queries of Lookyloo (not of the browser)"></vt-dns>
@@ -632,7 +633,10 @@
 
       {# Passive DNS last: what was seen over time #}
       {% if circl_pdns_available %}
-      <section class="lk-node-section-card">{{ pdns_table(hostnode.name) }}</section>
+      <section class="lk-node-section-card">
+      <p class="lk-node-section-label">{{ render_icon('clock-history') }} Passive DNS <span class="lk-node-muted">(what was seen for this hostname over time)</span></p>
+      {{ pdns_table(hostnode.name) }}
+      </section>
       {% endif %}
 
     </div>

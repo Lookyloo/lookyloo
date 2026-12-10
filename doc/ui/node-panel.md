@@ -269,7 +269,8 @@ copies and downloads); an analyst needs the real values.
 
 Two tabs (they were one, *IPs & DNS*): **IPs** (the count on the tab): the vitrine table of
 the IP addresses; **DNS**: the chain of CNAMEs first, then the standalone DNS queries of Lookyloo,
-and Passive DNS last ([passive-dns.md](passive-dns.md)).
+and Passive DNS last ([passive-dns.md](passive-dns.md)). Each section has its title:
+*Chain of CNAMEs*, *DNS records* (queried by Lookyloo), *Passive DNS*.
 
 ## Cards
 
