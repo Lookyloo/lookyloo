@@ -224,3 +224,7 @@ body.lk-detached-panel {
 }
 .lk-side-panel-nav button:hover:not(:disabled) { background: var(--lk-color-surface-2); color: var(--lk-color-accent); }
 .lk-side-panel-nav button:disabled { opacity: 0.3; }
+
+/* A value shown larger in a tab of its own (js/components/json_view.js) */
+.lk-side-panel-view { padding: var(--lk-space-4, 1rem); }
+.lk-side-panel-view > vt-json { display: block; }

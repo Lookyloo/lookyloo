@@ -300,7 +300,8 @@
     // index of the current tab. Detached tabs are not kept.
     const saveState = () => {
         if (restoring) return;
-        const docked = tabs.filter(tab => !tab.win);
+        // A view (a JSON value shown larger) is not kept: it has no URL
+        const docked = tabs.filter(tab => !tab.win && !tab.view);
         const state = {
             t: docked.map(tab => tab.page ? ['node', tab.node, tab.title] : [tab.kind, tab.url, tab.title]),
             a: Math.max(0, docked.indexOf(current)),
@@ -464,7 +465,21 @@
     const currentFrame = () => (current && current.page && !current.win ? current.content.querySelector('iframe') : null);
     // Close the tab of a page (the details of a node the tutorial opened)
     const closePage = (url) => { const tab = tabs.find(t => t.page && t.url === url); if (tab) closeTab(tab); };
-    window.lkSidePanel = { openPage, restore, openRemote, currentFrame, closePage };
+    // A value shown larger in a tab of its own (a JSON value of a table: "View larger"
+    // of js/components/json_view.js): the element given is the content of the tab
+    function openView(title, element) {
+        closeDropdowns();
+        const tab = {
+            id: next_id++, kind: 'view', url: null, page: false, view: true, modal: null, win: null,
+            title: String(title || 'View').slice(0, 200), node: null, content: document.createElement('div'),
+        };
+        tab.content.className = 'lk-side-panel-content lk-side-panel-view';
+        tab.content.append(element);
+        tabs.push(tab);
+        activate(tab);
+        return true;
+    }
+    window.lkSidePanel = { openPage, restore, openRemote, currentFrame, closePage, openView };
 
     function open(modal, opener) {
         openModal(modal, opener?.dataset.remote || null, titleOf(modal, opener));
@@ -510,7 +525,7 @@
             tab.closing = true;
             tab.win.close();
         }
-        if (!tab.url && !tab.page) {
+        if (!tab.url && !tab.page && !tab.view) {
             giveBackStatic(tab);
         }
         tab.content.remove();
@@ -536,7 +551,7 @@
     // ---- Detach: the tab in its own window ----
 
     const detach = (tab) => {
-        if (!tab || tab.win) {
+        if (!tab || tab.win || tab.view) {
             return;
         }
         if (tab.page) {

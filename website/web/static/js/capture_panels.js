@@ -7,6 +7,7 @@
 // when it is shown (js/side_panel.js) or when the page loads. Doc: doc/ui/capture-panels.md
 // Paths of vitrine and theme of the site (js/components/vitrine.js)
 import { configure } from './components/vitrine.js';
+import { jsonViewButton } from './components/json_view.js';
 import '../vendor/vitrine/esm/vt-json.js';
 import '../vendor/vitrine/esm/vt-table.js';
 import '../vendor/vitrine/esm/vt-stats.js';
@@ -137,8 +138,9 @@ const jsonOrText = (value) => {
     if (typeof value !== 'string') return value;
     const text = value.trim();
     if (!(text.startsWith('{') && text.endsWith('}')) && !(text.startsWith('[') && text.endsWith(']'))) return value;
+    let data;
     try {
-        JSON.parse(text);
+        data = JSON.parse(text);
     } catch (e) {
         return value;
     }
@@ -147,7 +149,10 @@ const jsonOrText = (value) => {
     viewer.setAttribute('view', 'raw');
     viewer.setAttribute('max-height', '320px');
     viewer.content = text;
-    return viewer;
+    // Under it, "View larger": the value in a tab of its own (js/components/json_view.js)
+    const wrap = el('div', 'lk-json-cell');
+    wrap.append(viewer, jsonViewButton(data, 'JSON value', viewer));
+    return wrap;
 };
 
 // A link that opens a panel (js/side_panel.js reads the click through the shadow DOM)
@@ -179,7 +184,7 @@ window.copyButton = copyButton;
 const withCopy = (content, value) => {
     if (value === null || value === undefined || value === '') return content;
     // A JSON value is shown in a <vt-json>: no copy button under it
-    if (content instanceof Element && content.localName === 'vt-json') return content;
+    if (content instanceof Element && (content.localName === 'vt-json' || content.classList.contains('lk-json-cell'))) return content;
     const wrap = el('span');
     wrap.append(content, copyButton(value));
     return wrap;
@@ -402,6 +407,41 @@ const capturesColumn = { key: 'captures', label: 'Captures', type: 'number' };
 // An IP with its flag and geolocation card (js/components/ip_geo.js), when enabled
 const geoIp = (node, ip) => (window.lkIpGeo ? window.lkIpGeo.decorate(node, ip) : node);
 
+// An image resource: the image itself next to the pointer while its type is hovered
+// or focused (one box for the page, fixed, out of the table)
+let imageHoverBox = null;
+function imageOnHover(target, src, name) {
+    const place = (x, y) => {
+        const box = imageHoverBox.getBoundingClientRect();
+        imageHoverBox.style.left = `${Math.max(8, x + 16 + box.width > innerWidth ? x - 16 - box.width : x + 16)}px`;
+        imageHoverBox.style.top = `${Math.max(8, Math.min(y + 16, innerHeight - box.height - 8))}px`;
+    };
+    let x = 0, y = 0;
+    const show = (event) => {
+        if (!imageHoverBox) {
+            imageHoverBox = el('div', 'lk-image-hover');
+            document.body.append(imageHoverBox);
+        }
+        const rect = target.getBoundingClientRect();
+        x = event.clientX ?? rect.right;
+        y = event.clientY ?? rect.top;
+        const img = el('img');
+        img.alt = name || 'Preview of the image';
+        img.src = src;
+        img.addEventListener('load', () => imageHoverBox && place(x, y));
+        img.addEventListener('error', () => imageHoverBox?.replaceChildren(el('span', 'lk-image-hover-none', 'No preview available')));
+        imageHoverBox.replaceChildren(img);
+        imageHoverBox.hidden = false;
+        place(x, y);
+    };
+    const hide = () => { if (imageHoverBox) { imageHoverBox.hidden = true; imageHoverBox.replaceChildren(); } };
+    target.addEventListener('mouseenter', show);
+    target.addEventListener('mousemove', (event) => { x = event.clientX; y = event.clientY; if (!imageHoverBox?.hidden) place(x, y); });
+    target.addEventListener('mouseleave', hide);
+    target.addEventListener('focus', show);
+    target.addEventListener('blur', hide);
+}
+
 const TABLES = {
     // Download > Forensic acquisition: the elements with a trusted timestamp
     forensic: [
@@ -501,6 +541,8 @@ const TABLES = {
               const resource_href = sameOrigin(row.resource);
               if (resource_href) link.href = resource_href;
               link.title = 'Download the resource';
+              const preview_src = sameOrigin(row.preview);
+              if (preview_src) imageOnHover(link, preview_src, value);
               wrap.append(link, copyButton(value || row.generic));
               return wrap;
           } },
