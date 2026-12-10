@@ -230,7 +230,8 @@ link downloads the text (route `whois`, now served as `text/plain`, it said
 When the hostname has CNAMEs (`hostnode.cname`): the hostname, then each CNAME in
 order under an arrow (`.lk-node-cnames`), each with copy, *More info* (the other
 captures with this hostname, `hostnameDetailsModal`) and *Whois*. It was in the
-former pop-up of the node and had been left out of the new details.
+former pop-up of the node and had been left out of the new details. First in
+the DNS tab, before the DNS queries of Lookyloo and Passive DNS.
 
 ## IP addresses (IPs tab)
 
@@ -264,8 +265,8 @@ copies and downloads); an analyst needs the real values.
 ## IPs and DNS tabs
 
 Two tabs (they were one, *IPs & DNS*): **IPs** (the count on the tab): the vitrine table of
-the IP addresses; **DNS**: Passive DNS first, shown directly ([passive-dns.md](passive-dns.md)),
-then the standalone DNS queries of Lookyloo and the chain of CNAMEs.
+the IP addresses; **DNS**: the chain of CNAMEs first, then the standalone DNS queries of Lookyloo,
+and Passive DNS last ([passive-dns.md](passive-dns.md)).
 
 ## Cards
 

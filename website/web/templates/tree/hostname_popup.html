@@ -167,7 +167,7 @@
     {% endif %}
     {% if not no_dns %}
     <li class="nav-item" role="presentation">
-      <button title="The DNS of this hostname: Passive DNS (what was seen over time), the queries of Lookyloo, the chain of CNAMEs" class="nav-link" id="lk-node-tab-dns" data-bs-toggle="tab" data-bs-target="#lk-node-dns"
+      <button title="The DNS of this hostname: the chain of CNAMEs, the queries of Lookyloo, Passive DNS (what was seen over time)" class="nav-link" id="lk-node-tab-dns" data-bs-toggle="tab" data-bs-target="#lk-node-dns"
               type="button" role="tab" aria-controls="lk-node-dns" aria-selected="false">
         {{ render_icon('globe2') }} DNS</button>
     </li>
@@ -598,22 +598,8 @@
       {% endif %}
     </div>
 
-    {# ---------- DNS: Passive DNS first (shown directly), the queries of Lookyloo, the CNAMEs ---------- #}
+    {# ---------- DNS: the chain of CNAMEs, the queries of Lookyloo, Passive DNS last ---------- #}
     <div class="tab-pane fade" id="lk-node-dns" role="tabpanel" aria-labelledby="lk-node-tab-dns">
-      {% if circl_pdns_available %}
-      <section class="lk-node-section-card">{{ pdns_table(hostnode.name) }}</section>
-      {% endif %}
-
-      {# The standalone DNS queries of Lookyloo, and the chain of CNAMEs #}
-      <section class="lk-node-section-card">
-      {% if dns_records %}
-      {# Made by Lookyloo when it built the tree, not by the browser (the TTLs are not kept) #}
-      <vt-dns search class="lk-vitrine" variant="full" copy data-lk-node="dns" label="DNS queries of Lookyloo (not of the browser)"></vt-dns>
-      {% else %}
-      {{ panel_empty('No DNS answer', 'Lookyloo made no DNS query for this hostname, or got no answer.', icon_name='globe2') }}
-      {% endif %}
-      </section>
-
       {# Chain of CNAMEs of the hostname, in order (hostnode.cname): each one with its other
          captures and its whois (it was in the former pop-up of the node) #}
       {% if hostnode.cname %}
@@ -632,6 +618,21 @@
         {% endfor %}
       </ol>
       </section>
+      {% endif %}
+
+      {# The standalone DNS queries of Lookyloo #}
+      <section class="lk-node-section-card">
+      {% if dns_records %}
+      {# Made by Lookyloo when it built the tree, not by the browser (the TTLs are not kept) #}
+      <vt-dns search class="lk-vitrine" variant="full" copy data-lk-node="dns" label="DNS queries of Lookyloo (not of the browser)"></vt-dns>
+      {% else %}
+      {{ panel_empty('No DNS answer', 'Lookyloo made no DNS query for this hostname, or got no answer.', icon_name='globe2') }}
+      {% endif %}
+      </section>
+
+      {# Passive DNS last: what was seen over time #}
+      {% if circl_pdns_available %}
+      <section class="lk-node-section-card">{{ pdns_table(hostnode.name) }}</section>
       {% endif %}
 
     </div>
