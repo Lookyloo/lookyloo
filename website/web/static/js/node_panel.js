@@ -9,7 +9,7 @@
 // Doc: doc/ui/node-panel.md
 import './components/vitrine.js';
 import { urlTree, queryCount } from './components/url_tree.js';
-import { jsonViewButton, formatJsonButton } from './components/json_view.js';
+import { jsonViewButton, setupJsonFormat } from './components/json_view.js';
 import '../vendor/vitrine/esm/vt-tags.js';
 import '../vendor/vitrine/esm/vt-log.js';
 import '../vendor/vitrine/esm/vt-waterfall.js';
@@ -250,8 +250,6 @@ function showPosted(card, text) {
     }
     if (json === undefined || json === null || typeof json !== 'object') {
         viewer.content = text;
-        const format = formatJsonButton(viewer, text, `${card.dataset.urlnode}_posted`);
-        if (format) viewer.before(format);
         return;
     }
     const tree = document.createElement('vt-json');
@@ -264,7 +262,6 @@ function showPosted(card, text) {
     }
     tree.data = json;
     viewer.replaceWith(tree);
-    tree.before(formatJsonButton(tree));
 }
 
 async function loadExchange(card) {
@@ -389,15 +386,11 @@ function showBody(card, content) {
         tree.data = json;
         viewer.replaceWith(tree);
         viewer = tree;
-        tree.before(formatJsonButton(tree));
     } else {
         if (language) viewer.setAttribute('language', language);
         viewer.setAttribute('download', `${name}.${{html: 'html', javascript: 'js', css: 'css', xml: 'xml'}[language] || 'txt'}`);
         const shown = splitLongLines(content.text, language);
         viewer.content = shown.text;
-        // Maybe JSON all the same (wrong mimetype, invalid, JSONP): try it on a click
-        const format = formatJsonButton(viewer, content.text, name);
-        if (format) viewer.before(format);
         if (shown.split) {
             // Said under the source: its copy and download have these line breaks too
             const note = document.createElement('p');
@@ -992,13 +985,12 @@ function setupContentModal() {
                 viewer.content = text;
             }
             viewer.className = 'lk-vitrine';
-            const format = formatJsonButton(viewer, text, 'content');
             const download = document.createElement('a');
             download.className = 'btn btn-outline-secondary btn-sm lk-node-modal-download';
             download.href = contentUrl;
             download.textContent = 'Download the content';
             download.title = 'Download the content';
-            body.append(download, ...(format ? [document.createElement('br'), format] : []), viewer);
+            body.append(download, viewer);
         } catch {
             const error = document.createElement('p');
             error.className = 'lk-node-note';
@@ -1051,7 +1043,8 @@ function setupTableFit() {
 }
 
 // ---- Headers of the vitrine components: only the Download button (and the wrap toggle of a source), on the left ----
-// The magnifier of a JSON or a source kept (KEEP_SEARCH): a click opens its search.
+// The magnifier and the Copy of a JSON or a source kept (KEEP_SEARCH): a click on the
+// magnifier opens its search; their Format button: js/components/json_view.js.
 // No search elsewhere, no full screen, filters, columns, density or shortcuts buttons, no blue dot,
 // title or badge (the CSS hides the title and puts the toolbar first: node-panel.css).
 // Copy: off, except where it also gives the copy buttons at the end of the rows (the
@@ -1059,12 +1052,12 @@ function setupTableFit() {
 const KEEP_ROW_COPY = new Set(['VT-HTTP', 'VT-COOKIES']);
 const NO_HEADER = new Set(['VT-STATS', 'VT-TAGS', 'VT-SKELETON', 'VT-GALLERY']);
 const NO_DOWNLOAD = new Set(['VT-DNS', 'VT-COOKIES']);
-const KEEP_SEARCH = new Set(['VT-JSON', 'VT-CODE']);
+const KEEP_SEARCH = new Set(['VT-JSON', 'VT-CODE']);  // and their Copy
 function cleanHeader(node) {
     if (!node.tagName?.startsWith('VT-') || NO_HEADER.has(node.tagName)) return;
     const off = ['fullscreen', 'dot', 'badge'];
     if (!KEEP_SEARCH.has(node.tagName)) off.push('search');
-    if (!KEEP_ROW_COPY.has(node.tagName)) off.push('copy');
+    if (!KEEP_ROW_COPY.has(node.tagName) && !KEEP_SEARCH.has(node.tagName)) off.push('copy');
     // The funnel of a table is shown when its column menus or filters are on, or when it
     // has a filters attribute at all (even "false"): the simple preset (neither), no
     // filters attribute, the header back on for the Download button
@@ -1092,6 +1085,7 @@ function setupCleanHeaders() {
 
 if (panel) {
     setupCleanHeaders();
+    setupJsonFormat();
     setupRepaint();
     setupTableFit();
     setupCookieTables();

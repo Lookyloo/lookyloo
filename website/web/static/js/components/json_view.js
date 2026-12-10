@@ -53,12 +53,20 @@ export function jsonViewButton(data, title, inline = null) {
     return button;
 }
 
-// "Format JSON" of a source shown as text (<vt-code>) that may be JSON: a body whose
-// mimetype is not JSON, posted data, the content of a resource, or JSON the browser could
-// not parse. A click tries: the text alone, then without an anti-XSSI prefix ()]}', for(;;);)
-// or a JSONP call around it; parsed, the viewer becomes a <vt-json> (Tree, and Raw indented).
-// Not done above FORMAT_JSON_MAX characters: parsing and drawing more freezes the page.
+// Format of a JSON in its raw source: a small button in the toolbar of the viewer, next
+// to Download and Copy (injected in its shadow DOM, again after each render), a braces
+// icon, pressed when the source shown is formatted:
+// - <vt-json> in Raw: formatted (indented, the default) or as it came (one line);
+// - <vt-code> whose text may be JSON (a body whose mimetype is not JSON or that did not
+//   parse, posted data, the content of a resource): a click reads it as JSON (the text,
+//   then without an anti-XSSI prefix or a JSONP call around it) and shows it indented,
+//   again back to the text as it came. Not offered above FORMAT_JSON_MAX characters:
+//   parsing and drawing more freezes the page.
+// Every viewer of the page, also the ones created later (setupJsonFormat, run once),
+// and the closing brace of each opened object / array of a tree (addClosers).
 export const FORMAT_JSON_MAX = 2 * 1024 * 1024;
+const MAYBE_JSON = /^\s*(\)\]\}|for\s*\(|while\s*\(|[\w$.]+\s*\(\s*)?[[{]/;
+const BRACES = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>';
 
 function lenientParse(text) {
     const attempts = [text.trim()];
@@ -76,75 +84,129 @@ function lenientParse(text) {
     return { error: error?.message || 'not a JSON object or array' };
 }
 
-// viewer: the <vt-code>; text: its source (as given, before any line was cut); name: the
-// file of the download. Returns the button (to put before the viewer), or null when the
-// text cannot be JSON
-function buttonStyle(button) {
-    Object.assign(button.style, {
-        display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '1px 8px', margin: '0 0 6px',
-        border: '1px solid var(--bs-border-color, #ccc)', borderRadius: '6px', background: 'transparent',
-        color: 'var(--lk-color-accent, #1D4ED8)', font: 'inherit', fontSize: '0.8rem', cursor: 'pointer',
+// Raw view of a <vt-json>: no tree body in its shadow DOM
+const isRaw = (viewer) => viewer.localName === 'vt-json' && !viewer.shadowRoot.querySelector('.tree-body');
+
+function formatState(viewer) {
+    if (viewer.localName === 'vt-json') {
+        return { on: viewer.getAttribute('indent') !== '0', title: viewer.getAttribute('indent') === '0'
+            ? 'Format: show this JSON indented' : 'Formatted: click to show it as it came (one line)' };
+    }
+    const formatted = viewer.lkFormatOriginal !== undefined;
+    return { on: formatted, title: formatted ? 'Formatted JSON: click to show the text as it came'
+                                             : 'Format as JSON: read this text as JSON and indent it' };
+}
+
+function toggleFormat(viewer, button) {
+    if (viewer.localName === 'vt-json') {
+        viewer.setAttribute('indent', viewer.getAttribute('indent') === '0' ? '2' : '0');
+        return;
+    }
+    if (viewer.lkFormatOriginal !== undefined) {
+        const original = viewer.lkFormatOriginal;
+        viewer.lkFormatOriginal = undefined;
+        viewer.setAttribute('language', viewer.lkFormatLanguage || '');
+        if (!viewer.lkFormatLanguage) viewer.removeAttribute('language');
+        viewer.content = original;
+        return;
+    }
+    const text = viewer.content || '';
+    const { value, error } = lenientParse(text);
+    if (error) {
+        button.title = `Not valid JSON: ${error}`;
+        button.disabled = true;
+        return;
+    }
+    viewer.lkFormatOriginal = text;
+    viewer.lkFormatLanguage = viewer.getAttribute('language');
+    viewer.setAttribute('language', 'json');
+    viewer.content = JSON.stringify(value, null, 2);
+}
+
+function wanted(viewer) {
+    if (viewer.localName === 'vt-json') return isRaw(viewer);
+    if (viewer.lkFormatOriginal !== undefined) return true;
+    // Decided once per text (reading the content of a long source at each render, a
+    // resize of the panel re-renders them all, made the page lag)
+    if (viewer.lkFormatWanted !== undefined) return viewer.lkFormatWanted;
+    const text = viewer.content || '';
+    if (!text) return false;
+    viewer.lkFormatWanted = text.length <= FORMAT_JSON_MAX && MAYBE_JSON.test(text);
+    return viewer.lkFormatWanted;
+}
+
+function placeButton(viewer) {
+    const toolbar = viewer.shadowRoot?.querySelector('[part~="toolbar"]');
+    let button = toolbar?.querySelector('.lk-format-button');
+    if (!toolbar || !wanted(viewer)) { button?.remove(); return; }
+    if (!button) {
+        button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn lk-format-button';
+        button.setAttribute('part', 'button format-button');
+        button.innerHTML = BRACES;
+        button.addEventListener('click', () => toggleFormat(viewer, button));
+        // Next to Download
+        const download = toolbar.querySelector('[part~="download-button"]');
+        download ? download.after(button) : toolbar.append(button);
+    }
+    const { on, title } = formatState(viewer);
+    if (!button.disabled) button.title = title;
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-pressed', String(on));
+}
+
+// The tree of a <vt-json> closes each opened object / array: a "}" or "]" line under its
+// content, at its level (vitrine shows only the opening one)
+function addClosers(viewer) {
+    const body = viewer.shadowRoot?.querySelector('.tree-body');
+    if (!body) return;
+    body.querySelectorAll('li.item[aria-expanded="true"]').forEach(item => {
+        const last = item.lastElementChild;
+        if (last?.classList.contains('lk-close')) return;
+        const row = item.querySelector(':scope > .row');
+        if (!row) return;
+        const close = document.createElement('div');
+        close.className = 'row lk-close';
+        close.setAttribute('aria-hidden', 'true');
+        close.style.background = 'transparent'; // not highlighted with its selected item
+        close.style.setProperty('--_level', row.style.getPropertyValue('--_level'));
+        const spacer = document.createElement('span');
+        spacer.className = 'toggle leaf';
+        const brace = document.createElement('span');
+        brace.className = 'punct hljs-punctuation';
+        brace.textContent = item.classList.contains('array') ? ']' : '}';
+        close.append(spacer, brace);
+        item.append(close);
     });
 }
 
-function formatToggle(viewer) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'lk-json-format-button';
-    buttonStyle(button);
+function watch(viewer) {
+    if (viewer.lkFormatWatched || !viewer.shadowRoot) return;
+    viewer.lkFormatWatched = true;
+    let queued = false;
     const update = () => {
-        const raw = viewer.getAttribute('view') === 'raw';
-        button.textContent = raw ? '{ } Show as a tree' : '{ } Format JSON';
-        button.title = raw ? 'Back to the tree of the JSON' : 'The JSON formatted: its source indented';
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+            queued = false;
+            placeButton(viewer);
+            if (viewer.localName === 'vt-json') addClosers(viewer);
+        });
     };
-    button.addEventListener('click', () => {
-        viewer.setAttribute('view', viewer.getAttribute('view') === 'raw' ? 'tree' : 'raw');
-        update();
-    });
+    new MutationObserver(update).observe(viewer.shadowRoot, { childList: true, subtree: true });
     update();
-    return button;
 }
 
-export function formatJsonButton(viewer, text, name = 'data') {
-    // Already a JSON viewer (<vt-json>): the button shows it formatted, the raw source
-    // indented, and back to the tree
-    if (viewer.localName === 'vt-json') return formatToggle(viewer);
-    if (typeof text !== 'string' || !/^\s*(\)\]\}|for\s*\(|while\s*\(|[\w$.]+\s*\(\s*)?[[{]/.test(text)) return null;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'lk-json-format-button';
-    Object.assign(button.style, {
-        display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '1px 8px', margin: '0 0 6px',
-        border: '1px solid var(--bs-border-color, #ccc)', borderRadius: '6px', background: 'transparent',
-        color: 'var(--lk-color-accent, #1D4ED8)', font: 'inherit', fontSize: '0.8rem', cursor: 'pointer',
-    });
-    const tooLarge = text.length > FORMAT_JSON_MAX;
-    button.textContent = tooLarge ? '{ } Too large to format' : '{ } Format JSON';
-    button.title = tooLarge
-        ? `Over ${FORMAT_JSON_MAX / 1024 / 1024} MiB: not formatted here (the page would freeze), download it instead`
-        : 'Read this text as JSON: a tree, and the raw source indented';
-    button.disabled = tooLarge;
-    if (tooLarge) button.style.cursor = 'not-allowed';
-    button.addEventListener('click', () => {
-        const { value, error } = lenientParse(text);
-        if (error) {
-            button.textContent = '{ } Not valid JSON';
-            button.title = `Could not read it as JSON: ${error}`;
-            button.disabled = true;
-            return;
-        }
-        const tree = document.createElement('vt-json');
-        tree.setAttribute('path', 'false'); // no Copy path bar
-        tree.className = viewer.className;
-        if (viewer.dataset.lkComponent) tree.dataset.lkComponent = viewer.dataset.lkComponent;
-        for (const [attribute, value_] of [['variant', 'full'], ['view', 'tree'], ['search', ''],
-                                           ['max-height', viewer.getAttribute('max-height') || '32rem'],
-                                           ['label', 'JSON (formatted)'], ['download', `${name}.json`]]) {
-            tree.setAttribute(attribute, value_);
-        }
-        tree.data = value;
-        viewer.replaceWith(tree);
-        button.remove();
-    });
-    return button;
+export function setupJsonFormat(root = document) {
+    if (root.lkFormatSetup) return;
+    root.lkFormatSetup = true;
+    const scan = (node) => {
+        if (node.localName === 'vt-json' || node.localName === 'vt-code') watch(node);
+        node.querySelectorAll?.('vt-json, vt-code').forEach(watch);
+    };
+    scan(root.body || root);
+    new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+        if (node.nodeType === Node.ELEMENT_NODE) scan(node);
+    }))).observe(root.body || root, { childList: true, subtree: true });
 }

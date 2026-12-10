@@ -96,13 +96,23 @@ Every `<vt-json>` of the site is made with `path="false"`: no *Copy path* bar un
 
 ## Format JSON
 
-A source shown as text (`<vt-code>`) that may be JSON (a body whose mimetype is not
-JSON or that did not parse, posted data, the content of a resource) has a **Format
-JSON** button above it (`formatJsonButton()` in `js/components/json_view.js`). A click
-reads the text as JSON, then without an anti-XSSI prefix (`)]}'`, `for(;;);`) or a
-JSONP call around it; parsed, the viewer becomes a `<vt-json>` (Tree, and Raw
-indented), else the button says *Not valid JSON* (the error in its title). Not offered
-above 2 MiB (`FORMAT_JSON_MAX`): parsing and drawing more would freeze the page.
-A JSON already shown as a tree (`<vt-json>`: a JSON body, JSON posted data, the content
-of a resource) has the button too: it shows the JSON formatted (Raw, indented) and
-*Show as a tree* brings the tree back.
+A small braces button in the toolbar of a JSON source, next to Download and Copy
+(`setupJsonFormat()` in `js/components/json_view.js`, put in the shadow DOM of the
+viewer, again after each of its renders; every viewer of the page, also the ones
+created later), pressed when what is shown is formatted:
+
+- `<vt-json>`, in its **Raw** view only: formatted (indented, the default) or as it came,
+  on one line (`indent="0"`);
+- `<vt-code>` whose text may be JSON (a body whose mimetype is not JSON or that did not
+  parse, posted data, the content of a resource): a click reads the text as JSON, then
+  without an anti-XSSI prefix (`)]}'`, `for(;;);`) or a JSONP call around it, and shows
+  it indented (coloured as JSON); again: back to the text as it came. Not valid JSON:
+  the button is turned off, the error in its title.
+
+Not offered above 2 MiB (`FORMAT_JSON_MAX`): parsing and drawing more would freeze the page.
+
+In the tree of a `<vt-json>`, each opened object or array is closed by a `}` or `]` line
+under its content, at its level (`addClosers()`, same file: vitrine shows only the
+opening one). The Format button decides once per text whether it is offered: reading
+every long source at each render (a resize of the panel re-renders them all) made the
+page lag.
