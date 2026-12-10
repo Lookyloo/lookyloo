@@ -69,7 +69,7 @@ Flask-Cors = "^6.0.5"
 pyhashlookup = "^1.2.8"
 ua-parser = {extras = ["regex"], version = "^1.0.2"}
 Flask-Login = "^0.6.3"
-har2tree = "^1.43.1"
+har2tree = "^1.43.2"
 werkzeug = "^3.1.9"
 pypandora = "^1.12.5"
 lacuscore = "^1.28.7"
