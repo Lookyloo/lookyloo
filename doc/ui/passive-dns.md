@@ -36,8 +36,8 @@ unchanged.
 | First seen, Last seen | 2026-11-28 and "3 days ago", the full date in the tooltip |
 | Seen | the count of the server |
 
-Where: the **DNS** tab of the details of a node (first, before the queries of Lookyloo
-and the chain of CNAMEs), the page of a hostname and of an IP, and Capture › Historical
+Where: the **DNS** tab of the details of a node (last, after the chain of CNAMEs
+and the queries of Lookyloo), the page of a hostname and of an IP, and Capture › Historical
 lookups (`live=False`: the last lookup kept by the module for each hostname of the
 redirects).
 
