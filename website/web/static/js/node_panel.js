@@ -427,12 +427,15 @@ function setupRemoteSources(card) {
             if (done || !section.open) return;
             done = true;
             const viewer = section.querySelector('vt-code');
+            // Hidden while it loads: empty, it says "Nothing to display" under the eyes
+            viewer.hidden = true;
             const waiting = sectionLoading('Loading the source');
             section.querySelector('summary').after(waiting);
             try {
                 const response = await fetch(section.dataset.lkRemoteSource, { credentials: 'same-origin' });
                 if (!response.ok) throw new Error(`The server answered ${response.status}.`);
                 viewer.content = splitLongLines(await response.text(), 'html').text;
+                viewer.hidden = false;
             } catch (error) {
                 viewer.replaceWith(el('p', 'lk-node-muted', `Unable to load the source: ${error.message}`));
             } finally {
