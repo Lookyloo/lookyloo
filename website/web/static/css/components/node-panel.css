@@ -161,7 +161,6 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-modal-download { margin-bottom: var(--lk-space-3); }
 
 /* The panes of the tabs of the node (URLs, Network, DNS) */
-.lk-node > .tab-content { padding-top: var(--lk-space-4); }
 .lk-node > .tab-content > .tab-pane > * + * { margin-top: var(--lk-space-4); }
 
 /* Filter of the URLs */
@@ -251,25 +250,23 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-cookie-group[open] > summary { border-bottom: 1px solid var(--lk-color-rule); border-radius: var(--lk-radius-md, 8px) var(--lk-radius-md, 8px) 0 0; }
 .lk-node-cookie-group > vt-table { display: block; margin: var(--lk-space-3); }
 
-/* Every section of the tabs of a node on a card (URLs, Resources, Network, IPs: the tab;
-   DNS: each of its parts), so they read as blocks; the tables keep their own title */
-#lk-node-urls.tab-pane,
-#lk-node-resources.tab-pane,
-#lk-node-network.tab-pane,
-#lk-node-ips.tab-pane,
-#lk-node-dns.tab-pane {
+/* The tabs of a node open on one frame, like the tabs of a URL: the frame is the
+   container of the panes (it stays when the tab changes: no line coming and going), the
+   panes shown at once (no fade) */
+.lk-node > .lk-panel-tabs + .tab-content {
   padding: var(--lk-space-4);
   border: 1px solid var(--lk-color-rule);
-  border-radius: var(--lk-radius-lg);
+  border-top: 0;
+  border-radius: 0 0 var(--lk-radius-lg) var(--lk-radius-lg);
   background: var(--lk-color-surface);
   box-shadow: var(--lk-shadow-sm);
 }
+.lk-node > .tab-content > .tab-pane.fade { transition: none; }
 /* DNS: its parts in the one card of the tab, apart from each other */
 .lk-node-section-card + .lk-node-section-card { margin-top: var(--lk-space-5); }
-/* The card right under the tabs, joined to them (folder tabs): no gap, its top border
+/* The frame right under the tabs, joined to them (folder tabs): no gap, its top border
    is the line of the tabs (the panel puts 24 px between its blocks) */
-.lk-node > .lk-panel-tabs + .tab-content { margin-top: -30px; padding-top: 0; }
-.lk-node > .tab-content > .tab-pane { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.lk-node > .lk-panel-tabs + .tab-content { margin-top: -30px; }
 .lk-node-section-label { display: flex; align-items: center; gap: var(--lk-space-2); margin: 0 0 var(--lk-space-3);
   font-weight: var(--lk-font-weight-semibold); color: var(--lk-color-ink); }
 .lk-node-section-label .bi { color: var(--lk-color-accent); }
@@ -403,6 +400,7 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
   border-radius: var(--lk-radius-sm) var(--lk-radius-sm) 0 0;
   background: var(--lk-color-surface-2);
   margin-bottom: 0;
+  transition: none;  /* the new tab active at once: never two tabs looking active */
 }
 .lk-node .lk-panel-tabs .nav-link:hover { border-color: var(--lk-color-muted); }
 .lk-node .lk-panel-tabs .nav-link.active {
@@ -427,4 +425,5 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 
 /* Cookies tab of the node: its columns fit the panel (js/node_panel.js,
    nodeCookieColumns), no "more columns on the right" button */
-vt-table.lk-node-all-cookies::part(more-indicator) { display: none; }
+/* No blue "more columns" bar down the right of the tables (a horizontal scroll instead) */
+.lk-node vt-table::part(more-indicator) { display: none; }
