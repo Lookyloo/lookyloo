@@ -94,7 +94,7 @@ viewer unfolds in place.
 
 Every `<vt-json>` of the site is made with `path="false"`: no *Copy path* bar under it.
 
-## Format JSON
+## Format (JSON, HTML, CSS, JavaScript)
 
 A small braces button in the toolbar of a JSON source, next to Download and Copy
 (`setupJsonFormat()` in `js/components/json_view.js`, put in the shadow DOM of the
@@ -108,6 +108,17 @@ created later), pressed when what is shown is formatted:
   without an anti-XSSI prefix (`)]}'`, `for(;;);`) or a JSONP call around it, and shows
   it indented (coloured as JSON); again: back to the text as it came. Not valid JSON:
   the button is turned off, the error in its title.
+- `<vt-code>` of HTML (or XML) or CSS (a body, the rendered page, an iFrame): indented
+  by hand, no library (`formatHtml()`: a tag or comment per line, the content one level
+  in, an element with only a short text on one line, the content of script / style /
+  pre / textarea kept as it is; `formatCss()`: a declaration per line, the rules
+  indented, strings and comments kept); again: back to the text as it came.
+- `<vt-code>` of JavaScript: `formatJs()`, a statement per line, the blocks indented
+  (new lines after `{`, `;` outside parentheses, before `}`; `{}` kept together; a `}`
+  followed by `)`, `,`, `;`, `else`, `catch`... stays on its line); strings, template
+  literals (with their `${}`), regular expressions and comments kept as they are. Only
+  white space is added: checked on the 86 scripts and 56 style sheets of a capture of
+  laposte.fr, the code is the same once the white space is taken out.
 
 Not offered above 2 MiB (`FORMAT_JSON_MAX`): parsing and drawing more would freeze the page.
 
