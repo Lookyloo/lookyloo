@@ -949,6 +949,16 @@ function setupContentModal() {
     if (!modal) return;
     const body = modal.querySelector('.modal-body');
     modal.addEventListener('show.bs.modal', async (event) => {
+        // The icon of the body of a URL: its source is already in the card (Show the body),
+        // opened there instead, one way to see it (the modal stays for the embedded resources)
+        const facts = event.relatedTarget?.closest('.lk-node-body-facts');
+        const shown = facts?.parentElement.querySelector(':scope > [data-lk-body]:not([hidden])');
+        if (shown) {
+            event.preventDefault();
+            shown.open = true;
+            shown.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            return;
+        }
         body.replaceChildren();
         const remote = event.relatedTarget?.dataset.remote;
         if (!remote) return;

@@ -179,9 +179,12 @@ when copied. The vitrine components have their own copy buttons (`variant="full"
 
 ## Resource content
 
-The JSON / text resources of the Exchange tab (links of `hash_icon`) open
-`#JsonRenderModal`: the content is shown in a `<vt-json>`, or a `<vt-code>` when
-it is not JSON, with a link to download it.
+The icon of the body of a URL (JSON / text, link of `hash_icon`) opens *Show the
+body* in the Response tab, the folded source already there, so the body is seen one
+way only (`show.bs.modal` cancelled in `setupContentModal()`). The other JSON / text
+resources (embedded ones, or a body whose source cannot be shown) open
+`#JsonRenderModal`: the content in a `<vt-json>`, or a `<vt-code>` when it is not
+JSON, with a link to download it.
 
 ## Security
 
