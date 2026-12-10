@@ -38,6 +38,7 @@
       </h1>
       <p class="lk-capture-url">
         <span title="{{ info.url }}">{{ info.url }}</span>
+        {%- if ((info.url or '').split('/')[2:3]|join).split(':')[0].lower().endswith('.onion') %} <span class="lk-onion" title="easteregg.onion"></span>{% endif %}
         <button type="button" class="lk-copy js-copy" data-bs-toggle="tooltip" data-copy="{{ info.url }}"
                 title="Copy the URL" data-bs-original-title="Copy the URL" aria-label="Copy the URL">{{ render_icon('copy') }}</button>
       </p>

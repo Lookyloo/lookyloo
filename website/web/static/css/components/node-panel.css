@@ -1,0 +1,429 @@
+/*
+ * Details of a node of the tree (tree/hostname_popup.html, js/node_panel.js):
+ * the cards of the URLs of the node and the pieces around the vitrine
+ * components. Builds on the panels (capture-panels.css) and the pivot cards
+ * (pivot.css). Doc: doc/ui/node-panel.md
+ */
+
+body.lk-node-page {
+  margin: 0;
+  padding: var(--lk-space-5);
+  background: var(--lk-color-page);
+  color: var(--lk-color-ink);
+}
+@media (max-width: 480px) { body.lk-node-page { padding: var(--lk-space-2); } }
+/* The whole width of the panel / window, not the centred .container of layouts/main.html */
+body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
+
+.lk-node-muted { color: var(--lk-color-muted); }
+.lk-node-small { font-size: var(--lk-font-size-xs); }
+.lk-node .lk-mono { font-family: var(--lk-font-mono); overflow-wrap: anywhere; }
+
+/* Header: the buttons may wrap in a narrow panel */
+.lk-node .lk-pivot-actions { flex-wrap: wrap; }
+
+/* Flags (<vt-tags>): the colour says the kind, the words say it too */
+
+/* ---- Cards of the URLs ---- */
+
+.lk-node-url-list { display: flex; flex-direction: column; gap: var(--lk-space-3); }
+.lk-node-url {
+  border: 1px solid var(--lk-color-rule);
+  border-radius: var(--lk-radius-lg);
+  background: var(--lk-color-surface);
+  container-type: inline-size;
+}
+.lk-node-url[open] { border-color: var(--lk-color-rule-strong); box-shadow: var(--lk-shadow-sm); }
+/* An opened URL: its summary reads as the title of the card (bolder path, a rule under it) */
+.lk-node-url[open] > .lk-node-url-summary { border-bottom: 1px solid var(--lk-color-rule); }
+.lk-node-url[open] > .lk-node-url-summary .lk-node-path {
+  color: var(--lk-color-ink);
+  font-size: 1rem;
+  font-weight: var(--lk-font-weight-semibold);
+}
+
+.lk-node-url-summary {
+  display: grid;
+  /* scheme, method, status, path, marks, size / time, copy */
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--lk-space-3);
+  padding: var(--lk-space-3) var(--lk-space-4);
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--lk-font-size-sm);
+}
+.lk-node-url-summary::-webkit-details-marker { display: none; }
+.lk-node-url-summary:hover { background: var(--lk-color-surface-2); border-radius: var(--lk-radius-lg); }
+.lk-node-url-summary:focus-visible { outline: 2px solid var(--lk-focus-border); outline-offset: -2px; border-radius: var(--lk-radius-lg); }
+/* Narrow panel: the path on its own line */
+@container (max-width: 520px) {
+  .lk-node-url-summary { grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; }
+  .lk-node-path { grid-column: 1 / -1; grid-row: 2; }
+  .lk-node-url-meta { grid-column: 4; grid-row: 1; justify-self: end; }
+  .lk-node-url-marks { grid-column: 5; grid-row: 1; }
+  .lk-node-url-summary > .lk-node-copy-only { grid-column: 6; grid-row: 1; }
+}
+
+.lk-node-scheme { display: inline-flex; }
+.lk-node-scheme.is-https { color: var(--lk-color-success); }
+.lk-node-scheme.is-http { color: var(--lk-color-warning); }
+
+.lk-node-method,
+.lk-node-status {
+  padding: 0 var(--lk-space-2);
+  border-radius: var(--lk-radius-sm);
+  font-family: var(--lk-font-mono);
+  font-size: var(--lk-font-size-xs);
+  font-weight: var(--lk-font-weight-semibold);
+  line-height: 1.6;
+}
+.lk-node-method { background: var(--lk-color-surface-3); color: var(--lk-color-ink); }
+.lk-node-status { border: 1px solid currentColor; color: var(--lk-color-muted); }
+.lk-node-status.is-2xx { color: var(--lk-color-success); }
+.lk-node-status.is-3xx { color: var(--lk-color-info); }
+.lk-node-status.is-4xx { color: var(--lk-color-warning); }
+.lk-node-status.is-5xx { color: var(--lk-color-danger); }
+
+.lk-node-path {
+  overflow: hidden;
+  font-family: var(--lk-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lk-node-url-marks { display: inline-flex; gap: var(--lk-space-1); color: var(--lk-color-muted); }
+.lk-node-mark.is-accent { color: var(--lk-color-accent); }
+.lk-node-mark.is-warning { color: var(--lk-color-warning); }
+.lk-node-url-meta {
+  display: inline-flex;
+  gap: var(--lk-space-2);
+  color: var(--lk-color-muted);
+  font-size: var(--lk-font-size-xs);
+  white-space: nowrap;
+}
+.lk-node-url-meta > span + span::before { content: "·"; margin-right: var(--lk-space-2); }
+
+.lk-node-url-body {
+  padding: var(--lk-space-2) var(--lk-space-4) var(--lk-space-4);
+  border-top: 1px solid var(--lk-color-rule);
+}
+.lk-node-url-tabs { flex-wrap: wrap; }
+
+/* ---- Pieces in the tabs of a URL ---- */
+
+.lk-node-connection { margin-bottom: var(--lk-space-4); }
+.lk-node .lk-panel-tab-content { padding-top: var(--lk-space-4); }
+.lk-node .lk-panel-facts { row-gap: var(--lk-space-3); }
+.lk-node .lk-panel-tabs { margin-top: var(--lk-space-2); }
+.lk-node-subtitle {
+  display: flex;
+  align-items: center;
+  gap: var(--lk-space-2);
+  margin: var(--lk-space-5) 0 var(--lk-space-3);
+  font-size: 0.95rem;
+  font-weight: var(--lk-font-weight-semibold);
+}
+.lk-node-subtitle:first-child { margin-top: 0; }
+.lk-node-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lk-space-2); margin-top: var(--lk-space-3); }
+/* The Pandora button of macros/macros.html comes in a grid column */
+.lk-node-actions > .col-sm-8 { width: auto; padding: 0; }
+.lk-node-redirect { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lk-space-2); margin: 0; }
+.lk-node-resource img { vertical-align: middle; }
+.lk-node-known.is-malicious { color: var(--lk-color-danger); }
+.lk-node-embedded + .lk-node-embedded { margin-top: var(--lk-space-2); }
+.lk-node-embedded .lk-panel-facts { margin-top: var(--lk-space-2); }
+
+.lk-node-callout {
+  margin-bottom: var(--lk-space-4);
+  padding: var(--lk-space-3);
+  border: 1px solid var(--lk-color-warning-border);
+  border-radius: var(--lk-radius-md);
+  background: var(--lk-color-warning-soft);
+}
+.lk-node-callout p { margin: 0 0 var(--lk-space-2); font-size: var(--lk-font-size-sm); }
+
+.lk-node-note {
+  margin: var(--lk-space-2) 0;
+  color: var(--lk-color-muted);
+  font-size: var(--lk-font-size-sm);
+}
+
+.lk-node-chip {
+  display: inline-block;
+  margin-right: var(--lk-space-1);
+  padding: 0 var(--lk-space-2);
+  border: 1px solid var(--lk-color-rule-strong);
+  border-radius: var(--lk-radius-pill);
+  font-size: var(--lk-font-size-xs);
+}
+.lk-node-chip.is-accent { border-color: var(--lk-color-accent); color: var(--lk-color-accent); }
+
+.lk-node-modal-download { margin-bottom: var(--lk-space-3); }
+
+/* The panes of the tabs of the node (URLs, Network, DNS) */
+.lk-node > .tab-content > .tab-pane > * + * { margin-top: var(--lk-space-4); }
+
+/* Filter of the URLs */
+.lk-node-url-filter { position: relative; display: flex; align-items: center; gap: var(--lk-space-3); }
+.lk-node-url-filter .form-control { padding-left: 2rem; }
+.lk-node-url-filter-icon { position: absolute; left: var(--lk-space-3); display: inline-flex; color: var(--lk-color-muted); pointer-events: none; }
+.lk-node-url-filter > .lk-node-small { flex: none; }
+
+.lk-node-body { margin-top: var(--lk-space-3); }
+.lk-node-body > summary { padding-bottom: var(--lk-space-3); }
+
+/* More room between the parts of the panel (header, figures, flags, tabs) */
+.lk-node.lk-panel { gap: var(--lk-space-5); padding-top: var(--lk-space-2); }
+
+
+/* Image of a body (macros/node.html, body_facts): on a checkerboard, so transparent parts show */
+.lk-node-image {
+  display: inline-block;
+  margin: var(--lk-space-3) 0 0;
+  padding: var(--lk-space-2);
+  border: 1px solid var(--lk-color-rule);
+  border-radius: var(--lk-radius-md);
+  background: repeating-conic-gradient(var(--lk-color-surface-2) 0 25%, var(--lk-color-surface) 0 50%) 0 0 / 16px 16px;
+}
+.lk-node-image img { display: block; max-width: 100%; max-height: 20rem; height: auto; }
+
+/* Resources tab */
+/* Gallery of the images: small thumbnails (mostly icons and logos), in a <details> folded when there are many */
+.lk-node-gallery > summary { cursor: pointer; list-style-position: inside; }
+.lk-node-gallery vt-gallery::part(grid) { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: var(--lk-space-2); }
+.lk-node-gallery vt-gallery::part(caption) { display: none; }
+.lk-node-type-filter { display: flex; flex-wrap: wrap; gap: var(--lk-space-2); }
+.lk-node-chip.is-filter { background: none; cursor: pointer; font-size: var(--lk-font-size-sm); padding: 2px var(--lk-space-3); }
+.lk-node-chip.is-filter span { margin-left: var(--lk-space-1); color: var(--lk-color-muted); }
+.lk-node-chip.is-filter[aria-pressed="true"] { border-color: var(--lk-color-accent); background: var(--lk-color-accent-soft); color: var(--lk-color-accent); }
+.lk-node-chip.is-danger { border-color: var(--lk-color-danger); color: var(--lk-color-danger); }
+.lk-node-chip.is-success { border-color: var(--lk-color-success); color: var(--lk-color-success); }
+.lk-node-resources td { vertical-align: middle; }
+
+/* Images blurred at first (js/node_panel.js, like the screenshot), a click on one shows it:
+   Content tab and image bodies of the exchange; not the Resources gallery (icons, logos) */
+.lk-node.is-images-blurred .lk-node-image:not(.is-revealed) img { filter: blur(14px); }
+.lk-node.is-images-blurred .lk-node-image:not(.is-revealed) { cursor: zoom-in; overflow: hidden; }
+.lk-node-image img { transition: filter var(--lk-transition-fast); }
+
+/* Resources > images: hidden at first, "N images hidden" and a Show button; open,
+   the gallery and a Hide button (tree/hostname_popup.html, .lk-node-gallery) */
+.lk-node-gallery-toggle { display: flex; align-items: center; gap: var(--lk-space-2); flex-wrap: wrap; cursor: pointer; list-style: none; }
+.lk-node-gallery-toggle::-webkit-details-marker { display: none; }
+.lk-node-gallery-toggle .btn { margin-left: auto; }
+.lk-node-gallery:not([open]) .lk-when-open,
+.lk-node-gallery[open] .lk-when-closed { display: none; }
+.lk-node-gallery:not([open]) > .lk-node-gallery-toggle { color: var(--lk-color-muted); }
+
+/* Header of a node: the hostname keeps room (it was squeezed to one letter per line
+   by the buttons), the buttons go under it when the panel is narrow */
+.lk-node .lk-panel-head { flex-wrap: wrap; }
+.lk-node .lk-panel-head .lk-pivot-text { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+/* "More info" next to a value (macros/node.html, more_info_button) */
+.lk-node-more { padding: 0 var(--lk-space-2); font-size: var(--lk-font-size-xs); vertical-align: baseline; }
+
+
+
+/* Chain of CNAMEs (DNS & IPs tab): the hostname, then each CNAME under an arrow */
+.lk-node-cnames { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--lk-space-2); }
+.lk-node-cnames li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lk-space-2); overflow-wrap: anywhere; }
+.lk-node-cnames li + li::before { content: "↳"; color: var(--lk-color-muted); }
+.lk-node-cname-start { color: var(--lk-color-muted); }
+
+/* Groups of cookies, folded: a clear bar (title, count, arrow), not a thin line */
+.lk-node-cookie-group { margin: 0 0 var(--lk-space-2); border: 1px solid var(--lk-color-rule); border-radius: var(--lk-radius-md, 8px);
+  background: var(--lk-color-surface); }
+.lk-node-cookie-group > summary {
+  display: flex; align-items: center; gap: var(--lk-space-2);
+  padding: var(--lk-space-3) var(--lk-space-4);
+  font-size: 0.95rem; font-weight: var(--lk-font-weight-semibold); color: var(--lk-color-ink);
+  list-style: none; cursor: pointer; border-radius: inherit;
+}
+.lk-node-cookie-group > summary::-webkit-details-marker { display: none; }
+.lk-node-cookie-group > summary::before {
+  content: ""; flex: none; width: 0.55rem; height: 0.55rem; margin-right: var(--lk-space-1);
+  border-right: 2px solid var(--lk-color-accent); border-bottom: 2px solid var(--lk-color-accent);
+  transform: rotate(-45deg); transition: transform var(--lk-transition-fast);
+}
+.lk-node-cookie-group[open] > summary::before { transform: rotate(45deg); }
+.lk-node-cookie-group > summary:hover { background: var(--lk-color-surface-2); }
+.lk-node-cookie-group[open] > summary { border-bottom: 1px solid var(--lk-color-rule); border-radius: var(--lk-radius-md, 8px) var(--lk-radius-md, 8px) 0 0; }
+.lk-node-cookie-group > vt-table { display: block; margin: var(--lk-space-3); }
+
+/* The tabs of a node open on one frame, like the tabs of a URL: the frame is the
+   container of the panes (it stays when the tab changes: no line coming and going), the
+   panes shown at once (no fade) */
+.lk-node > .lk-panel-tabs + .tab-content {
+  padding: var(--lk-space-4);
+  border: 1px solid var(--lk-color-rule);
+  border-top: 0;
+  border-radius: 0 0 var(--lk-radius-lg) var(--lk-radius-lg);
+  background: var(--lk-color-surface);
+  box-shadow: var(--lk-shadow-sm);
+}
+.lk-node > .tab-content > .tab-pane.fade { transition: none; }
+/* DNS: its parts in the one card of the tab, apart from each other */
+.lk-node-section-card + .lk-node-section-card { margin-top: var(--lk-space-5); }
+/* The frame right under the tabs, joined to them (folder tabs): no gap, its top border
+   is the line of the tabs (the panel puts 24 px between its blocks) */
+.lk-node > .lk-panel-tabs + .tab-content { margin-top: -30px; }
+.lk-node-section-label { display: flex; align-items: center; gap: var(--lk-space-2); margin: 0 0 var(--lk-space-3);
+  font-weight: var(--lk-font-weight-semibold); color: var(--lk-color-ink); }
+.lk-node-section-label .bi { color: var(--lk-color-accent); }
+
+/* Headers of the vitrine components (setupCleanHeaders in js/node_panel.js): no title,
+   the Download button first, on the left. The exchange and the cookies keep their copy
+   buttons at the end of the rows, not the others. */
+.lk-node [class~="lk-vitrine"]::part(title) { display: none; }
+.lk-node [class~="lk-vitrine"]::part(toolbar) { order: -1; margin-inline-end: auto; }
+.lk-node vt-cookies::part(copy-button) { display: none; }
+.lk-node vt-cookies::part(row-copy) { display: inline-grid; }
+
+/* Exchange of a URL (renderExchange in js/node_panel.js): request and response, their headers */
+.lk-node-start-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.lk-node-content { margin-top: 1.25rem; }
+
+/* Request and Response cards of an exchange, their parts folded by a click on the title */
+.lk-node-message { margin-top: 1rem; border: 1px solid var(--lk-color-rule); border-radius: 10px; background: var(--lk-color-surface); }
+.lk-node-message-head { padding: .6rem .9rem; border-bottom: 1px solid var(--lk-color-rule); }
+.lk-node-message-title { display: flex; align-items: center; gap: 6px; font-size: 1rem; font-weight: 600; margin: 0 0 .35rem; }
+.lk-node-message .lk-node-start-line { margin: 0; }
+.lk-node-section { border-top: 1px solid var(--lk-color-rule); }
+.lk-node-message-head + .lk-node-section { border-top: 0; }
+.lk-node-section > summary { padding: .5rem .9rem; font-weight: 600; font-size: .9rem; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.lk-node-section > summary:hover { background: var(--lk-color-surface-2); }
+.lk-node-section > :not(summary) { margin-inline: .9rem; }
+.lk-node-section > :last-child { margin-bottom: .75rem; }
+.lk-node-message > .lk-node-callout { margin: .75rem .9rem; }
+.lk-node-message-body { padding: .6rem .9rem; }
+.lk-node-message-body .lk-panel-facts { margin: 0; }
+.lk-node-message-head:has(> p:empty) .lk-node-message-title, .lk-node-message-head > .lk-node-message-title:only-child { margin: 0; }
+
+/* Header tables of an exchange: two light columns, the name muted, the value as text,
+   a line between rows, the copy button shown on hover (or focus) */
+.lk-node-headers { width: 100%; border-collapse: collapse; font-family: var(--lk-font-mono); font-size: .78rem; }
+.lk-node-headers tr { border-bottom: 1px solid var(--lk-color-rule); }
+.lk-node-headers tr:last-child { border-bottom: 0; }
+.lk-node-headers tr:hover { background: var(--lk-color-surface-2); }
+.lk-node-headers th, .lk-node-headers td { padding: 5px 8px; vertical-align: top; text-align: start; overflow-wrap: anywhere; }
+.lk-node-headers th { width: 32%; min-width: 7rem; font-weight: 500; color: var(--lk-color-muted); }
+.lk-node-headers td { color: var(--lk-color-ink); }
+.lk-node-headers td .lk-copy-action { opacity: 0; transition: opacity .15s; }
+.lk-node-headers tr:hover .lk-copy-action, .lk-node-headers tr:focus-within .lk-copy-action { opacity: 1; }
+@media (hover: none) { .lk-node-headers td .lk-copy-action { opacity: 1; } }
+.lk-node-headers .table-responsive, .lk-node-section > .table-responsive { margin-inline: .5rem; }
+
+/* The URL of the request taken apart (urlView in js/node_panel.js) */
+.lk-node-url-view { font-family: var(--lk-font-mono); font-size: .88rem; color: var(--lk-color-ink); background: none; padding: 0;
+  overflow-wrap: anywhere; word-break: break-all; }
+.lk-node-url-view .is-origin, .lk-node-url-view .is-sep, .lk-node-url-view .is-hash { color: var(--lk-color-muted); }
+.lk-node-url-view .is-key { color: var(--lk-color-accent); }
+.lk-node-url-view .is-value { font-weight: 600; }
+/* Cut to 3 lines at first, "Whole URL" shows the rest */
+.lk-node-url-view.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.lk-node-url-whole { font-size: .8rem; }
+
+/* The URL taken apart (js/components/url_tree.js): a text tree, lines drawn on the left */
+.lk-url-tree, .lk-url-tree ul { list-style: none; margin: 0; padding: 0; }
+.lk-url-tree { font-family: var(--lk-font-mono); font-size: .78rem; padding-bottom: .25rem; }
+.lk-url-tree ul { margin-left: .55rem; padding-left: .9rem; border-left: 1px solid var(--lk-color-rule-strong); }
+.lk-url-tree li { position: relative; }
+.lk-url-tree ul > li::before { content: ""; position: absolute; left: -.9rem; top: .75em; width: .7rem; border-top: 1px solid var(--lk-color-rule-strong); }
+.lk-url-tree-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 2px 4px; border-radius: var(--lk-radius-sm); overflow-wrap: anywhere; }
+.lk-url-tree-line:hover { background: var(--lk-color-surface-2); }
+.lk-url-tree-toggle { flex: none; align-self: center; width: 1rem; height: 1rem; padding: 0; border: 0; background: none; color: var(--lk-color-muted); cursor: pointer; line-height: 1; }
+.lk-url-tree-toggle::before { content: "\25BE"; }
+.lk-url-tree-toggle[aria-expanded="false"]::before { content: "\25B8"; }
+.lk-url-tree-toggle:hover, .lk-url-tree-toggle:focus-visible { color: var(--lk-color-accent); }
+.lk-url-tree li:not(.has-children) > .lk-url-tree-line { padding-left: calc(1rem + 10px); }
+.lk-url-tree li.is-folded > .lk-url-tree-line::after { content: "\2026"; color: var(--lk-color-muted); }
+.lk-url-tree-label { color: var(--lk-color-accent); flex: none; }
+.lk-url-tree-label::after { content: ":"; color: var(--lk-color-muted); }
+.lk-url-tree-value { color: var(--lk-color-ink); min-width: 0; word-break: break-all; }
+.lk-url-tree-note { color: var(--lk-color-muted); font-style: italic; }
+.lk-url-tree-line .lk-copy-action { opacity: 0; transition: opacity .15s; }
+.lk-url-tree-line:hover .lk-copy-action, .lk-url-tree-line:focus-within .lk-copy-action { opacity: 1; }
+@media (hover: none) { .lk-url-tree-line .lk-copy-action { opacity: 1; } }
+
+/* The Body tab of a URL: one card, its parts folded */
+.lk-node-body-card { margin-top: 1rem; }
+.lk-node-body-card > .lk-node-section:first-child { border-top: 0; }
+
+/* One URL alone (?url=<uuid>, a page or a window of its own): its card only */
+.lk-node.is-single-url .lk-node-flags,
+.lk-node.is-single-url > .nav-tabs {
+  display: none;
+}
+
+/* Open a URL in a page / a window of its own, at the top of its card */
+.lk-node-url-open {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 0.8125rem;
+}
+
+.lk-node-url-open a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--lk-color-muted, #6b6b6b);
+  text-decoration: none;
+}
+
+.lk-node-url-open a:hover {
+  color: var(--lk-color-accent, #1d4ed8);
+}
+
+/* Download of the body, next to Show the body (tree/hostname_popup.html) */
+/* Download of the body: in the summary of Show the body, just after it; alone when the
+   source cannot be shown (image, binary, too large) */
+.lk-node-body > summary .lk-node-body-download { margin-left: var(--lk-space-3); vertical-align: middle; }
+.lk-node-body:not([hidden]) + .lk-node-body-download { display: none; }
+
+/* SHA-512 of a body (macros/node.html, body_facts): one line cut by an ellipsis, Show all wraps it */
+.lk-node-hash > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lk-node-hash > summary::-webkit-details-marker { display: none; }
+.lk-node-hash-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-node-hash[open] .lk-node-hash-value { white-space: normal; word-break: break-all; }
+.lk-node-hash-toggle { flex: none; font-family: var(--lk-font-sans, inherit); font-size: .78rem; color: var(--lk-color-accent); text-decoration: underline; }
+.lk-node-hash-toggle::after { content: "Show all"; }
+.lk-node-hash[open] .lk-node-hash-toggle::after { content: "Less"; }
+.lk-node-body-facts dd > .lk-action { margin-left: var(--lk-space-2); }
+
+/* Tabs of the node and of a URL: each one in a frame, easy to see (folder tabs) */
+.lk-node .lk-panel-tabs.nav-tabs { gap: var(--lk-space-1); }
+.lk-node .lk-panel-tabs .nav-link {
+  border: 1px solid var(--lk-color-rule);
+  border-bottom: 0;
+  border-radius: var(--lk-radius-sm) var(--lk-radius-sm) 0 0;
+  background: var(--lk-color-surface-2);
+  margin-bottom: 0;
+  transition: none;  /* the new tab active at once: never two tabs looking active */
+}
+.lk-node .lk-panel-tabs .nav-link:hover { border-color: var(--lk-color-muted); }
+.lk-node .lk-panel-tabs .nav-link.active {
+  border-color: var(--lk-color-rule);
+  border-top: 2px solid var(--lk-color-accent);
+  background: var(--lk-color-surface);
+  box-shadow: 0 1px 0 var(--lk-color-surface);
+}
+/* The tabs of a URL open on a frame too, joined to them */
+.lk-node .lk-panel-tabs + .lk-panel-tab-content {
+  padding: var(--lk-space-4);
+  border: 1px solid var(--lk-color-rule);
+  border-top: 0;
+  border-radius: 0 0 var(--lk-radius-sm) var(--lk-radius-sm);
+}
+
+/* iFrames of a response: one line each, the source under it once opened */
+.lk-node-frames { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--lk-space-2); }
+.lk-node-frames .lk-node-body { margin: 0; }
+/* The Response tab: its first card close under the tabs */
+.lk-node-exchange[data-lk-exchange="response"] > .lk-node-message:first-child { margin-top: 0; }
+
+/* Cookies tab of the node: its columns fit the panel (js/node_panel.js,
+   nodeCookieColumns), no "more columns on the right" button */
+/* No blue "more columns" bar down the right of the tables (a horizontal scroll instead) */
+.lk-node vt-table::part(more-indicator) { display: none; }

@@ -473,3 +473,19 @@ form:not(:has(#private:checked)) .lk-seed-expire { opacity: 0.55; }
   background: var(--lk-color-surface);
 }
 .lk-panel-page-title { font-weight: var(--lk-font-weight-semibold); }
+
+/* Analysis > Resources: an image previewed next to the pointer (js/capture_panels.js, imageOnHover) */
+.lk-image-hover {
+  position: fixed; z-index: 2000; padding: 6px; pointer-events: none;
+  background: var(--lk-color-surface); border: 1px solid var(--lk-color-rule);
+  border-radius: var(--lk-radius-md); box-shadow: var(--lk-shadow-md, 0 8px 24px rgba(0, 0, 0, .18));
+}
+.lk-image-hover img {
+  display: block; max-width: 320px; max-height: 320px; object-fit: contain;
+  background: repeating-conic-gradient(#e5e5e5 0 25%, #fff 0 50%) 50% / 16px 16px;
+}
+.lk-image-hover-none { color: var(--lk-color-muted); font-size: var(--lk-font-size-sm); }
+
+/* Tables of the panels: their columns fit the panel (fitColumns, js/capture_panels.js),
+   so no blue "more columns" bar down their right side */
+vt-table[data-lk-table]::part(more-indicator) { display: none; }

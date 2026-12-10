@@ -33,3 +33,13 @@ seconds left inside the button (`[data-lk-countdown]`). While the tour is open
 (`body.lk-tour-running`) it waits, and goes on once the tour is closed. Without
 JavaScript, a `<noscript>` meta refresh does the same reload. Styles: `.lk-wait*`
 in `static/css/components/loader.css`.
+
+## Skeleton of a section that loads
+
+`lkSkeleton(label, lines = 20)` (`static/js/components/loader.js`) returns an element:
+the eyes with their label, then at least 20 shimmering lines in the shape of what
+comes (a heading every six lines, widths that vary). Put it where the content will
+be, remove it once the content is there. Used by the details of a node (exchange of
+a URL, Network tab) and by the Passive DNS tables (`js/components/pdns.js`, on the
+pages that load `loader.js`). Styles: `.lk-skeleton*` in
+`static/css/components/loader.css`; no shimmer with `prefers-reduced-motion`.

@@ -5,7 +5,10 @@
 // Loaded as a module by the capture page and by the "Open as a page" versions of
 // the panels. The content of a panel is set up by setupCapturePanels(root), called
 // when it is shown (js/side_panel.js) or when the page loads. Doc: doc/ui/capture-panels.md
-import { configure } from '../vendor/vitrine/esm/api.js';
+// Paths of vitrine and theme of the site (js/components/vitrine.js)
+import { configure } from './components/vitrine.js';
+import { jsonViewButton, setupJsonFormat } from './components/json_view.js';
+import { shortUrl } from './components/short_url.js';
 import '../vendor/vitrine/esm/vt-json.js';
 import '../vendor/vitrine/esm/vt-table.js';
 import '../vendor/vitrine/esm/vt-stats.js';
@@ -13,18 +16,9 @@ import '../vendor/vitrine/esm/vt-log.js';
 import '../vendor/vitrine/esm/vt-tags.js';
 import '../vendor/vitrine/esm/vt-terminal.js';
 
-const base = new URL('../vendor/vitrine/', import.meta.url).href;
-// Light / dark like the rest of Lookyloo (data-bs-theme on <html>, js/theme_toggle.js)
-const lookylooTheme = () => (document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light');
 // MISP exports embed the resources of the capture: vitrine's maximum (50 MiB)
 const MAX_JSON = 52428800;
-configure({
-    languagesUrl: `${base}languages/`,
-    theme: lookylooTheme(),
-    maxSize: MAX_JSON,
-});
-new MutationObserver(() => configure({ theme: lookylooTheme() }))
-    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
+configure({ maxSize: MAX_JSON });
 
 // ---- Helpers ----
 
@@ -145,17 +139,22 @@ const jsonOrText = (value) => {
     if (typeof value !== 'string') return value;
     const text = value.trim();
     if (!(text.startsWith('{') && text.endsWith('}')) && !(text.startsWith('[') && text.endsWith(']'))) return value;
+    let data;
     try {
-        JSON.parse(text);
+        data = JSON.parse(text);
     } catch (e) {
         return value;
     }
     const viewer = document.createElement('vt-json');
+    viewer.setAttribute('path', 'false'); // no Copy path bar
     viewer.className = 'lk-vitrine';
     viewer.setAttribute('view', 'raw');
     viewer.setAttribute('max-height', '320px');
     viewer.content = text;
-    return viewer;
+    // Under it, "View larger": the value in a tab of its own (js/components/json_view.js)
+    const wrap = el('div', 'lk-json-cell');
+    wrap.append(viewer, jsonViewButton(data, 'JSON value', viewer));
+    return wrap;
 };
 
 // A link that opens a panel (js/side_panel.js reads the click through the shadow DOM)
@@ -171,58 +170,15 @@ const panelLink = (text, target, remote) => {
 
 // ---- Copy buttons next to the values (every panel of the side panel) ----
 
-// "Copied" over the button for a moment
-const copiedBubble = (doc, x, y, ok) => {
-    const bubble = doc.createElement('div');
-    bubble.className = `lk-copied-bubble${ok ? '' : ' is-failed'}`;
-    bubble.textContent = ok ? 'Copied' : 'Copy failed';
-    bubble.setAttribute('role', 'status');
-    bubble.style.left = `${x}px`;
-    bubble.style.top = `${y}px`;
-    doc.body.appendChild(bubble);
-    setTimeout(() => bubble.remove(), 1200);
-};
 
 const cleanValue = (value) => String(value ?? '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
 
 // A small copy button (Bootstrap Icons "copy"). Styled inline as well: inside the
 // vitrine tables it is in a shadow DOM that our stylesheets do not reach.
-function copyButton(value, doc = document) {
-    const NS = 'http://www.w3.org/2000/svg';
-    const button = doc.createElement('button');
-    button.type = 'button';
-    button.className = 'lk-copy-btn';
-    button.title = 'Copy';
-    button.setAttribute('aria-label', 'Copy');
-    Object.assign(button.style, {
-        display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle', flex: 'none',
-        marginLeft: '0.3rem', padding: '2px', border: '0', borderRadius: '4px',
-        background: 'transparent', color: 'inherit', opacity: '0.5', cursor: 'pointer', lineHeight: '0',
-    });
-    button.addEventListener('mouseenter', () => { button.style.opacity = '1'; });
-    button.addEventListener('mouseleave', () => { button.style.opacity = '0.5'; });
-    const svg = doc.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('width', '13');
-    svg.setAttribute('height', '13');
-    svg.setAttribute('fill', 'currentColor');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = doc.createElementNS(NS, 'path');
-    path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('d', 'M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z');
-    svg.appendChild(path);
-    button.appendChild(svg);
-    button.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const box = button.getBoundingClientRect();
-        const win = button.ownerDocument.defaultView || window;
-        const text = cleanValue(typeof value === 'function' ? value() : value);
-        const done = (ok) => copiedBubble(button.ownerDocument, box.left + box.width / 2, box.top, ok);
-        if (!win.navigator.clipboard || !text) { done(false); return; }
-        win.navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
-    });
-    return button;
+// The copy button of every value: js/components/actions.js (one look on every panel:
+// an icon, a green check once clicked). value: a string or a function giving it
+function copyButton(value, doc = document) {   // eslint-disable-line no-unused-vars
+    return window.lkActions.copy(() => cleanValue(typeof value === 'function' ? value() : value));
 }
 window.copyButton = copyButton;
 
@@ -230,7 +186,7 @@ window.copyButton = copyButton;
 const withCopy = (content, value) => {
     if (value === null || value === undefined || value === '') return content;
     // A JSON value is shown in a <vt-json>: no copy button under it
-    if (content instanceof Element && content.localName === 'vt-json') return content;
+    if (content instanceof Element && (content.localName === 'vt-json' || content.classList.contains('lk-json-cell'))) return content;
     const wrap = el('span');
     wrap.append(content, copyButton(value));
     return wrap;
@@ -258,53 +214,28 @@ const setupCopyButtons = (root) => {
 // Bootstrap Icons list-ul
 const LIST_ICON = 'M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2';
 const DOWNLOAD_ICON = 'M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z';
-const tableButton = (label, title, onClick, iconPath = DOWNLOAD_ICON) => {
-    const NS = 'http://www.w3.org/2000/svg';
-    const button = el('button', 'lk-table-button');
-    button.type = 'button';
-    button.title = title;
-    Object.assign(button.style, {
-        display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.2rem 0.6rem',
-        border: '1px solid var(--lk-color-rule-strong)', borderRadius: 'var(--lk-radius-md, 6px)',
-        background: 'var(--lk-color-surface)', color: 'var(--lk-color-ink)',
-        font: 'inherit', fontSize: '0.8125rem', fontWeight: '500', lineHeight: '1.4', cursor: 'pointer',
-        whiteSpace: 'nowrap',
-    });
-    const hover = (on) => {
-        button.style.borderColor = on ? 'var(--lk-color-accent)' : 'var(--lk-color-rule-strong)';
-        button.style.color = on ? 'var(--lk-color-accent)' : 'var(--lk-color-ink)';
-    };
-    button.addEventListener('mouseenter', () => hover(true));
-    button.addEventListener('mouseleave', () => hover(false));
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('width', '13');
-    svg.setAttribute('height', '13');
-    svg.setAttribute('fill', 'currentColor');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS(NS, 'path');
-    path.setAttribute('d', iconPath);
-    svg.appendChild(path);
-    button.append(svg, label);
-    button.addEventListener('click', onClick);
-    return button;
-};
+// A button in a table cell: js/components/actions.js (doc/ui/actions.md), grey with its icon
+const ICON_OF = new Map([[LIST_ICON, 'list'], [DOWNLOAD_ICON, 'download']]);
+const tableButton = (label, title, onClick, iconPath = DOWNLOAD_ICON) =>
+    window.lkActions.button({ label, title, onClick, icon: ICON_OF.get(iconPath) || 'download' });
 
 // "View all captures": the details panel of a value (every capture with it), a
 // panel link drawn like the table buttons. Rows without a detail page: nothing.
-const viewCapturesButton = (target, remote, title) => {
+const viewCapturesButton = (target, remote, title, value = null) => {
     if (!remote) return '';
-    const view = tableButton('View all captures', title, () => {}, LIST_ICON);
-    const link = panelLink('', target, remote);
-    link.title = title;
-    link.style.cssText = view.style.cssText;
-    link.style.textDecoration = 'none';
-    link.append(...view.childNodes);
+    // Blue, like More info: the other captures with the value, as a panel
+    const link = window.lkActions.viewAll(`#${target}`, title);
+    link.setAttribute('role', 'button');
+    link.dataset.bsToggle = 'modal';
+    link.dataset.bsTarget = `#${target}`;
+    link.dataset.remote = remote;
+    // The value it is about: the title of the tab it opens (js/side_panel.js, titleOf)
+    if (value) link.dataset.lkValue = value;
     return link;
 };
 // The same, as a small icon next to a value (the URLs of a cell, js nodesCell)
-const viewCapturesIcon = (target, remote, title) => {
-    const link = viewCapturesButton(target, remote, title);
+const viewCapturesIcon = (target, remote, title, value = null) => {
+    const link = viewCapturesButton(target, remote, title, value);
     if (!link) return '';
     link.lastChild.remove();    // the label: the icon only
     link.setAttribute('aria-label', title);
@@ -428,21 +359,7 @@ const locateNode = (hostnode) => {
 
 // The URLs of the capture with the value, each one shows its node in the tree;
 // folded when there are more than 3
-// A long URL cut in the middle, for display (the full URL in the title and the copy
-// button): scheme and host kept whole, then the start and the end of the rest (the
-// end often says the most: /login.php, ?id=). A host too long is cut in its middle.
-const SHORT_URL_MAX = 120, SHORT_URL_TAIL = 30;
-const shortUrl = (url) => {
-    if (typeof url !== 'string' || url.length <= SHORT_URL_MAX) return url;
-    const match = /^([a-z][a-z0-9+.-]*:\/\/)?([^/]*)(.*)$/i.exec(url);
-    const head = match[1] || '', host = match[2], path = match[3];
-    if (head.length + host.length > SHORT_URL_MAX - SHORT_URL_TAIL - 2) {
-        const keep = SHORT_URL_MAX - head.length - 1;
-        return `${head}${host.slice(0, keep - Math.floor(keep / 2))}…${host.slice(-Math.floor(keep / 2))}`;
-    }
-    const room = SHORT_URL_MAX - head.length - host.length - 1;
-    return `${head}${host}${path.slice(0, room - SHORT_URL_TAIL)}…${path.slice(-SHORT_URL_TAIL)}`;
-};
+// A long URL cut in the middle for display: shortUrl() (js/components/short_url.js)
 
 const nodesCell = (nodes) => {
     if (!Array.isArray(nodes) || !nodes.length) return '';
@@ -477,6 +394,41 @@ const nodesText = (nodes) => (Array.isArray(nodes) ? nodes.map(node => node.url)
 const capturesColumn = { key: 'captures', label: 'Captures', type: 'number' };
 // An IP with its flag and geolocation card (js/components/ip_geo.js), when enabled
 const geoIp = (node, ip) => (window.lkIpGeo ? window.lkIpGeo.decorate(node, ip) : node);
+
+// An image resource: the image itself next to the pointer while its type is hovered
+// or focused (one box for the page, fixed, out of the table)
+let imageHoverBox = null;
+function imageOnHover(target, src, name) {
+    const place = (x, y) => {
+        const box = imageHoverBox.getBoundingClientRect();
+        imageHoverBox.style.left = `${Math.max(8, x + 16 + box.width > innerWidth ? x - 16 - box.width : x + 16)}px`;
+        imageHoverBox.style.top = `${Math.max(8, Math.min(y + 16, innerHeight - box.height - 8))}px`;
+    };
+    let x = 0, y = 0;
+    const show = (event) => {
+        if (!imageHoverBox) {
+            imageHoverBox = el('div', 'lk-image-hover');
+            document.body.append(imageHoverBox);
+        }
+        const rect = target.getBoundingClientRect();
+        x = event.clientX ?? rect.right;
+        y = event.clientY ?? rect.top;
+        const img = el('img');
+        img.alt = name || 'Preview of the image';
+        img.src = src;
+        img.addEventListener('load', () => imageHoverBox && place(x, y));
+        img.addEventListener('error', () => imageHoverBox?.replaceChildren(el('span', 'lk-image-hover-none', 'No preview available')));
+        imageHoverBox.replaceChildren(img);
+        imageHoverBox.hidden = false;
+        place(x, y);
+    };
+    const hide = () => { if (imageHoverBox) { imageHoverBox.hidden = true; imageHoverBox.replaceChildren(); } };
+    target.addEventListener('mouseenter', show);
+    target.addEventListener('mousemove', (event) => { x = event.clientX; y = event.clientY; if (!imageHoverBox?.hidden) place(x, y); });
+    target.addEventListener('mouseleave', hide);
+    target.addEventListener('focus', show);
+    target.addEventListener('blur', hide);
+}
 
 const TABLES = {
     // Download > Forensic acquisition: the elements with a trusted timestamp
@@ -545,9 +497,28 @@ const TABLES = {
     ips: [
         capturesColumn,
         { key: 'ip', label: 'IP', width: 180, render: (value, row) => geoIp(withCopy(panelLink(value, 'ipDetailsModal', row.detail), value), value) },
-        { key: 'hostname', label: 'Hostname', width: 220, render: (value, row) => withCopy(panelLink(value, 'hostnameDetailsModal', row.hostname_detail), value) },
+        // The hostname, then the other captures with it (View all captures, like the IP)
+        { key: 'hostname', label: 'Hostname', width: 240, render: (value, row) => {
+            // On the same line as the value and its copy button when there is room, under it otherwise
+            const cell = el('div');
+            Object.assign(cell.style, { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.35rem' });
+            cell.append(withCopy(panelLink(value, 'hostnameDetailsModal', row.hostname_detail), value),
+                        // The magnifier alone (the words in its tooltip)
+                        viewCapturesIcon('hostnameDetailsModal', row.hostname_detail, `View all captures with the hostname ${value}`, value));
+            return cell;
+        } },
         { key: 'nodes', label: 'URLs with the IP in the capture', width: 380, sortable: false, format: nodesText, render: nodesCell },
-        viewCapturesColumn('ipDetailsModal', 'Every capture with this IP'),
+        // View all captures, and its whois (js/components/whois.js) when uwhoisd is enabled
+        { key: 'detail', label: 'Actions', width: 260, sortable: false, filterable: false, format: () => '',
+          render: (value, row) => {
+              const wrap = el('span');
+              Object.assign(wrap.style, { display: 'inline-flex', flexWrap: 'wrap', gap: '0.35rem' });
+              wrap.append(viewCapturesButton('ipDetailsModal', value, 'Every capture with this IP', row.ip));
+              if (row.whois) wrap.append(window.lkActions.whois(row.ip, row.whois));
+              // BGP Ranking of the IP (module BGPRanking): only when enabled (row.bgp is null otherwise)
+              if (row.bgp) wrap.append(window.lkActions.bgp(row.bgp, `BGP Ranking of ${row.ip} (CIRCL): its AS and prefix over time, and their ranking`));
+              return wrap;
+          } },
     ],
     body_hashes: [
         capturesColumn,
@@ -558,11 +529,18 @@ const TABLES = {
               const resource_href = sameOrigin(row.resource);
               if (resource_href) link.href = resource_href;
               link.title = 'Download the resource';
+              const preview_src = sameOrigin(row.preview);
+              if (preview_src) imageOnHover(link, preview_src, value);
               wrap.append(link, copyButton(value || row.generic));
               return wrap;
           } },
         { key: 'nodes', label: 'URLs in the capture', width: 380, sortable: false, format: nodesText, render: nodesCell },
-        { key: 'sha512', label: 'SHA-512', width: 260, render: (value, row) => withCopy(panelLink(value, 'bodyHashDetailsModal', row.detail), value) },
+        // Its first 16 characters (the whole hash in its title, its copy and the search)
+        { key: 'sha512', label: 'SHA-512', width: 190, render: (value, row) => {
+            const link = panelLink(value.length > 16 ? `${value.slice(0, 16)}…` : value, 'bodyHashDetailsModal', row.detail);
+            link.title = value;
+            return withCopy(link, value);
+        } },
         viewCapturesColumn('bodyHashDetailsModal', 'Every capture with this resource'),
     ],
     favicons: [
@@ -766,6 +744,18 @@ const limitAll = (table, count) => {
     new MutationObserver(prune).observe(table.shadowRoot, {childList: true, subtree: true});
 };
 
+// The columns fitted to the width of the panel: their widths scaled down (never under
+// MIN_COLUMN) so every column is seen, no column off to the right behind the "more"
+// button; again when the panel is resized
+const MIN_COLUMN = 110;
+const fitColumns = (table, columns) => {
+    const available = table.getBoundingClientRect().width - 24;
+    const total = columns.reduce((sum, column) => sum + (column.width || 150), 0);
+    if (available <= 0 || total <= available) return columns;
+    const ratio = available / total;
+    return columns.map(column => ({ ...column, width: Math.max(MIN_COLUMN, Math.floor((column.width || 150) * ratio)) }));
+};
+
 const setupTables = (root) => {
     root.querySelectorAll('vt-table[data-lk-table]:not([data-lk-ready])').forEach(table => {
         const columns = TABLES[table.dataset.lkTable];
@@ -782,8 +772,18 @@ const setupTables = (root) => {
             : Promise.resolve();
         Promise.all([customElements.whenDefined('vt-table'), tones]).then(() => {
             // Columns shown as they are: true / false / null styled (literal)
-            table.columns = columns.map(column => (column.render || column.format ? column : { ...column, render: literalOr }));
+            const shown = columns.map(column => (column.render || column.format ? column : { ...column, render: literalOr }));
+            table.columns = fitColumns(table, shown);
             table.data = rows;
+            let width = table.getBoundingClientRect().width;
+            let pending = null;
+            new ResizeObserver(() => {
+                const now = table.getBoundingClientRect().width;
+                if (!now || Math.abs(now - width) < 16) return;
+                width = now;
+                clearTimeout(pending);
+                pending = setTimeout(() => { table.columns = fitColumns(table, shown); }, 150);
+            }).observe(table);
             limitAll(table, rows.length);
         });
     });
@@ -1040,3 +1040,5 @@ window.copyWithFeedback = copyWithFeedback;
 
 // The "Open as a page" versions of the panels, and the panels already in the page
 setupCapturePanels(document);
+// The Format button of the raw JSON / sources of the panels (js/components/json_view.js)
+setupJsonFormat(document);

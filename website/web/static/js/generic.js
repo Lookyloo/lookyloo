@@ -59,8 +59,12 @@ DataTable.render.datetime_with_tz = function () {
 // The capture page, from the details of a node: its opener (pop-up window) or
 // its parent (tab of the side panel, js/side_panel.js); null otherwise
 function capturePage() {
-    if (window.opener) return window.opener;
-    if (window.parent !== window) return window.parent;
+    // A window opened from the side panel: its opener is the frame of the panel, the
+    // capture page is the top of it
+    try {
+        if (window.opener) return window.opener.top || window.opener;
+    } catch { /* another origin */ }
+    if (window.parent !== window) return window.top;
     return null;
 }
 
@@ -164,7 +168,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }));
 
   document.querySelectorAll(".locateInTree").forEach(el => el.addEventListener('click', event => {
-    capturePage()?.LocateNode(el.dataset.hostnode);
+    const page = capturePage();
+    if (page?.LocateNode) page.LocateNode(el.dataset.hostnode);
+    // Opened in a tab of its own (no opener): the capture pages of this browser listen
+    // (js/tree_modals.js), the one with the node shows it
+    else if ('BroadcastChannel' in window) new BroadcastChannel('lk-locate').postMessage({ hostnode: el.dataset.hostnode });
   }));
 
   // Make sure the never expire checkbox is never checked by default (macro monitoring_form)

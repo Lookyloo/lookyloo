@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import calendar
+import copy
 import functools
 import gzip
 import hashlib
@@ -487,6 +488,9 @@ app.jinja_env.globals.update(
      'load_custom_js': load_custom_js,
      'lookyloo_version': pkg_version,
      'ip_geo_enabled': lookyloo.ip_geolookup.available,
+     # Page of an AS on BGP Ranking (module BGPRanking), None when it is not enabled
+     'bgpranking_url': lookyloo.bgpranking.asn_url,
+     'bgpranking_ip_url': lookyloo.bgpranking.ip_url,
      }
 )
 
@@ -838,7 +842,7 @@ def get_ip_investigator(ip: str, offset: int | None=None, limit: int | None=None
 
 def get_all_ips(capture_uuid: str, /) -> dict[str, Any]:
     cache = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
-    to_return: dict[str, dict[str, list[URLNode] | int]] = defaultdict()
+    to_return: dict[str, dict[str, Any]] = defaultdict()
     for urlnode in cache.tree.root_hartree.url_tree.traverse():
         ip: ipaddress.IPv4Address | ipaddress.IPv6Address | None = None
         if 'hostname_is_ip' in urlnode.features and urlnode.hostname_is_ip:
@@ -853,7 +857,7 @@ def get_all_ips(capture_uuid: str, /) -> dict[str, Any]:
         # Note for future: mayeb get url, capture title, something better than just the hash to show to the user
         if ip.compressed not in to_return:
             to_return[ip.compressed] = {'total_captures': captures_count, 'hostname': urlnode.hostname, 'nodes': []}
-        to_return[ip.compressed]['nodes'].append(urlnode)  # type: ignore[union-attr]
+        to_return[ip.compressed]['nodes'].append(urlnode)
     return to_return
 
 
@@ -1200,10 +1204,141 @@ def urls_hostnode(tree_uuid: str, node_uuid: str) -> Response:
                      mimetype='test/plain', as_attachment=True, download_name=f'{tree_uuid}_urls.{node_uuid}.txt')
 
 
+@app.route('/tree/<uuid:tree_uuid>/host/<uuid:node_uuid>/har', methods=['GET'])
+def har_hostnode(tree_uuid: str, node_uuid: str) -> Response:
+    '''The HAR entries of the URLs of a host node, without the bodies: the
+    network waterfall of the details of a node (tree/hostname_popup.html, <vt-waterfall>).'''
+    cache = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+    hostnode = lookyloo.get_hostnode_from_tree(cache.tree, node_uuid)
+    return jsonify({'log': lookyloo.get_har_entries(cache, hostnode.urls)})
+
+
+# Bodies given with an exchange (url/<node_uuid>/exchange): at most 1 MiB each,
+# under the size vitrine reads by default (2 MB); larger ones are downloaded.
+EXCHANGE_BODY_MAX = 1024 * 1024
+
+
+def _is_text_mimetype(mimetype: str) -> bool:
+    return (mimetype_to_generic(mimetype) in ('js', 'css', 'json', 'html')
+            or mimetype.startswith('text/') or 'xml' in mimetype or 'x-www-form-urlencoded' in mimetype)
+
+
+@app.route('/tree/<uuid:tree_uuid>/url/<uuid:node_uuid>/exchange', methods=['GET'])
+def urlnode_exchange(tree_uuid: str, node_uuid: str) -> Response:
+    '''The HAR entry of a URL (headers, timings, TLS details), with the bodies when they
+    are text or an image of at most EXCHANGE_BODY_MAX bytes: the request and the response
+    of a URL in the details of a node (tree/hostname_popup.html, renderExchange in js/node_panel.js).
+    "lookyloo" says why a body is missing: "empty", "too_large" or "binary".'''
+    cache = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+    urlnode = lookyloo.get_urlnode_from_tree(cache.tree, node_uuid)
+    if not hasattr(urlnode, 'raw_har'):
+        # the pickle needs to be rebuild
+        return jsonify({'entry': {}, 'lookyloo': {'error': 'New format, please rebuild the capture.'}})
+    about: dict[str, str] = {}
+    # A copy: the HAR entry is part of the tree kept in memory, the bodies added below
+    # must not end up in it (nor the content of the response be emptied in it)
+    entry = copy.deepcopy(urlnode.raw_har)
+
+    # Body of the request (POST): the text kept in the tree
+    if hasattr(urlnode, 'posted_data_size'):
+        if urlnode.posted_data_size > EXCHANGE_BODY_MAX:
+            about['request_body'] = 'too_large'
+        else:
+            post_data = entry['request'].setdefault('postData', {})
+            try:
+                post_data['text'] = orjson.dumps(urlnode.posted_data).decode()
+            except TypeError as e:
+                app.logger.warning(f'Unable to json dump the POST: {e}')
+                post_data['text'] = base64.b64encode(urlnode.posted_data).decode()
+
+    # Body of the response: the body kept in the tree (decoded)
+    mimetype = urlnode.mimetype if 'mimetype' in urlnode.features else ''
+    body = urlnode.body.getvalue() if 'body' in urlnode.features else b''
+    # The content of the HAR entry (size, mimeType...) kept, its text replaced
+    content = entry['response'].setdefault('content', {})
+    content.pop('text', None)
+    if not body:
+        about['response_body'] = 'empty'
+    elif len(body) > EXCHANGE_BODY_MAX:
+        about['response_body'] = 'too_large'
+    elif _is_text_mimetype(mimetype):
+        content['text'] = body.decode(errors='replace')
+        content.pop('encoding', None)
+    elif mimetype_to_generic(mimetype) == 'image':
+        content['text'] = base64.b64encode(body).decode()
+        content['encoding'] = 'base64'
+    else:
+        about['response_body'] = 'binary'
+    return jsonify({'entry': entry, 'lookyloo': about})
+
+
+def hostnode_dns_records(hostnode: HostNode) -> list[dict[str, str]]:
+    '''The DNS answers Lookyloo got for a hostname (standalone queries made when the
+    tree is built: CNAME chain, A / AAAA, SOA, MX, NS), as records for <vt-dns>
+    ({name, type, data}; the TTLs are not kept).'''
+    records: list[dict[str, str]] = []
+    name = hostnode.name
+    for cname in getattr(hostnode, 'cname', None) or []:
+        records.append({'name': name, 'type': 'CNAME', 'data': cname})
+        name = cname
+    resolved = getattr(hostnode, 'resolved_ips', None) or {}
+    if isinstance(resolved, dict):
+        ips = [('A', ip) for ip in resolved.get('v4') or []] + [('AAAA', ip) for ip in resolved.get('v6') or []]
+    else:
+        ips = [('AAAA' if ':' in str(ip) else 'A', ip) for ip in resolved]
+    records += [{'name': name, 'type': rtype, 'data': str(ip)} for rtype, ip in ips]
+    if (soa := getattr(hostnode, 'soa', None)) and soa[1]:
+        records.append({'name': soa[0], 'type': 'SOA', 'data': soa[1]})
+    for rtype in ('mx', 'ns'):
+        if (answer := getattr(hostnode, rtype, None)) and answer[1]:
+            records += [{'name': answer[0], 'type': rtype.upper(), 'data': str(value)} for value in answer[1]]
+    return records
+
+
+def hostnode_summary(hostnode: HostNode, urls: list[dict[str, Any]]) -> dict[str, Any]:
+    '''From the tree only: per URL the data of the vitrine components that need no
+    request (WebSocket messages), and the resources of the node.'''
+    per_url: dict[str, dict[str, Any]] = {}
+    for url in urls:
+        urlnode = url['url_object']
+        per_url[urlnode.uuid] = {
+            'websocket': [{'time': message.get('time'), 'type': message.get('type'), 'data': message.get('data')}
+                          for message in (getattr(urlnode, 'websocket_messages', None) or [])],
+        }
+    # Everything the node loaded, in one list (Resources tab): the body of each URL,
+    # then the resources embedded in it (data: URIs, inline images...)
+    resources: list[dict[str, Any]] = []
+    for url in urls:
+        urlnode = url['url_object']
+        if not urlnode.empty_response:
+            resources.append({'urlnode': urlnode.uuid, 'url': urlnode.name, 'embedded': False,
+                              'name': urlnode.name.rstrip('/').rsplit('/', 1)[-1].split('?')[0] or urlnode.hostname,
+                              'mimetype': urlnode.mimetype, 'type': mimetype_to_generic(urlnode.mimetype),
+                              'size': urlnode.body.getbuffer().nbytes, 'hash': urlnode.body_hash,
+                              'occurrences': url.get('body_hash_freq', 0),
+                              'malicious': bool(url.get('legitimacy') and url['legitimacy'][0] is False),
+                              'known': bool(url.get('known_content') or (url.get('legitimacy') and url['legitimacy'][0]))})
+        for h, details in (url.get('embedded_ressources') or {}).items():
+            resources.append({'urlnode': urlnode.uuid, 'url': urlnode.name, 'embedded': True,
+                              'name': f'Embedded in {urlnode.name.rsplit("/", 1)[-1].split("?")[0] or urlnode.hostname}',
+                              'mimetype': details['type'], 'type': mimetype_to_generic(details['type']),
+                              'size': details['body_size'], 'hash': h,
+                              'occurrences': details.get('hash_freq', 0),
+                              'malicious': bool(details.get('legitimacy') and details['legitimacy'][0] is False),
+                              'known': bool(details.get('known_content') or (details.get('legitimacy') and details['legitimacy'][0]))})
+    return {'urls': per_url, 'resources': resources}
+
+
 @app.route('/tree/<uuid:tree_uuid>/host/<uuid:node_uuid>', methods=['GET'])
 def hostnode_popup(tree_uuid: str, node_uuid: str) -> str | WerkzeugResponse | Response:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     hostnode, urls = get_hostnode_investigator(capture, node_uuid)
+    # One URL of the node alone (?url=<uuid of the URL node>): its card as a page of its own
+    single_url: dict[str, Any] | None = None
+    if (url_uuid := request.args.get('url')):
+        single_url = next((url for url in urls if url['url_object'].uuid == url_uuid), None)
+        if single_url is None:
+            abort(404, 'This URL is not in this node.')
 
     url_in_address_bar: str | None = None
     diff: str | None = None
@@ -1216,6 +1351,11 @@ def hostnode_popup(tree_uuid: str, node_uuid: str) -> str | WerkzeugResponse | R
         if url_in_address_bar and url_in_address_bar != urls[0]['url_object'].name:
             d = Differ()
             diff = '\n'.join(d.compare([urls[0]['url_object'].name], [url_in_address_bar]))
+    if single_url is not None:
+        # The final page is the first URL of the node only
+        if single_url is not urls[0]:
+            url_in_address_bar, diff = None, None
+        urls = [single_url]
     return render_template('tree/hostname_popup.html',
                            tree_uuid=tree_uuid,
                            seed=session['known_private'].get(tree_uuid),
@@ -1224,6 +1364,9 @@ def hostnode_popup(tree_uuid: str, node_uuid: str) -> str | WerkzeugResponse | R
                            last_url_in_address_bar=url_in_address_bar,
                            last_url_diff=diff,
                            urls=urls,
+                           single_url=single_url,
+                           dns_records=hostnode_dns_records(hostnode),
+                           summary=hostnode_summary(hostnode, urls),
                            has_pandora=lookyloo.pandora.available,
                            circl_pdns_available=lookyloo.circl_pdns.available,
                            enable_context_by_users=enable_context_by_users,
@@ -2697,6 +2840,8 @@ def analysis_rows(kind: str, tree_uuid: str) -> list[dict[str, Any]]:
                 continue  # loopback entries
             rows.append({'captures': _info['total_captures'], 'ip': ip,
                          'detail': url_for('ip_details', ip=ip),
+                         'whois': url_for('whois', query=ip) if lookyloo.uwhois.available else None,
+                         'bgp': lookyloo.bgpranking.ip_url(ip),
                          'hostname': _info['hostname'],
                          'hostname_detail': url_for('hostname_details', hostname=_info['hostname']),
                          'nodes': _analysis_nodes(_info['nodes'])})
@@ -2707,6 +2852,8 @@ def analysis_rows(kind: str, tree_uuid: str) -> list[dict[str, Any]]:
             rows.append({'captures': _info['total_captures'], 'mimetype': _info['mimetype'], 'generic': generic,
                          'sha512': body_hash, 'detail': url_for('body_hash_details', body_hash=body_hash),
                          'resource': url_for('get_ressource', tree_uuid=tree_uuid, node_uuid=first.uuid),
+                         'preview': url_for('get_ressource_preview', tree_uuid=tree_uuid, node_uuid=first.uuid,
+                                            h_ressource=body_hash) if generic == 'image' else None,
                          'nodes': _analysis_nodes(_info['nodes'])})
     return sorted(rows, key=lambda row: row['captures'], reverse=True)
 
@@ -3493,8 +3640,15 @@ def body_hash_details(body_hash: str) -> str:
     if uuids := get_indexing(flask_login.current_user).get_hash_uuids(body_hash):
         # got UUIDs for this hash
         capture_uuid, urlnode_uuid = uuids
-        capture = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
-        if ressource := lookyloo.get_ressource(capture, urlnode_uuid, body_hash):
+        try:
+            capture = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
+            ressource = lookyloo.get_ressource(capture, urlnode_uuid, body_hash)
+        except (UUIDMissingInCache, UnknownUUID):
+            # The capture the index gives as sample is not available (not in the cache yet,
+            # removed...): the page is shown without the file, the list of the captures works
+            ressource = None
+            capture_uuid = urlnode_uuid = ''
+        if ressource:
             filename, body, mimetype = ressource
             ressource_size = body.getbuffer().nbytes
             if mimetype_to_generic(mimetype) == 'image':
@@ -3636,6 +3790,58 @@ def admin_monitoring_section(section: str) -> str | tuple[str, int]:
                            now=datetime.now().strftime('%H:%M:%S'), **data)
 
 
+@app.route('/pdns_records/<string:query>', methods=['GET'])
+def pdns_records(query: str) -> Response:
+    '''The Passive DNS records of a hostname or an IP (module CIRCLPDNS), as JSON for the
+    vitrine tables (js/components/pdns.js): the record as given by the server (Passive DNS
+    Common Output Format), its dates in ISO 8601, and the links to show next to its name and
+    its value (other captures, whois, BGP Ranking), only those this instance has.
+    live=1: asked now, one page (cursor=: the next one, given as next); else the last
+    lookup kept by the module (Historical lookups).'''
+    if not lookyloo.circl_pdns.available:
+        return jsonify({'error': 'Passive DNS is not available on this instance.'})
+    query = query.strip()
+    live = request.args.get('live') in ('1', 'true')
+    # live: one page at a time (CIRCLPDNS.get_passivedns_page), cursor: the next one
+    next_cursor: int | None = None
+    if live:
+        cursor = request.args.get('cursor', type=int)
+        page = lookyloo.circl_pdns.get_passivedns_page(query, cursor)
+        records, next_cursor = page if page else (None, None)
+    else:
+        records = lookyloo.circl_pdns.get_passivedns(query)
+    if records is None:
+        return jsonify({'error': 'The Passive DNS server did not answer.' if live else 'No historical lookup for this value yet.'})
+
+    def links(value: str) -> dict[str, str | None]:
+        try:
+            ip = ipaddress.ip_address(value)
+        except ValueError:
+            ip = None
+        if ip:
+            return {'more': url_for('ip_details', ip=ip.compressed), 'more_page': url_for('ip_details', ip=ip.compressed, from_popup=True),
+                    'panel': 'ipDetailsModal', 'kind': 'IP',
+                    'whois': url_for('whois', query=ip.compressed) if lookyloo.uwhois.available else None,
+                    'bgp': lookyloo.bgpranking.ip_url(ip.compressed)}
+        name = value.rstrip('.')
+        if '.' in name and ' ' not in name:
+            return {'more': url_for('hostname_details', hostname=name), 'more_page': url_for('hostname_details', hostname=name, from_popup=True),
+                    # A domain: its other captures only (Whois and BGP Ranking: IPs only)
+                    'panel': 'hostnameDetailsModal', 'kind': 'Hostname', 'whois': None, 'bgp': None}
+        return {}
+
+    rows: list[dict[str, Any]] = []
+    for record in sorted(records, key=lambda r: r.time_last_datetime, reverse=True):
+        rdata = record.rdata if isinstance(record.rdata, str) else ', '.join(record.rdata)
+        raw = record.raw
+        rows.append({'rrname': record.rrname, 'rrtype': record.rrtype, 'rdata': rdata,
+                     'time_first': record.time_first_datetime.isoformat(), 'time_last': record.time_last_datetime.isoformat(),
+                     'count': raw.get('count'), 'origin': raw.get('origin') or raw.get('sensor_id'),
+                     'rrname_links': links(record.rrname) if record.rrname.rstrip('.') != query.rstrip('.') else {},
+                     'rdata_links': links(rdata) if isinstance(record.rdata, str) and record.rrtype in ('A', 'AAAA', 'CNAME', 'NS', 'PTR', 'MX') else {}})
+    return jsonify({'query': query, 'records': rows, 'next': next_cursor})
+
+
 @app.route('/whois/<string:query>', methods=['GET'])
 @app.route('/whois/<string:query>/<int:email_only>', methods=['GET'])
 @file_response  # type: ignore[untyped-decorator]
@@ -3643,7 +3849,7 @@ def whois(query: str, email_only: int=0) -> Response:
     to_return = lookyloo.uwhois.whois(query, bool(email_only))
     if isinstance(to_return, str):
         return send_file(BytesIO(to_return.encode()),
-                         mimetype='test/plain', as_attachment=True, download_name=f'whois.{query}.txt')
+                         mimetype='text/plain', as_attachment=True, download_name=f'whois.{query}.txt')
     return jsonify(to_return)
 
 
@@ -3706,6 +3912,20 @@ def urlnode_rendered_content(tree_uuid: str, node_uuid: str) -> Response | None:
         return None
     return send_file(BytesIO(urlnode.rendered_html.getvalue()), mimetype='text/plain',
                      as_attachment=True, download_name=f'{tree_uuid}_rendered_content.txt')
+
+
+@app.route('/tree/<uuid:tree_uuid>/url/<uuid:node_uuid>/rendered_frame/<int:index>', methods=['GET'])
+@file_response  # type: ignore[untyped-decorator]
+def urlnode_rendered_frame(tree_uuid: str, node_uuid: str, index: int) -> Response:
+    '''An iFrame of a URL as the browser rendered it (index from 1, as in the details of a node).
+    A link to download, the same in every browser (it was a Blob built in the page).'''
+    capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+    urlnode = lookyloo.get_urlnode_from_tree(capture.tree, node_uuid)
+    frames = getattr(urlnode, 'rendered_frame', None) or []
+    if not 1 <= index <= len(frames):
+        abort(404, 'No such iFrame for this URL.')
+    return send_file(BytesIO(frames[index - 1].getvalue()), mimetype='text/plain',
+                     as_attachment=True, download_name=f'{node_uuid}_iframe_{index}.html')
 
 
 @app.route('/tree/<uuid:tree_uuid>/url/<uuid:node_uuid>/posted_data', methods=['GET'])
@@ -4612,13 +4832,13 @@ def post_table(table_name: str, value: str='') -> Response:
                     data = ', '.join(record.rdata)
                 else:
                     data = record.rdata
+                rrname = escape(record.rrname)
 
-                if record.rrtype in ['A', 'AAAA']:
-                    # make the rrname a link to IP view
-                    rrname_url = url_for('ip_details', ip=record.rrname, from_popup=True)
-                    rrname = Markup('<a href="{url}">{rrname}</a>').format(url=rrname_url, rrname=record.rrname)
-                else:
-                    rrname = escape(record.rrname)
+                if record.rrtype in ['A', 'AAAA'] and isinstance(record.rdata, str):
+                    # An A / AAAA record: the IP is the rdata (the rrname is the hostname),
+                    # a link to the other captures with that IP
+                    rdata_url = url_for('ip_details', ip=record.rdata, from_popup=True)
+                    data = Markup('<a href="{url}">{ip}</a>').format(url=rdata_url, ip=record.rdata)
 
                 to_append = {
                     'time_first': record.time_first_datetime.isoformat(),

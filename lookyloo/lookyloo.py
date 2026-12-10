@@ -85,7 +85,7 @@ from .helpers import (get_captures_dir, get_email_template, get_tt_template,
                       )
 from .modules import (MISPs, PhishingInitiative, UniversalWhois,
                       UrlScan, VirusTotal, Phishtank, Hashlookup,
-                      Pandora, URLhaus, CIRCLPDNS, IPGeolookup)
+                      Pandora, URLhaus, CIRCLPDNS, IPGeolookup, BGPRanking)
 
 
 if TYPE_CHECKING:
@@ -220,6 +220,7 @@ class Lookyloo():
         self.urlhaus = URLhaus(config_name='URLhaus')
         self.circl_pdns = CIRCLPDNS(config_name='CIRCLPDNS')
         self.ip_geolookup = IPGeolookup(config_name='IPGeolookup')
+        self.bgpranking = BGPRanking(config_name='BGPRanking')
 
         self.logger.info('Initializing context...')
         self.context = Context()
@@ -1718,6 +1719,21 @@ class Lookyloo():
     def get_har(self, capture: CaptureCache, /, all_har: bool=False) -> tuple[bool, BytesIO]:
         '''Get rendered HAR'''
         return self._get_raw(capture, 'har.gz', all_har)
+
+    def get_har_entries(self, capture: CaptureCache, /, urlnodes: Iterable[URLNode]) -> dict[str, Any]:
+        '''The entries of the HAR file(s) of a capture that made these URL nodes, as a HAR log
+        (version, creator, browser, the pages they belong to, entries in the order of the capture).
+
+        The tree keeps the request and the response of each URL, but not the timings
+        of the requests (DNS, connection, TLS, waiting, download): they are only in the HAR file.
+        A URL node is the entry with the same request URL and start time.
+        The bodies are left out (content.text of the responses, postData.text of the requests):
+        they are in the tree, and can be large.'''
+        return {'version': capture.tree.root_hartree.har.har['log']['version'],
+                'creator': capture.tree.root_hartree.har.har['log']['creator'],
+                'browser': capture.tree.root_hartree.har.har['log']['browser'],
+                'pages': capture.tree.root_hartree.har.har['log']['pages'],
+                'entries': [urlnode.raw_har for urlnode in urlnodes]}
 
     def get_video(self, capture: CaptureCache, /, *, index_in_zip: int | None=None) -> tuple[bool, str, BytesIO]:
         '''Get the video'''

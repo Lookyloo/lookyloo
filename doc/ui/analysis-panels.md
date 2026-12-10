@@ -10,7 +10,11 @@ description), then the content, or `panel_empty()` when there is nothing.
 Resources, IP addresses, Hostnames, URLs, Favicons, (Fuzzy) hashes types, Other
 identifiers, Cloudflare name servers (`tree/modals/tree_*.html`). Each one is a
 vitrine `<vt-table>` (filter row hidden at first, no row numbers, text wrapped, no copy / download / full
-screen), sorted by the number of captures with the value.
+screen), sorted by the number of captures with the value. Its columns fit the width of
+the panel (`fitColumns()`: the widths scaled down, never under 110 px, again when the
+panel is resized), no blue "more columns" bar on its right (`::part(more-indicator)`
+hidden); a SHA-512 shows its first 16 characters (all of it in its title, its copy and
+the search).
 
 - The rows come from `analysis_rows(kind, tree_uuid)` in
   `website/web/__init__.py`, rendered in a `<script type="application/json">`
@@ -22,14 +26,15 @@ screen), sorted by the number of captures with the value.
 - **URLs in the capture**: the URL nodes with the value, each one shows its node
   in the tree (`LocateNode()`, js/tree_modals.js); folded when there are more
   than 3. `(embedded)` marks a resource found inside another one.
-  A URL longer than 120 characters is cut in the middle (`shortUrl()`): scheme
+  A URL longer than 120 characters is cut in the middle (`shortUrl()`, `js/components/short_url.js`, also used by the Cookies tab of a node): scheme
   and host kept whole, the start and the last 30 characters of the rest; the full
   URL is in its title, its copy button and the search.
 - Copy buttons next to every value (`withCopy()`, [capture-panels.md](capture-panels.md));
   a folded list (more than 3 URLs or hostnames) has a **copy all** button in
   its summary (one value per line).
 - Resources: the type links to the resource itself (download), with a copy
-  button. Favicons: the
+  button; an image is shown next to the pointer while its type is hovered or focused
+  (`imageOnHover()`, `preview` of the row: `get_ressource_preview`). Favicons: the
   image, its Shodan MMH3 and SHA-512, a Download button in the look of the site buttons (`tableButton()`, styled inline: the cell is in the shadow DOM).
 
 The old `/tables/<name>/<uuid>` endpoints of these tables are still there (API

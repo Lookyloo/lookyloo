@@ -1,477 +1,668 @@
 {% extends "layouts/main.html" %}
-
+{#
+  Details of a node of the tree (a hostname and the URLs loaded from it), opened in
+  a tab of the side panel (js/side_panel.js, openPage) or in its own window.
+  Built with the vitrine components (js/node_panel.js): network waterfall (<vt-waterfall>), DNS (<vt-dns>), and for each URL
+  the exchange (Lookyloo tables), the WebSocket messages (<vt-log>).
+  What only Lookyloo knows (indexes, known content, Pandora, context) is in
+  macros/node.html. Doc: doc/ui/node-panel.md
+#}
 {% from 'bootstrap5/utils.html' import render_icon %}
+{% from 'macros/panel.html' import panel_header, panel_section, panel_empty %}
+{% from 'macros/node.html' import body_facts, cookie_origins, more_info, more_info_button, whois_button, bgp_button, bgp_ip_button with context %}
+{% from 'macros/macros.html' import pandora_submit %}
+{% from 'macros/pdns.html' import pdns_table %}
 
-{% from "macros/macros.html" import known_content_details %}
-{% from "macros/macros.html" import ressource_legitimacy_details %}
-{% from "macros/macros.html" import indexed_cookies %}
-{% from "macros/macros.html" import request_cookies_icon %}
-{% from "macros/macros.html" import response_cookies_icon %}
-{% from "macros/macros.html" import hash_info%}
-{% from "macros/macros.html" import redirect_response %}
-{% from "macros/macros.html" import other_captures_table %}
-{% from "macros/macros.html" import context_form %}
-{% from "macros/macros.html" import pandora_submit %}
+{% block title %}{% if single_url %}URL {{ single_url['url_object'].name }}{% else %}Details for {{ hostnode.idna or hostnode.name }}{% endif %}{% endblock %}
 
-{% block title %}Details for {% if hostnode.idna %}{{hostnode.idna}} {%else%} {{ hostnode.name }} {%endif%}{% endblock %}
+{% block styles %}
+  {{ super() }}
+  {% for stylesheet in ['css/components/site.css', 'css/components/pivot.css', 'css/components/capture-panels.css',
+                        'css/components/vitrine.css', 'css/components/loader.css', 'css/components/node-panel.css',
+                        'css/components/back-to-top.css'] %}
+  <link rel="stylesheet" href="{{ url_for('static', filename=stylesheet) }}"
+        {{get_sri('static', stylesheet)}}
+        crossorigin="anonymous">
+  {% endfor %}
+{% endblock %}
 
 {% block scripts %}
   {{ super() }}
-
-  <script src='{{ url_for('static', filename='js/hostnode_modals.js') }}'
-        {{get_sri('static', 'js/hostnode_modals.js')}}
-        nonce="{{ csp_nonce() }}"
-        crossorigin="anonymous"></script>
-
+  {# Back to the top of a long node page (the button at the end of the content) #}
+  <script src='{{ url_for('static', filename='js/components/back_to_top.js') }}'
+          {{get_sri('static', 'js/components/back_to_top.js')}}
+          nonce="{{ csp_nonce() }}"
+          crossorigin="anonymous"></script>
+  {# The eyes of Lookyloo while an exchange loads (lkLoader) #}
+  <script src='{{ url_for('static', filename='js/components/loader.js') }}'
+          {{get_sri('static', 'js/components/loader.js')}}
+          nonce="{{ csp_nonce() }}"
+          crossorigin="anonymous"></script>
+  <script src='{{ url_for('static', filename='js/node_panel.js') }}'
+          {{get_sri('static', 'js/node_panel.js')}}
+          nonce="{{ csp_nonce() }}"
+          crossorigin="anonymous" type="module"></script>
 {% endblock %}
 
+{% block body_class %}lk-node-page{% endblock %}
+
 {% block content %}
-  {# Headers #}
-  <center>
-    <p class="lead">
-    {% if hostnode.idna %}
-      <b>{{hostnode.idna}}</b>
-      <br><small class="text-body-secondary">{{hostnode.name}}</small>
-    {% else %}
-     <b>{{hostnode.name}}</b>
-    {% endif %}
-     <br>
-     <a href="{{ url_for('hostname_details', hostname=hostnode.name, from_popup=True) }}" class="btn btn-light">
-      See captures with this hostname
-     </a>
-    </p>
-    <br>
-    <button type="button" class="btn btn-primary locateInTree" data-hostnode="{{ hostnode_uuid }}">Locate in tree</button>
-    {% if uwhois_available %}
-    <a href="{{ url_for('whois', query=hostnode.name) }}" class="btn btn-primary" role="button"
-       data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Once clicked, it will be in the download interface of your browser">
-        Download whois entry
-    </a>
-    {% endif %}
-    <a href="{{ url_for('urls_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid) }}" class="btn btn-primary" role="button"
-       data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Once clicked, it will be in the download interface of your browser">
-        Download all URLs as text
-    </a>
-    <a href="{{ url_for('hashes_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid) }}" class="btn btn-primary" role="button"
-       data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Once clicked, it will be in the download interface of your browser">
-        Download all Hashes as text
-    </a>
-  </center>
-  <br>
-  <div class="accordion" id="accordionHostnode">
-   {% if circl_pdns_available %}
-   <div class="accordion-item">
-    <h2 class="accordion-header">
-      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePDNS" aria-expanded="false" aria-controls="collapsePDNS">
-        CIRCL Passive DNS details for this hostname
-      </button>
-    </h2>
-    <div id="collapsePDNS" class="accordion-collapse collapse" data-bs-parent="#accordionHostnode">
-      <div class="accordion-body">
-          <table id="CIRCL_pdns_table" name="CIRCL_pdns_table"
-               class="table table-striped"
-               style="width:100%" data-query="{{hostnode.name}}"
-               data-live=true>
-           <thead>
-            <tr>
-              <th>First seen</th>
-              <th>Last seen</th>
-              <th>RR Type</th>
-              <th class="text-break">R Data</th>
-              <th class="text-break">RR Name</th>
-            </tr>
-           </thead>
-          </table>
-      </div>
-    </div>
-   </div>
-   {% endif %}
-   <div class="accordion-item">
-    <h2 class="accordion-header">
-      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDNS" aria-expanded="false" aria-controls="collapseDNS">
-        DNS details from standalone queries
-      </button>
-    </h2>
-    <div id="collapseDNS" class="accordion-collapse collapse" data-bs-parent="#accordionHostnode">
-      <div class="accordion-body">
-      {% if hostnode.cname %}
-        <h5>Chain of CNAME(s) for this domain:</h5>
-        <ul>
-        {% for cname in hostnode.cname %}
-          <li>{{ cname }}{% if uwhois_available %} (<a href="{{ url_for('whois', query=cname)}}">whois</a>){% endif %}</li>
-        {% endfor %}
-        </ul>
-      {% endif %}
-      {% if hostnode.resolved_ips %}
-      <div>
-        <h5>Domain IPs from a standalone DNS lookup:</h5>
-        {% if 'v4' in hostnode.resolved_ips and 'v6' in hostnode.resolved_ips%}
-        <ul>
-            {% for ip in hostnode.resolved_ips['v4'] %}
-              <li>
-                  <span data-lk-ip="{{ ip }}">{{ ip }}</span>{% if uwhois_available %} (<a href="{{ url_for('whois', query=ip)}}">whois</a>){% endif %}
-                  {% if 'ipasn' in hostnode.features and hostnode.ipasn.get(ip) %}- AS{{ hostnode.ipasn[ip]['asn'] }} {% if uwhois_available %} (<a href="{{ url_for('whois', query='AS'+hostnode.ipasn[ip]['asn'])}}">whois</a>){% endif %}{% endif %}
-                  {% if 'cloudflare' in hostnode.features and hostnode.cloudflare.get(ip) %} - Known Cloudflare IP{% endif %}
-              </li>
-            {% endfor %}
-            {% for ip in hostnode.resolved_ips['v6'] %}
-              <li>
-                  <span data-lk-ip="{{ ip }}">{{ ip }}</span>{% if uwhois_available %} (<a href="{{ url_for('whois', query=ip)}}">whois</a>){% endif %}
-                  {% if 'ipasn' in hostnode.features and hostnode.ipasn.get(ip) %}- AS{{ hostnode.ipasn[ip]['asn'] }} {% if uwhois_available %} (<a href="{{ url_for('whois', query='AS'+hostnode.ipasn[ip]['asn'])}}">whois</a>){% endif %}{% endif %}
-                  {% if 'cloudflare' in hostnode.features and hostnode.cloudflare.get(ip) %} - Known Cloudflare IP{% endif %}
-              </li>
-            {% endfor %}
-        </ul>
-        {%else%}
-        <ul>
-        {% for ip in hostnode.resolved_ips %}
-          <li>
-              <span data-lk-ip="{{ ip }}">{{ ip }}</span>{% if uwhois_available %} (<a href="{{ url_for('whois', query=ip)}}">whois</a>){% endif %}
-              {% if 'ipasn' in hostnode.features and hostnode.ipasn.get(ip) %}- AS{{ hostnode.ipasn[ip]['asn'] }} {% if uwhois_available %} (<a href="{{ url_for('whois', query='AS'+hostnode.ipasn[ip]['asn'])}}">whois</a>){% endif %}{% endif %}
-          </li>
-        {% endfor %}
-        </ul>
+{# Data of the vitrine components that need no request (hostnode_summary in website/web/__init__.py) #}
+<script type="application/json" id="lk-node-data">{{ {'urls': summary.urls, 'dns': dns_records} | tojson }}</script>
+
+{# ?url=<uuid>: one URL of the node alone, its card open, as a page of its own (no tabs) #}
+<div class="lk-panel lk-node is-images-blurred{% if single_url %} is-single-url{% endif %}" data-hostnode="{{ hostnode_uuid }}"
+     data-har="{{ url_for('har_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}">
+
+  {% if single_url %}
+  {% set header_args = ('URL', single_url['url_object'].name, 'Of the node ' ~ (hostnode.idna or hostnode.name), 'link-45deg', single_url['url_object'].name, 'Copy the URL') %}
+  {% else %}
+  {% set header_args = ('Node', hostnode.idna or hostnode.name, ('Punycode: ' ~ hostnode.name) if hostnode.idna else None, 'hdd-network', hostnode.name, 'Copy the hostname') %}
+  {% endif %}
+  {% call panel_header(header_args[0], header_args[1], description=header_args[2],
+                       icon_name=header_args[3], copy=header_args[4], copy_label=header_args[5]) %}
+    <button type="button" class="btn btn-primary btn-sm locateInTree" data-hostnode="{{ hostnode_uuid }}"
+            title="Show this node in the tree">{{ render_icon('crosshair') }} Locate in tree</button>
+    {# The other captures with this hostname: a tab of the side panel, like every More info #}
+    <a class="lk-action is-primary" href="{{ url_for('hostname_details', hostname=hostnode.name, from_popup=True) }}" target="_blank" rel="noopener"
+       title="The other captures that contacted this hostname"
+       data-lk-panel="hostnameDetailsModal" data-lk-panel-remote="{{ url_for('hostname_details', hostname=hostnode.name) }}"
+       data-lk-panel-title="Hostname: {{ hostnode.name }}">{{ render_icon('search') }} View all captures</a>
+    <div class="dropdown">
+      <button title="Download the URLs, the hashes or the requests of this node" class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown"
+              aria-expanded="false">{{ render_icon('download') }} Download</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a title="All the URLs of this node, one per line" class="dropdown-item" href="{{ url_for('urls_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}">All the URLs (text)</a></li>
+        <li><a title="The SHA-512 of all the bodies of this node, one per line" class="dropdown-item" href="{{ url_for('hashes_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}">All the hashes (text)</a></li>
+        <li><a title="The HAR entries of the requests of this node (JSON, without the bodies)" class="dropdown-item" href="{{ url_for('har_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}"
+               download="{{ tree_uuid }}_{{ hostnode_uuid }}.har">The requests of this node (HAR)</a></li>
+        {% if uwhois_available %}
+        <li><a title="Whois of {{ hostnode.name }}" class="dropdown-item" href="{{ url_for('whois', query=hostnode.name) }}" data-lk-whois="{{ hostnode.name }}">Whois of the hostname</a></li>
         {% endif %}
-      </div>
-      {% endif %}
-      {% if hostnode.soa %}
-      <div>
-        <h5>SOA record for {{hostnode.soa[0]}}:</h5>
-        <ul>
-          <li>{{ hostnode.soa[1] }}</li>
-        </ul>
-      </div>
-      {% endif %}
-      {% if hostnode.mx %}
-      <div>
-        <h5>MX record for {{hostnode.mx[0]}}:</h5>
-        <ul>
-          {% for record in hostnode.mx[1] %}
-          <li>{{ record }}</li>
-          {% endfor %}
-        </ul>
-      </div>
-      {% endif %}
-      {% if hostnode.ns %}
-      <div>
-        <h5>NS record for {{hostnode.ns[0]}}:</h5>
-        <ul>
-          {% for record in hostnode.ns[1] %}
-          <li>{{ record }}</li>
-          {% endfor %}
-        </ul>
-      </div>
-      {% endif %}
-      </div>
-    </div>
-   </div>
-  </div>
-  <br>
-  {# Start list of URLs #}
-  <ul class="list-group list-group-flush">
-    {% for url in urls %}
-    {# URL Display #}
-    <li class="list-group-item">
-      <div class="h3 row" title="{{ url['url_object'].name }}">
-        <div class="col-1 text-end">
-          {# HTTPs or not #}
-          {% if url['encrypted'] %}
-          {{ render_icon('lock-fill') }}
-          {% else %}
-          {{ render_icon('unlock-fill') }}
-          {%endif%}
-        </div>
-        {# URL #}
-        <div class="col-1 g-0 text-end">..&nbsp;/</div>
-        <div class="col-8 g-0">{{ shorten_string(url['url_path'], with_copy_button=True,
-                                                 copy_content=url['url_object'].name)}}</div>
-      </div>
-      {% if last_url_in_address_bar %}
-        {# This is the node of the rendered page #}
-        {% if url['url_object'].name != last_url_in_address_bar %}
-        <div>
-            This node should represent the page rendered in the browser at the end of the capture.
-            However, the URL in the node differs from the one in the address bar of the browser.
-            <ul>
-                <li title="{{url['url_object'].name}}"><b>Node</b>: {{url['url_object'].name}}</li>
-                <li title="{{last_url_in_address_bar}}"><b>Address bar</b>: {{last_url_in_address_bar}}</li>
-                <li><b>Diff</b>: <pre>{{last_url_diff}}</pre>
-            </ul>
-        </div>
-        {%endif%}
-      {%endif%}
-
-      {% if url['url_object'].ip_address %}
-      <div>
-        {% if url['url_object'].ip_address.is_loopback %}
-          IP from HAR: <b>{{ url['url_object'].ip_address }}</b> (loopback address, capture via proxy)
-        {% else %}
-          IP from HAR: <b data-lk-ip="{{ url['url_object'].ip_address }}">{{ url['url_object'].ip_address }}</b> (<a href="{{ url_for('ip_details', ip=url['url_object'].ip_address, from_popup=True) }}">see other captures</a>)
-          {% if uwhois_available %}(<a href="{{ url_for('whois', query=url['url_object'].ip_address)}}">whois</a>){% endif %}
-        {% endif %}
-      </div>
-      {% endif %}
-      {% if url['url_object'].security_details %}
-      <div class="accordion accordion" id="accordionTLS_{{url['url_object'].uuid}}">
-      <div class="accordion-item">
-        <h2 class="accordion-header">
-          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTLS_{{url['url_object'].uuid}}" aria-expanded="false" aria-controls="collapseTLS">
-            TLS certificate
-          </button>
-        </h2>
-        <div id="collapseTLS_{{url['url_object'].uuid}}" class="accordion-collapse collapse" data-bs-parent="#accordionTLS_{{url['url_object'].uuid}}">
-          <div class="accordion-body">
-            <ul>
-            {% for k, v in url['url_object'].security_details.items() %}
-              <li><b>{{k}}</b>: {{v}}</li>
-            {% endfor%}
-            </ul>
-          </div>
-        </div>
-      </div>
-      </div>
-      {% endif %}
-      <ul class="list-group">
-        <li class="list-group-item">
-          <p class="h4">Request ({{url['url_object'].request.get('method')}}) {{ request_cookies_icon(url['url_object'], tree_uuid, seed=seed) }}</p>
-          <hr>
-          <div class="accordion accordion" id="accordionRequest_{{url['url_object'].uuid}}">
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button btn-sm" data-bs-toggle="collapse" data-bs-target="#collapseRequestHeaders_{{url['url_object'].uuid}}" aria-expanded="false" aria-controls="collapseRequestHeaders">
-                  HTTP Headers
-                </button>
-              </h2>
-              <div id="collapseRequestHeaders_{{url['url_object'].uuid}}" class="accordion-collapse collapse" data-bs-parent="#accordionRequest_{{url['url_object'].uuid}}">
-                <div class="accordion-body">
-                  <ul>
-                  {% for h in url['url_object'].request['headers'] %}
-                    <li><b>{{h['name']}}</b>: {{h['value']}}</li>
-                  {% endfor%}
-                  </ul>
-                </div>
-              </div>
-            </div>
-            {% if url['cookies_sent'] %}
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#accordionRequestCookies_{{url['url_object'].uuid}}" aria-expanded="false" aria-controls="collapseRequestCookies">
-                  Cookies sent
-                </button>
-              </h2>
-              <div id="accordionRequestCookies_{{url['url_object'].uuid}}" class="accordion-collapse collapse" data-bs-parent="#accordionRequest_{{url['url_object'].uuid}}">
-                <div class="accordion-body">
-                  {{ indexed_cookies("List of cookies sent in the request", "Node setting this cookie", url['cookies_sent']) }}
-                </div>
-              </div>
-            </div>
-            {% endif %}
-          </div>
-
-          {% if url['url_object'].posted_data is defined %}
-           <div>This is a POST request,
-              {% if url['url_object'].posted_data %}
-                <a href="#JsonRenderModal" data-remote="{{  url_for('urlnode_post_request', tree_uuid=tree_uuid, node_uuid=url['url_object'].uuid, render_in_modal=True, seed=seed) }}"
-                  data-bs-toggle="modal" data-bs-target="#JsonRenderModal" role="button"
-                  title="pretty print the JSON">show content</a>.
-                {% if url['url_object'].posted_data_info %}
-                <br/><small><b>Info</b>: {{ url['url_object'].posted_data_info }}</small>
-                {% endif %}
-
-                {% if url['url_object'].posted_data_size is defined %}
-                <br/><small>Posted data size: <b>{{ sizeof_fmt(url['url_object'].posted_data_size) }}</b></small>
-                {% endif %}
-                {% if url['url_object'].posted_data_mimetype %}
-                <br/><small>Mimetype: <b>{{ url['url_object'].posted_data_mimetype }}</b></small>
-                {% endif %}
-              {% else %}
-                it is empty.
-              {% endif %}
-
-           </div>
-          {% endif %}
-        </li>
-
-        <li class="list-group-item">
-          {# Details of the response #}
-          <p class="h4">Response
-            <small>(Status code:
-                <span title="{{ http_status_description(url['url_object'].response['status']) }}">
-                    {{ url['url_object'].response['status'] }})
-                </span>
-                -
-                <span>Load time: {{ url['url_object'].time.total_seconds() }}s</span>
-                <span>{{response_cookies_icon(url['url_object'], tree_uuid, seed=seed)}}</span>
-            </small>
-          </p>
-          <hr>
-          {% if url['url_object'].rendered_html %}
-          <div>
-            <a href="{{ url_for('urlnode_rendered_content', tree_uuid=tree_uuid, node_uuid=url['url_object'].uuid) }}">
-                Download rendered HTML page
-            </a>({{ sizeof_fmt(url['url_object'].rendered_html.getbuffer().nbytes)}})
-            <br>
-            <a href="{{ url_for('urlnode_urls_in_rendered_content', tree_uuid=tree_uuid, node_uuid=url['url_object'].uuid) }}">
-                Download URLs in rendered HTML page
-            </a>
-          </div>
-          {% endif %}
-          {% if url['url_object'].rendered_frame %}
-          This URL response contains iFrames, or is an iFrame itself, download the rendered contents below:
-          <ul>
-              {% for rendered_content in url['url_object'].rendered_frame %}
-              <li><a href="data:text/html;base64,{{rendered_content|b64encode}}" download="{{url['url_object'].uuid}}_iframe.txt">Download rendered iFrame</a></li>
-              {% endfor %}
-          </ul>
-
-          {% endif %}
-
-          {{ redirect_response(url['url_object'], tree_uuid) }}
-          {% if url['url_object'].empty_response %}
-            Empty HTML body.
-          {% else %}
-          {{ hash_info(tree_uuid, url['url_object'].uuid, url['url_object'].mimetype,
-                       url['url_object'].body_hash, url['url_object'].body.getbuffer().nbytes,
-                       url.get('body_hash_freq', 0), has_pandora,
-                       url.get('legitimacy'),
-                       url.get('known_content'),
-                       seed=seed) }}
-
-           {% if enable_context_by_users %}
-            {{ context_form(tree_uuid, url['url_object'].uuid,
-                            url['url_object'].body_hash, 'hostnode_popup') }}
-           {% endif %}
-          {% endif %}
-
-          {% if url['url_object'].downloaded_filename %}
-          <div>
-            {% if has_pandora %}
-              <div> Downloaded file: <b>{{url['url_object'].downloaded_filename}}</b> ({{sizeof_fmt(url['url_object'].downloaded_file.getbuffer().nbytes)}})</div>
-              {{ pandora_submit(tree_uuid) }}
-            {% else %}
-              <a href="{{ url_for('data', tree_uuid=tree_uuid)}}">
-                Download {{url['url_object'].downloaded_filename}}
-              </a> ({{sizeof_fmt(url['url_object'].downloaded_file.getbuffer().nbytes)}})
-            {% endif%}
-          </div>
-          {% endif%}
-
-          <div class="accordion accordion" id="accordionResponse_{{url['url_object'].uuid}}">
-            {% if url['embedded_ressources'] %}
-            {# Details on embedded resources #}
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#accordionEmbedded_{{url['url_object'].uuid}}" aria-expanded="false" aria-controls="collapseEmbedded">
-                  Embedded resources
-                </button>
-              </h2>
-              <div id="accordionEmbedded_{{url['url_object'].uuid}}" class="accordion-collapse collapse" data-bs-parent="#accordionResponse_{{url['url_object'].uuid}}">
-                <div class="accordion-body">
-                  {% for hash, details in url['embedded_ressources'].items() %}
-                  <div>
-                    {{hash_info(tree_uuid, url['url_object'].uuid, details['type'], hash,
-                                details['body_size'], details.get('hash_freq', 0),
-                                has_pandora,
-                                details.get('legitimacy'),
-                                details.get('known_content'),
-                                seed=seed) }}<br>
-                    {% if enable_context_by_users %}
-                      {{ context_form(tree_uuid, url['url_object'].uuid, hash, 'hostnode_popup') }}
-                    {% endif %}
-                  </div>
-                  {% endfor %}
-                </div>
-              </div>
-            </div>
-            {% endif %}
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseResponseHeaders_{{url['url_object'].uuid}}" aria-expanded="false" aria-controls="collapseResponseHeaders">
-                  HTTP Headers
-                </button>
-              </h2>
-              <div id="collapseResponseHeaders_{{url['url_object'].uuid}}" class="accordion-collapse collapse" data-bs-parent="#accordionResponse_{{url['url_object'].uuid}}">
-                <div class="accordion-body">
-                  {% if url['url_object'].hhhash %}
-                      <p>
-                        <a href="{{ url_for('hhh_detail', hhh=url['url_object'].hhhash, from_popup=True) }}">
-                        Show other captures with the same HTTP Headers Hash
-                        </a>
-                      </p>
-                  {% endif %}
-                  <ul>
-                  {% for h in url['url_object'].response['headers'] %}
-                    <li><b>{{h['name']}}</b>: {{h['value']}}</li>
-                  {% endfor%}
-                  </ul>
-                </div>
-              </div>
-            </div>
-            {% if url['url_object']['websocket_messages'] %}
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#accordionWSmessages_{{url['url_object'].uuid}}" aria-expanded="false" aria-controls="collapseWSmessages">
-                  WebSocket messages
-                </button>
-              </h2>
-              <div id="accordionWSmessages_{{url['url_object'].uuid}}" class="accordion-collapse collapse" data-bs-parent="#accordionResponse_{{url['url_object'].uuid}}">
-                <div class="accordion-body">
-                    <!-- WS messages timeline from https://www.w3schools.com/howto/howto_css_timeline.asp -->
-                    <div class="timeline">
-                      {% for entry in url['url_object'].websocket_messages %}
-                      <div class="tl-container {% if entry['type'] == 'receive' %} tl-right {%else%} tl-left {%endif%}">
-                        <div class="tl-content">
-                          <h2 class="tl-timestamp">{{entry['time']}}</h2>
-                          <p>{{entry['data']}}</p>
-                        </div>
-                      </div>
-                      {% endfor %}
-                    </div>
-                </div>
-              </div>
-            </div>
-            {% endif %}
-            {% if url['cookies_received'] %}
-            <div class="accordion-item">
-              <h2 class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#accordionResponseCookies_{{url['url_object'].uuid}}" aria-expanded="false" aria-controls="collapseResponseCookies">
-                  Cookies received
-                </button>
-              </h2>
-              <div id="accordionResponseCookies_{{url['url_object'].uuid}}" class="accordion-collapse collapse" data-bs-parent="#accordionResponse_{{url['url_object'].uuid}}">
-                <div class="accordion-body">
-                  {{ indexed_cookies("This response contains 3rd party cookies:", "Node sending this cookie", url['cookies_received']['3rd_party']) }}
-                  {{ indexed_cookies("Cookies, sent somewhere in the capture", "Node sending this cookie", url['cookies_received']['sent']) }}
-                  {{ indexed_cookies("Cookies, never sent", "", url['cookies_received']['not_sent']) }}
-                </div>
-              </div>
-            </div>
-            {% endif %}
-          </div>
-        </li>
       </ul>
+    </div>
+  {% endcall %}
+
+  {# The IPs of the node (DNS answers and the addresses the browser connected to): the count
+     on the IPs & DNS tab, the table in it #}
+      {% set dns_ips = [] %}
+      {% if hostnode.resolved_ips is mapping %}
+        {% for version in ['v4', 'v6'] %}{% for ip in hostnode.resolved_ips.get(version) or [] %}{% set _ = dns_ips.append(ip|string) %}{% endfor %}{% endfor %}
+      {% else %}
+        {% for ip in hostnode.resolved_ips or [] %}{% set _ = dns_ips.append(ip|string) %}{% endfor %}
+      {% endif %}
+      {% set har_ips = [] %}
+      {% for url in urls if url['url_object'].ip_address and (url['url_object'].ip_address|string) not in har_ips %}
+        {% set _ = har_ips.append(url['url_object'].ip_address|string) %}
+      {% endfor %}
+      {% set all_ips = dns_ips + (har_ips|reject('in', dns_ips)|list) %}
+      {# Every cookie of the node, from the index of the capture (Cookies tab): one row per
+         cookie, URL and direction; the same data as the Cookies tab of each URL #}
+      {% set node_cookies = [] %}
+      {% for url in urls %}
+        {% set uo = url['url_object'] %}
+        {% set groups = [('Sent', url['cookies_sent'])] %}
+        {% if url['cookies_received'] %}
+          {% set _ = groups.extend([('Received, third party', url['cookies_received']['3rd_party']),
+                                     ('Received, sent later', url['cookies_received']['sent']),
+                                     ('Received, never sent', url['cookies_received']['not_sent'])]) %}
+        {% endif %}
+        {% for direction, cookies in groups if cookies %}
+          {% for cookie, details in cookies.items() %}
+            {% set name_value = cookie.split('=', 1) %}
+            {% for detail in details %}
+              {% set _ = node_cookies.append({'name': name_value[0], 'value': name_value[1] if name_value|length > 1 else '',
+                                              'direction': direction, 'url': uo.name, 'urlnode': uo.uuid,
+                                              'origin': detail[0], 'node': detail[1] if detail|length > 1 else None,
+                                              'more_page': url_for('cookies_name_detail', cookie_name=name_value[0], from_popup=True),
+                                              'more': url_for('cookies_name_detail', cookie_name=name_value[0])}) %}
+            {% endfor %}
+          {% endfor %}
+        {% endfor %}
+      {% endfor %}
+      {# The cookies counted as the table shows them (groupNodeCookies in js/node_panel.js):
+         one per name, value, direction and URL, its other nodes gathered #}
+      {% set ns_cookies = namespace(keys=[]) %}
+      {% for c in node_cookies %}
+        {% set key = [c.name, c.value, c.direction, c.urlnode]|join('\x00') %}
+        {% if key not in ns_cookies.keys %}{% set ns_cookies.keys = ns_cookies.keys + [key] %}{% endif %}
+      {% endfor %}
+      {% set node_cookie_count = ns_cookies.keys|length %}
+  {# A tab with nothing in it is not shown #}
+  {% set no_resources = not summary.resources %}
+  {% set no_ips = not all_ips %}
+  {% set no_dns = not circl_pdns_available and not dns_records and not hostnode.cname %}
+  <ul class="nav nav-tabs lk-panel-tabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button title="The URLs of this node, each with its request and response" class="nav-link active" id="lk-node-tab-urls" data-bs-toggle="tab" data-bs-target="#lk-node-urls"
+              type="button" role="tab" aria-controls="lk-node-urls" aria-selected="true">
+        {{ render_icon('link-45deg') }} URLs <span class="lk-panel-count">{{ urls|length }}</span></button>
     </li>
-    {% endfor %}
+    {% if not no_resources %}
+    <li class="nav-item" role="presentation">
+      <button title="Everything this node loaded: bodies and embedded resources" class="nav-link" id="lk-node-tab-resources" data-bs-toggle="tab" data-bs-target="#lk-node-resources"
+              type="button" role="tab" aria-controls="lk-node-resources" aria-selected="false">
+        {{ render_icon('boxes') }} Resources <span class="lk-panel-count">{{ summary.resources|length }}</span></button>
+    </li>
+    {% endif %}
+    {# Only when the node has cookies #}
+    {% if node_cookies %}
+    <li class="nav-item" role="presentation">
+      <button title="Every cookie of this node: sent and received by its URLs" class="nav-link" id="lk-node-tab-cookies" data-bs-toggle="tab" data-bs-target="#lk-node-cookies"
+              type="button" role="tab" aria-controls="lk-node-cookies" aria-selected="false">
+        {{ render_icon('cookie') }} Cookies <span class="lk-panel-count" title="{{ node_cookie_count }} cookie(s)">{{ node_cookie_count }}</span></button>
+    </li>
+    {% endif %}
+    <li class="nav-item" role="presentation">
+      <button title="The timings of the requests of this node, as a waterfall" class="nav-link" id="lk-node-tab-network" data-bs-toggle="tab" data-bs-target="#lk-node-network"
+              type="button" role="tab" aria-controls="lk-node-network" aria-selected="false">
+        {{ render_icon('bar-chart-steps') }} Network</button>
+    </li>
+    {% if not no_ips %}
+    <li class="nav-item" role="presentation">
+      <button title="The IP addresses of this hostname: answered by the DNS, connected to by the browser" class="nav-link" id="lk-node-tab-ips" data-bs-toggle="tab" data-bs-target="#lk-node-ips"
+              type="button" role="tab" aria-controls="lk-node-ips" aria-selected="false">
+        {{ render_icon('hdd-network') }} IPs{% if all_ips %} <span class="lk-panel-count" title="{{ all_ips|length }} IP address(es)">{{ all_ips|length }}</span>{% endif %}</button>
+    </li>
+    {% endif %}
+    {% if not no_dns %}
+    <li class="nav-item" role="presentation">
+      <button title="The DNS of this hostname: the chain of CNAMEs, the queries of Lookyloo, Passive DNS (what was seen over time)" class="nav-link" id="lk-node-tab-dns" data-bs-toggle="tab" data-bs-target="#lk-node-dns"
+              type="button" role="tab" aria-controls="lk-node-dns" aria-selected="false">
+        {{ render_icon('globe2') }} DNS</button>
+    </li>
+    {% endif %}
   </ul>
 
-<!-- Modals -->
+  <div class="tab-content">
 
-
-<div class="modal fade" id="JsonRenderModal" tabindex="-1" role="dialog">
-  <div class="modal-dialog modal-xl" role="document">
-      <div class="modal-content">
-          <div class="modal-header">
-              <h5 class="modal-title" id="JsonRenderModalLabel">JSON Pretty Print</h5>
-              <button type="button" class="btn btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <div class="modal-body">
-              ... loading JSON ...
-          </div>
-          <div class="modal-footer">
-              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-          </div>
+    {# ---------- URLs: one folding card per URL, its components built when it opens ---------- #}
+    <div class="tab-pane fade show active" id="lk-node-urls" role="tabpanel" aria-labelledby="lk-node-tab-urls">
+      {% if urls|length > 1 and not single_url %}
+      {# Filter of the cards: URL, method, status, type (js/node_panel.js, setupUrlFilter) #}
+      <div class="lk-node-url-filter">
+        <label class="visually-hidden" for="lk-node-url-filter">Filter the URLs</label>
+        <span class="lk-node-url-filter-icon" aria-hidden="true">{{ render_icon('search') }}</span>
+        <input type="search" class="form-control form-control-sm" id="lk-node-url-filter"
+               placeholder="Filter the URLs: path, method, status, type…" autocomplete="off">
+        <span class="lk-node-muted lk-node-small" id="lk-node-url-filter-count" aria-live="polite"></span>
       </div>
+      {% endif %}
+      <div class="lk-node-url-list">
+      {% for url in urls %}
+      {% set u = url['url_object'] %}
+      {% set status = u.response.get('status', 0) %}
+      {% set rendered = last_url_in_address_bar and loop.first %}
+      <details class="lk-node-url" data-urlnode="{{ u.uuid }}"
+               data-lk-filter="{{ [u.name, u.request.get('method', ''), status, u.mimetype or '']|join(' ')|lower }}"
+               data-exchange="{{ url_for('urlnode_exchange', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}"
+               {% if urls|length == 1 %}open{% endif %}>
+        <summary class="lk-node-url-summary" title="{{ u.name }}">
+          <span class="lk-node-scheme {{ 'is-https' if url['encrypted'] else 'is-http' }}"
+                title="{{ 'Encrypted (HTTPS)' if url['encrypted'] else 'Not encrypted (HTTP)' }}">
+            {{ render_icon('lock-fill' if url['encrypted'] else 'unlock-fill') }}</span>
+          <span class="lk-node-method">{{ u.request.get('method', '') }}</span>
+          <span class="lk-node-status is-{{ (status // 100) ~ 'xx' if status else 'none' }}"
+                title="{{ http_status_description(status) if status else 'No response' }}">{{ status or '—' }}</span>
+          <span class="lk-node-path">/{{ url['url_path'] }}</span>
+          <span class="lk-node-url-marks">
+            {% if rendered %}<span class="lk-node-mark is-accent" title="Final page: the page the browser showed at the end of the capture">{{ render_icon('window') }}</span>{% endif %}
+            {% if 'iframe' in u.features %}<span class="lk-node-mark" title="Loaded in an iFrame">{{ render_icon('window-split') }}</span>{% endif %}
+            {% if u.redirect %}<span class="lk-node-mark" title="Redirects">{{ render_icon('arrow-return-right') }}</span>{% endif %}
+            {% if u.posted_data is defined %}<span class="lk-node-mark" title="Posts content">{{ render_icon('send') }}</span>{% endif %}
+            {% if url['cookies_sent'] or url['cookies_received'] %}<span class="lk-node-mark" title="Cookies">{{ render_icon('cookie') }}</span>{% endif %}
+            {% if u.downloaded_filename %}<span class="lk-node-mark is-warning" title="Downloaded a file">{{ render_icon('file-earmark-arrow-down') }}</span>{% endif %}
+            {% if u.websocket_messages %}<span class="lk-node-mark" title="WebSocket messages">{{ render_icon('arrow-left-right') }}</span>{% endif %}
+          </span>
+          <span class="lk-node-url-meta">
+            {% if u.mimetype %}<span title="{{ u.mimetype }}">{{ generic_type(u.mimetype) }}</span>{% endif %}
+            {% if 'body' in u.features %}<span>{{ sizeof_fmt(u.body.getbuffer().nbytes) }}</span>{% endif %}
+            <span>{{ (u.time.total_seconds() * 1000)|round|int }} ms</span>
+          </span>
+          <span class="lk-node-copy-only" data-lk-copy="{{ u.name }}" data-lk-copy-label="Copy the URL"></span>
+        </summary>
+
+        <div class="lk-node-url-body">
+          {% set id = 'lk-u-' ~ u.uuid %}
+          {% if not single_url %}
+          {# This URL alone, as a page of its own: in a new tab, or in a window (js/node_panel.js, setupUrlWindows) #}
+          {% set alone = url_for('hostnode_popup', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, url=u.uuid) %}
+          <div class="lk-node-url-open">
+            <a href="{{ alone }}" target="_blank" rel="noopener"
+               title="This URL alone, in a new tab">{{ render_icon('box-arrow-up-right') }} Open in a page</a>
+            <a href="{{ alone }}" data-lk-window
+               title="This URL alone, in a window of its own">{{ render_icon('window-stack') }} Open in a window</a>
+          </div>
+          {% endif %}
+          <ul class="nav nav-tabs lk-panel-tabs lk-node-url-tabs" role="tablist">
+            {% for key, label, icon_name, shown in [
+                ('request', 'Request', 'box-arrow-up-right', True),
+                ('response', 'Response', 'box-arrow-in-down-left', True),
+                ('websocket', 'WebSocket', 'arrow-left-right', u.websocket_messages)] if shown %}
+            <li class="nav-item" role="presentation">
+              <button title="{{ label }} of this URL" class="nav-link{% if loop.first %} active{% endif %}" id="{{ id }}-{{ key }}-tab" data-bs-toggle="tab"
+                      data-bs-target="#{{ id }}-{{ key }}" type="button" role="tab" aria-controls="{{ id }}-{{ key }}"
+                      aria-selected="{{ 'true' if loop.first else 'false' }}">{{ render_icon(icon_name) }} {{ label }}</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <div class="tab-content lk-panel-tab-content">
+
+            {# Request: the connection, then what the browser sent (URL, headers, posted data,
+               cookies). Its cards are built from the HAR entry (route urlnode_exchange,
+               js/node_panel.js, renderExchange); the parts tagged data-lk-to="request" go in them #}
+            <div class="tab-pane active" id="{{ id }}-request" role="tabpanel" aria-labelledby="{{ id }}-request-tab">
+              {# Connection: the server (IP, headers hash) here, the HTTP version and TLS added from
+                 the HAR entry (js/node_panel.js, renderExchange) #}
+              <h4 class="lk-node-subtitle">{{ render_icon('plug') }} Connection</h4>
+              <dl class="lk-panel-facts lk-node-connection" data-lk-connection>
+                {% if u.ip_address %}
+                <dt>Server IP</dt>
+                <dd>
+                  {% if u.ip_address.is_loopback %}
+                  <span class="lk-mono">{{ u.ip_address }}</span> <span class="lk-node-muted">(loopback: capture through a proxy)</span>
+                  {% else %}
+                  <a class="lk-mono" href="{{ url_for('ip_details', ip=u.ip_address, from_popup=True) }}" target="_blank" rel="noopener"
+                     title="Other captures with this IP" data-lk-ip="{{ u.ip_address }}"
+                     data-lk-panel="ipDetailsModal" data-lk-panel-remote="{{ url_for('ip_details', ip=u.ip_address) }}"
+                     data-lk-panel-title="IP: {{ u.ip_address }}">{{ u.ip_address }}</a>
+                  <span data-lk-copy="{{ u.ip_address }}"></span>
+                  {{ more_info_button(url_for('ip_details', ip=u.ip_address, from_popup=True), 'Other captures with the IP ' ~ u.ip_address,
+                                      'ipDetailsModal', url_for('ip_details', ip=u.ip_address), 'IP: ' ~ u.ip_address) }}
+                  {% if uwhois_available %}{{ whois_button(u.ip_address) }}{% endif %}
+                  {{ bgp_ip_button(u.ip_address|string) }}
+                  {% endif %}
+                </dd>
+                {% endif %}
+                {% if u.hhhash %}
+                <dt>Headers hash</dt>
+                <dd><a class="lk-mono" href="{{ url_for('hhh_detail', hhh=u.hhhash, from_popup=True) }}" target="_blank" rel="noopener"
+                       title="Other captures whose responses have the same HTTP headers"
+                       data-lk-panel="hhhDetailsModal" data-lk-panel-remote="{{ url_for('hhh_detail', hhh=u.hhhash) }}"
+                       data-lk-panel-title="Headers hash: {{ u.hhhash[:16] }}…">{{ u.hhhash }}</a>
+                    <span data-lk-copy="{{ u.hhhash }}"></span>
+                    {{ more_info_button(url_for('hhh_detail', hhh=u.hhhash, from_popup=True), 'Other captures whose responses have the same HTTP headers',
+                                        'hhhDetailsModal', url_for('hhh_detail', hhh=u.hhhash), 'Headers hash: ' ~ u.hhhash[:16] ~ '…') }}</dd>
+                {% endif %}
+              </dl>
+              <div class="lk-node-exchange" data-lk-exchange="request" hidden></div>
+
+              {% if u.posted_data is defined %}
+              <details class="lk-node-section" open data-lk-to="request">
+                <summary>{{ render_icon('send') }} Posted data</summary>
+              {% if u.posted_data %}
+              <dl class="lk-panel-facts">
+                {% if u.posted_data_info %}<dt>Info</dt><dd>{{ u.posted_data_info }}</dd>{% endif %}
+                {% if u.posted_data_size is defined %}<dt>Size</dt><dd>{{ sizeof_fmt(u.posted_data_size) }}</dd>{% endif %}
+                {% if u.posted_data_mimetype %}<dt>Mimetype</dt><dd>{{ u.posted_data_mimetype }}</dd>{% endif %}
+              </dl>
+              <div class="lk-node-actions">
+                <a title="Download the data posted by this request" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_post_request', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                  {{ render_icon('download') }} Download the posted data</a>
+              </div>
+              {# Its source, filled from the exchange (js/node_panel.js, showPosted): a JSON tree when it is JSON #}
+              <details class="lk-pivot-details lk-node-body" data-lk-posted hidden>
+                <summary>{{ render_icon('code-slash') }} Show the posted data</summary>
+                <vt-code class="lk-vitrine" variant="full" wrap max-height="32rem" data-lk-component="posted"
+                         label="{{ u.posted_data_mimetype or 'Posted data' }}" download="{{ u.uuid }}_posted.txt"></vt-code>
+              </details>
+              {% else %}
+              <p class="lk-node-muted">The request posts nothing.</p>
+              {% endif %}
+              </details>
+              {% endif %}
+
+              {% if url['cookies_sent'] or u.request_cookie %}
+              {# The cookies the browser sent, where they were set (index of the capture) #}
+              <details class="lk-node-section" open data-lk-to="request">
+                <summary>{{ render_icon('cookie') }} Cookies sent</summary>
+              {{ cookie_origins('Sent in the request', url['cookies_sent'], 'Set by') }}
+              {% if u.request_cookie %}
+              <div class="lk-node-actions">
+                <a title="The cookies sent with this request (JSON)" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_request_cookies', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                  {{ render_icon('download') }} Cookies of the request</a>
+              </div>
+              {% endif %}
+              </details>
+              {% endif %}
+              <p class="lk-node-note" data-lk-note hidden></p>
+            </div>
+
+            {# Response: status and headers (from the HAR entry, js/node_panel.js), what it does
+               (final page, redirect, downloaded file), then a section for each thing it brought:
+               the body, the rendered page, the iFrames, the cookies #}
+            <div class="tab-pane" id="{{ id }}-response" role="tabpanel" aria-labelledby="{{ id }}-response-tab">
+              <div class="lk-node-exchange" data-lk-exchange="response" hidden></div>
+
+              {% if rendered and last_url_in_address_bar != u.name %}
+              <div class="lk-node-callout" data-lk-to="response">
+                <p><strong>The address bar shows another URL.</strong> This node holds the page rendered at the end of
+                   the capture, but the browser displayed a different URL.</p>
+                <vt-diff search class="lk-vitrine" copy wrap view="unified" original-label="URL of the node" modified-label="Address bar">
+                  <template data-original>{{ u.name }}</template>
+                  <template data-modified>{{ last_url_in_address_bar }}</template>
+                </vt-diff>
+              </div>
+              {% endif %}
+
+              {% if u.redirect %}
+              <details class="lk-node-section" open data-lk-to="response">
+                <summary>{{ render_icon('arrow-return-right') }} Redirect</summary>
+              <p class="lk-node-redirect">
+                <span class="lk-mono">{{ shorten_string(u.redirect_url, with_copy_button=True) }}</span>
+                {% for child in u.children if child.name == u.redirect_url %}
+                <button type="button" class="btn btn-outline-primary btn-sm locateInTree" data-hostnode="{{ child.hostnode_uuid }}"
+                        title="Show the node the URL redirects to">{{ render_icon('crosshair') }} Locate</button>
+                {% else %}
+                <span class="lk-node-muted">(not in the capture)</span>
+                {% endfor %}
+              </p>
+              </details>
+              {% endif %}
+
+              {% if u.downloaded_filename %}
+              <details class="lk-node-section" open data-lk-to="response">
+                <summary>{{ render_icon('file-earmark-arrow-down') }} Downloaded file</summary>
+              <dl class="lk-panel-facts">
+                <dt>Name</dt><dd class="lk-mono">{{ u.downloaded_filename }} <span data-lk-copy="{{ u.downloaded_filename }}"></span></dd>
+                <dt>Size</dt><dd>{{ sizeof_fmt(u.downloaded_file.getbuffer().nbytes) }}</dd>
+              </dl>
+              <div class="lk-node-actions">
+                <a title="Download the file the capture downloaded" class="btn btn-outline-secondary btn-sm" href="{{ url_for('data', tree_uuid=tree_uuid, seed=seed) }}">{{ render_icon('download') }} Download</a>
+                {% if has_pandora %}{{ pandora_submit(tree_uuid) }}{% endif %}
+              </div>
+              </details>
+              {% endif %}
+
+              {# The body of the response and the resources embedded in it #}
+              <section class="lk-node-message lk-node-body-card" data-lk-body-card>
+              <details class="lk-node-section" open>
+                <summary>{{ render_icon('file-earmark-binary') }} Body</summary>
+              {% if u.empty_response %}
+              {{ panel_empty('Empty body', 'The response has no content.') }}
+              {% else %}
+              {# No size: it is in the summary of the card #}
+              {{ body_facts(tree_uuid, u.uuid, u.mimetype, u.body_hash, u.body.getbuffer().nbytes, url.get('body_hash_freq', 0),
+                            has_pandora, url.get('legitimacy'), url.get('known_content'), enable_context_by_users, seed, show_size=False) }}
+              {# The source of the body with colours, never rendered (<vt-code>, filled from the exchange),
+                 folded: a page source is long. Shown once the exchange is loaded (js/node_panel.js) #}
+              {# Download, whatever the content: just after Show the body (a link in a summary does not
+                 fold it), alone when the source cannot be shown (image, binary, too large) #}
+              <details class="lk-pivot-details lk-node-body" data-lk-body hidden>
+                <summary>{{ render_icon('code-slash') }} Show the body (source, or a JSON tree)
+                  <a class="lk-action is-primary lk-node-body-download" href="{{ url_for('get_ressource', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}"
+                 title="Download the body">{{ render_icon('download') }} Download</a></summary>
+                <vt-code search class="lk-vitrine" variant="full" wrap max-height="32rem" data-lk-component="body"
+                         label="{{ u.mimetype or 'Body' }}"></vt-code>
+              </details>
+              <a class="lk-action is-primary lk-node-body-download" href="{{ url_for('get_ressource', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}"
+                 title="Download the body">{{ render_icon('download') }} Download</a>
+              {% endif %}
+              <p class="lk-node-note" data-lk-body-note hidden></p>
+              </details>
+              {% if url['embedded_ressources'] %}
+              <details class="lk-node-section" open>
+                <summary>{{ render_icon('boxes') }} Embedded resources <span class="lk-panel-count">{{ url['embedded_ressources']|length }}</span></summary>
+              {% for hash, details in url['embedded_ressources'].items() %}
+              <details class="lk-pivot-details lk-node-embedded">
+                <summary><span class="lk-mono">{{ details['type'] }}</span> · {{ sizeof_fmt(details['body_size']) }}</summary>
+                {{ body_facts(tree_uuid, u.uuid, details['type'], hash, details['body_size'], details.get('hash_freq', 0),
+                              has_pandora, details.get('legitimacy'), details.get('known_content'), enable_context_by_users, seed) }}
+              </details>
+              {% endfor %}
+              </details>
+              {% endif %}
+              </section>
+
+              {% if u.rendered_html %}
+              {# The page as the browser rendered it at the end of the capture: its source (fetched
+                 the first time it is opened, js/node_panel.js, setupRemoteSources), the URLs in it #}
+              <section class="lk-node-message">
+              <details class="lk-node-section" open>
+                <summary>{{ render_icon('window') }} Rendered page</summary>
+              <details class="lk-pivot-details lk-node-body" data-lk-remote-source="{{ url_for('urlnode_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                <summary>{{ render_icon('code-slash') }} Show the rendered HTML ({{ sizeof_fmt(u.rendered_html.getbuffer().nbytes) }})</summary>
+                <vt-code search class="lk-vitrine" variant="full" wrap max-height="32rem" language="html"
+                         label="Rendered HTML" download="{{ u.uuid }}_rendered.html"></vt-code>
+              </details>
+              <div class="lk-node-actions">
+                <a title="The HTML of the page as the browser rendered it" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                  {{ render_icon('download') }} Rendered HTML</a>
+                <a title="The URLs found in the rendered page" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_urls_in_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                  {{ render_icon('download') }} URLs in the rendered page</a>
+              </div>
+              </details>
+              </section>
+              {% endif %}
+
+              {% if u.rendered_frame %}
+              {# The iFrames as the browser rendered them: folded, one line each, the source shown on demand #}
+              <section class="lk-node-message">
+              <details class="lk-node-section">
+                <summary>{{ render_icon('window-stack') }} iFrames <span class="lk-panel-count">{{ u.rendered_frame|length }}</span></summary>
+              <ol class="lk-node-frames">
+                {% for frame in u.rendered_frame %}
+                {% set frame_url = url_for('urlnode_rendered_frame', tree_uuid=tree_uuid, node_uuid=u.uuid, index=loop.index, seed=seed) %}
+                <li>
+                  <details class="lk-pivot-details lk-node-body" data-lk-remote-source="{{ frame_url }}">
+                    <summary>{{ render_icon('code-slash') }} iFrame {{ loop.index }} <span class="lk-node-muted">· {{ sizeof_fmt(frame.getbuffer().nbytes) }}</span>
+                      {# Downloaded as a Blob (js/node_panel.js): browsers block data: links in a frame #}
+                      <a class="lk-action lk-node-body-download" href="{{ frame_url }}" title="Download the iFrame as the browser rendered it">{{ render_icon('download') }} Download</a></summary>
+                    <vt-code search class="lk-vitrine" variant="full" wrap max-height="32rem" language="html"
+                             label="iFrame {{ loop.index }}" download="{{ u.uuid }}_iframe_{{ loop.index }}.html"></vt-code>
+                  </details>
+                </li>
+                {% endfor %}
+              </ol>
+              </details>
+              </section>
+              {% endif %}
+
+              {% if url['cookies_received'] or u.response_cookie %}
+              {# The cookies the response set, where they go (index of the capture) #}
+              <section class="lk-node-message">
+              <details class="lk-node-section" open>
+                <summary>{{ render_icon('cookie') }} Cookies received</summary>
+              {% if url['cookies_received'] %}
+              {{ cookie_origins('Third-party cookies', url['cookies_received']['3rd_party'], 'Sent to') }}
+              {{ cookie_origins('Sent later in the capture', url['cookies_received']['sent'], 'Sent to') }}
+              {{ cookie_origins('Never sent', url['cookies_received']['not_sent'], 'Node') }}
+              {% endif %}
+              {% if u.response_cookie %}
+              <div class="lk-node-actions">
+                <a title="The cookies received with this response (JSON)" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_response_cookies', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                  {{ render_icon('download') }} Cookies of the response</a>
+              </div>
+              {% endif %}
+              </details>
+              </section>
+              {% endif %}
+              <p class="lk-node-note" data-lk-note hidden></p>
+            </div>
+            {% if u.websocket_messages %}
+            {# Messages of the WebSocket session (<vt-log>) #}
+            <div class="tab-pane" id="{{ id }}-websocket" role="tabpanel" aria-labelledby="{{ id }}-websocket-tab">
+              <vt-log search class="lk-vitrine" variant="full" data-lk-component="websocket" label="WebSocket messages"></vt-log>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </details>
+      {% endfor %}
+      </div>
+      <p class="lk-node-note" id="lk-node-url-none" hidden>No URL of this node matches the filter.</p>
+    </div>
+
+    {# ---------- Resources: everything the node loaded (bodies and embedded resources), images visible ---------- #}
+    <div class="tab-pane fade" id="lk-node-resources" role="tabpanel" aria-labelledby="lk-node-tab-resources">
+      {% if summary.resources %}
+      {% set types = summary.resources|map(attribute='type')|list %}
+      {# Filter by type (js/node_panel.js, setupResources) #}
+      <div class="lk-node-type-filter" role="group" aria-label="Show the resources of one type">
+        <button title="Show every resource" type="button" class="lk-node-chip is-filter" data-lk-type="" aria-pressed="true">All <span>{{ types|length }}</span></button>
+        {% for type in types|unique|sort %}
+        <button title="Show the {{ type }} resources only" type="button" class="lk-node-chip is-filter" data-lk-type="{{ type }}" aria-pressed="false">{{ type }} <span>{{ types|select('equalto', type)|list|length }}</span></button>
+        {% endfor %}
+      </div>
+
+      {% set images = [] %}
+      {% for r in summary.resources if r.type == 'image' %}
+        {% set _ = images.append({'src': url_for('get_ressource_preview', tree_uuid=tree_uuid, node_uuid=r.urlnode, h_ressource=r.hash, seed=seed),
+                                  'alt': r.mimetype, 'caption': r.name ~ ' · ' ~ sizeof_fmt(r.size)}) %}
+      {% endfor %}
+      {% if images %}
+      {# The images of the node: a grid, a viewer on top of the page (<vt-gallery>), images of this site only #}
+      {# Small thumbnails, never blurred (mostly icons, logos, emojis); hidden at first: a message
+         says how many, a button shows them (css/components/node-panel.css, .lk-node-gallery) #}
+      <details class="lk-node-gallery" data-lk-type-block="image">
+        <summary class="lk-node-subtitle lk-node-gallery-toggle">
+          {{ render_icon('images') }}
+          <span class="lk-when-closed">{{ images|length }} image{{ 's' if images|length > 1 }} hidden</span>
+          <span class="lk-when-open">Images <span class="lk-panel-count">{{ images|length }}</span></span>
+          <span class="btn btn-sm btn-outline-primary lk-when-closed">{{ render_icon('eye') }} Show image{{ 's' if images|length > 1 }}</span>
+          <span class="btn btn-sm btn-outline-secondary lk-when-open">{{ render_icon('eye-slash') }} Hide</span>
+        </summary>
+        <vt-gallery class="lk-vitrine" aspect="square" images="same-origin">
+          <script type="application/json" data-json>{{ images|tojson }}</script>
+        </vt-gallery>
+      </details>
+      {% endif %}
+
+      {# Every resource in a vitrine table (js/node_panel.js, setupResourceTable): the links are
+         built from these URLs, the values are only ever set as text #}
+      {% set rows = [] %}
+      {% for r in summary.resources %}
+        {% set _ = rows.append({
+             'type': r.type, 'icon': url_for('static', filename=(get_icon(r.type) or get_icon('unset_mimetype'))['icon']),
+             'name': r.name, 'url': r.url, 'mimetype': r.mimetype, 'size': r.size,
+             'occurrences': r.occurrences, 'hash': r.hash, 'embedded': r.embedded, 'urlnode': r.urlnode,
+             'known': 'malicious' if r.malicious else ('known' if r.known else ''),
+             'download': url_for('get_ressource', tree_uuid=tree_uuid, node_uuid=r.urlnode, seed=seed),
+             'preview': url_for('get_ressource_preview', tree_uuid=tree_uuid, node_uuid=r.urlnode, h_ressource=r.hash, seed=seed) if r.type == 'image' else None,
+             'more': url_for('body_hash_details', body_hash=r.hash),
+             'more_page': url_for('body_hash_details', body_hash=r.hash, from_popup=True),
+             'pandora': url_for('pandora_submit', tree_uuid=tree_uuid, seed=seed) if has_pandora else None}) %}
+      {% endfor %}
+      <vt-table class="lk-vitrine lk-node-resources" data-lk-resources variant="full" row-numbers="false" selectable="none"
+                reorderable="false" expandable="false" wrap layout="table" filters="false" fullscreen="false"
+                page-size="25" label="Resources ({{ rows|length }})"></vt-table>
+      <script type="application/json" id="lk-node-resources-data">{{ rows|tojson }}</script>
+      {% else %}
+      {{ panel_empty('No resource', 'Every response of this node is empty.', icon_name='boxes') }}
+      {% endif %}
+    </div>
+
+    {# ---------- Network: the requests of the node on a time line (<vt-waterfall>, route har_hostnode) ---------- #}
+    <div class="tab-pane fade" id="lk-node-network" role="tabpanel" aria-labelledby="lk-node-tab-network">
+      <vt-waterfall search class="lk-vitrine" variant="full" data-lk-node="waterfall" label="Requests of {{ hostnode.name }}"></vt-waterfall>
+      <p class="lk-node-note" data-lk-note hidden></p>
+    </div>
+
+    {# ---------- Every cookie of the node (js/node_panel.js, setupNodeCookies) ---------- #}
+    {% if node_cookies %}
+    <div class="tab-pane fade" id="lk-node-cookies" role="tabpanel" aria-labelledby="lk-node-tab-cookies">
+      <vt-table class="lk-vitrine lk-node-all-cookies" data-lk-node-cookies variant="full" row-numbers="false" selectable="none"
+                reorderable="false" expandable="false" wrap layout="table" fullscreen="false"
+                page-size="25" label="Cookies of {{ hostnode.name }} ({{ node_cookie_count }})"></vt-table>
+      <script type="application/json" id="lk-node-cookies-data">{{ node_cookies|tojson }}</script>
+    </div>
+    {% endif %}
+
+    {# ---------- IP addresses ---------- #}
+    <div class="tab-pane fade" id="lk-node-ips" role="tabpanel" aria-labelledby="lk-node-tab-ips">
+      {% if all_ips %}
+      {# vitrine table (js/node_panel.js, setupIps): one row per IP, its buttons under it #}
+      {% set ip_rows = [] %}
+      {% for ip in all_ips %}
+        {% set asn = hostnode.ipasn.get(ip) if 'ipasn' in hostnode.features and hostnode.ipasn else None %}
+        {% set seen = [] %}
+        {% if ip in dns_ips %}{% set _ = seen.append('DNS') %}{% endif %}
+        {% if ip in har_ips %}{% set _ = seen.append('Browser') %}{% endif %}
+        {% if 'cloudflare' in hostnode.features and hostnode.cloudflare and hostnode.cloudflare.get(ip) %}{% set _ = seen.append('Cloudflare') %}{% endif %}
+        {% set _ = ip_rows.append({
+             'ip': ip, 'seen': seen,
+             'more_page': url_for('ip_details', ip=ip, from_popup=True), 'more': url_for('ip_details', ip=ip),
+             'whois': url_for('whois', query=ip) if uwhois_available else None,
+             'asn': ('AS' ~ asn['asn']) if asn else '',
+             'asn_name': (asn.get('description') or '') if asn else '',
+             'asn_whois': url_for('whois', query='AS' ~ asn['asn']) if (asn and uwhois_available) else None,
+             'bgp': bgpranking_url(asn['asn']) if asn else None,
+             'bgp_ip': bgpranking_ip_url(ip)}) %}
+      {% endfor %}
+      <vt-table class="lk-vitrine lk-node-ips" data-lk-ips variant="full" row-numbers="false" selectable="none"
+                reorderable="false" expandable="false" wrap layout="table" filters="false" fullscreen="false"
+                page-size="25" label="IP addresses ({{ ip_rows|length }})"></vt-table>
+      <script type="application/json" id="lk-node-ips-data">{{ ip_rows|tojson }}</script>
+      {% else %}
+      {{ panel_empty('No IP address', 'No DNS answer and no address the browser connected to for this hostname.', icon_name='hdd-network') }}
+      {% endif %}
+    </div>
+
+    {# ---------- DNS: the chain of CNAMEs, the queries of Lookyloo, Passive DNS last ---------- #}
+    <div class="tab-pane fade" id="lk-node-dns" role="tabpanel" aria-labelledby="lk-node-tab-dns">
+      {# Chain of CNAMEs of the hostname, in order (hostnode.cname): each one with its other
+         captures and its whois (it was in the former pop-up of the node) #}
+      {% if hostnode.cname %}
+      <section class="lk-node-section-card">
+      <p class="lk-node-section-label">{{ render_icon('link-45deg') }} Chain of CNAMEs <span class="lk-panel-count">{{ hostnode.cname|length }}</span></p>
+      <ol class="lk-node-cnames">
+        <li class="lk-node-cname-start"><span class="lk-mono">{{ hostnode.name }}</span></li>
+        {% for cname in hostnode.cname %}
+        <li>
+          <span class="lk-mono">{{ cname }}</span>
+          <span data-lk-copy="{{ cname }}" data-lk-copy-label="Copy the CNAME"></span>
+          {{ more_info_button(url_for('hostname_details', hostname=cname, from_popup=True), 'Other captures with the hostname ' ~ cname,
+                              'hostnameDetailsModal', url_for('hostname_details', hostname=cname), 'Hostname: ' ~ cname) }}
+          {% if uwhois_available %}{{ whois_button(cname) }}{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      </section>
+      {% endif %}
+
+      {# The standalone DNS queries of Lookyloo #}
+      <section class="lk-node-section-card">
+      <p class="lk-node-section-label">{{ render_icon('globe2') }} DNS records <span class="lk-node-muted">(queried by Lookyloo when it built the tree)</span></p>
+      {% if dns_records %}
+      {# Made by Lookyloo when it built the tree, not by the browser (the TTLs are not kept) #}
+      <vt-dns search class="lk-vitrine" variant="full" copy data-lk-node="dns" label="DNS queries of Lookyloo (not of the browser)"></vt-dns>
+      {% else %}
+      {{ panel_empty('No DNS answer', 'Lookyloo made no DNS query for this hostname, or got no answer.', icon_name='globe2') }}
+      {% endif %}
+      </section>
+
+      {# Passive DNS last: what was seen over time #}
+      {% if circl_pdns_available %}
+      <section class="lk-node-section-card">
+      <p class="lk-node-section-label">{{ render_icon('clock-history') }} Passive DNS <span class="lk-node-muted">(what was seen for this hostname over time)</span></p>
+      {{ pdns_table(hostnode.name) }}
+      </section>
+      {% endif %}
+
+    </div>
   </div>
 </div>
 
+{# Icons of the Request and Response cards of an exchange (js/node_panel.js, renderExchange) #}
+<template id="lk-icon-connection">{{ render_icon('plug') }}</template>
+<template id="lk-icon-request">{{ render_icon('box-arrow-up-right') }}</template>
+<template id="lk-icon-response">{{ render_icon('box-arrow-in-down-left') }}</template>
+{# Icon of the copy buttons added next to [data-lk-copy] (js/node_panel.js) #}
+<template id="lk-copy-icon">{{ render_icon('clipboard') }}</template>
+
+{# Content of a JSON / text resource (links of hash_icon in the Exchange tabs), shown with <vt-json> / <vt-code> (js/node_panel.js) #}
+<div class="modal fade" id="JsonRenderModal" tabindex="-1" aria-labelledby="JsonRenderModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="JsonRenderModalLabel">Content of the resource</h5>
+        <button title="Close" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body"></div>
+    </div>
+  </div>
+</div>
+{# Shown after scrolling down a bit (js/components/back_to_top.js) #}
+<button type="button" class="lk-back-to-top" id="lk-back-to-top" tabindex="-1"
+        aria-label="Back to top" title="Back to the top of the node">{{ render_icon('arrow-up') }}</button>
 {% endblock %}
