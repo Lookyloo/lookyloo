@@ -145,6 +145,7 @@ const jsonOrText = (value) => {
         return value;
     }
     const viewer = document.createElement('vt-json');
+    viewer.setAttribute('path', 'false'); // no Copy path bar
     viewer.className = 'lk-vitrine';
     viewer.setAttribute('view', 'raw');
     viewer.setAttribute('max-height', '320px');
