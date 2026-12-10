@@ -23,12 +23,6 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node .lk-pivot-actions { flex-wrap: wrap; }
 
 /* Flags (<vt-tags>): the colour says the kind, the words say it too */
-.lk-node-flags::part(tag) { border-radius: var(--lk-radius-pill); }
-.lk-node-flags::part(tag-kind-danger) { border-color: var(--lk-color-danger); color: var(--lk-color-danger); }
-.lk-node-flags::part(tag-kind-warning) { border-color: var(--lk-color-warning); color: var(--lk-color-warning); }
-.lk-node-flags::part(tag-kind-success) { border-color: var(--lk-color-success); color: var(--lk-color-success); }
-.lk-node-flags::part(tag-kind-accent) { border-color: var(--lk-color-accent); color: var(--lk-color-accent); }
-.lk-node-flags::part(tag-kind-info) { border-color: var(--lk-color-info); color: var(--lk-color-info); }
 
 /* ---- Cards of the URLs ---- */
 
@@ -338,6 +332,12 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-url-tree ul > li::before { content: ""; position: absolute; left: -.9rem; top: .75em; width: .7rem; border-top: 1px solid var(--lk-color-rule-strong); }
 .lk-url-tree-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 2px 4px; border-radius: var(--lk-radius-sm); overflow-wrap: anywhere; }
 .lk-url-tree-line:hover { background: var(--lk-color-surface-2); }
+.lk-url-tree-toggle { flex: none; align-self: center; width: 1rem; height: 1rem; padding: 0; border: 0; background: none; color: var(--lk-color-muted); cursor: pointer; line-height: 1; }
+.lk-url-tree-toggle::before { content: "\25BE"; }
+.lk-url-tree-toggle[aria-expanded="false"]::before { content: "\25B8"; }
+.lk-url-tree-toggle:hover, .lk-url-tree-toggle:focus-visible { color: var(--lk-color-accent); }
+.lk-url-tree li:not(.has-children) > .lk-url-tree-line { padding-left: calc(1rem + 10px); }
+.lk-url-tree li.is-folded > .lk-url-tree-line::after { content: "\2026"; color: var(--lk-color-muted); }
 .lk-url-tree-label { color: var(--lk-color-accent); flex: none; }
 .lk-url-tree-label::after { content: ":"; color: var(--lk-color-muted); }
 .lk-url-tree-value { color: var(--lk-color-ink); min-width: 0; word-break: break-all; }
@@ -347,7 +347,7 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 @media (hover: none) { .lk-url-tree-line .lk-copy-action { opacity: 1; } }
 
 /* The Body tab of a URL: one card, its parts folded */
-.lk-node-body-card { margin-top: .5rem; }
+.lk-node-body-card { margin-top: 1rem; }
 .lk-node-body-card > .lk-node-section:first-child { border-top: 0; }
 
 /* One URL alone (?url=<uuid>, a page or a window of its own): its card only */
@@ -392,3 +392,30 @@ body.lk-node-page > #content.container { max-width: none; padding-inline: 0; }
 .lk-node-hash-toggle::after { content: "Show all"; }
 .lk-node-hash[open] .lk-node-hash-toggle::after { content: "Less"; }
 .lk-node-body-facts dd > .lk-action { margin-left: var(--lk-space-2); }
+
+/* Tabs of the node and of a URL: each one in a frame, easy to see (folder tabs) */
+.lk-node .lk-panel-tabs.nav-tabs { gap: var(--lk-space-1); }
+.lk-node .lk-panel-tabs .nav-link {
+  border: 1px solid var(--lk-color-rule);
+  border-bottom: 0;
+  border-radius: var(--lk-radius-sm) var(--lk-radius-sm) 0 0;
+  background: var(--lk-color-surface-2);
+  margin-bottom: 0;
+}
+.lk-node .lk-panel-tabs .nav-link:hover { border-color: var(--lk-color-muted); }
+.lk-node .lk-panel-tabs .nav-link.active {
+  border-color: var(--lk-color-rule);
+  border-top: 2px solid var(--lk-color-accent);
+  background: var(--lk-color-surface);
+  box-shadow: 0 1px 0 var(--lk-color-surface);
+}
+
+/* iFrames of a response: one line each, the source under it once opened */
+.lk-node-frames { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--lk-space-2); }
+.lk-node-frames .lk-node-body { margin: 0; }
+/* The Response tab: its first card close under the tabs */
+.lk-node-exchange[data-lk-exchange="response"] > .lk-node-message:first-child { margin-top: 0; }
+
+/* Cookies tab of the node: its columns fit the panel (js/node_panel.js,
+   nodeCookieColumns), no "more columns on the right" button */
+vt-table.lk-node-all-cookies::part(more-indicator) { display: none; }

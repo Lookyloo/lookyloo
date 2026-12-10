@@ -1295,44 +1295,13 @@ def hostnode_dns_records(hostnode: HostNode) -> list[dict[str, str]]:
     return records
 
 
-# Flags of a host node shown at the top of its details (<vt-tags>): (feature of the
-# node, label, kind of the tag (css/components/node-panel.css), description).
-# The same features as the icons of the nodes in the tree (js/tree.js, NODE_FLAGS).
-HOSTNODE_FLAGS: list[tuple[str, str, str, str]] = [
-    ('malicious', 'Known malicious', 'danger', 'Content of this node is known as malicious'),
-    ('legitimate', 'Known content only', 'success', 'All the content of this node is known'),
-    ('http_content', 'Unencrypted', 'warning', 'At least one request in plain HTTP'),
-    ('mixed_content', 'Mixed content', 'warning', 'HTTP requests from an HTTPS page'),
-    ('third_party_cookies_received', 'Third-party cookies', 'warning', 'Cookies set for another domain'),
-    ('downloaded_filename', 'Downloaded a file', 'warning', 'The capture downloaded a file from this node'),
-    ('posted_data', 'Sends data (POST)', 'info', 'At least one request posts content'),
-    ('redirect', 'Redirects', 'info', 'At least one response redirects'),
-    ('redirect_to_nothing', 'Redirect to nowhere', 'info', 'A redirect to a URL missing in the capture'),
-    ('websocket_session', 'WebSocket', 'info', 'A WebSocket session'),
-    ('all_empty', 'Only empty responses', 'neutral', 'Every response of this node is empty'),
-]
-
-
 def hostnode_summary(hostnode: HostNode, urls: list[dict[str, Any]]) -> dict[str, Any]:
-    '''What the top of the details of a node shows, from the tree only: flags for
-    <vt-tags> (no figures: the tabs give the counts), and per URL the data of the vitrine components
-    that need no request (response headers, Set-Cookie headers, WebSocket messages).'''
-
-    def _has(feature: str) -> bool:
-        value = getattr(hostnode, feature, None)
-        if isinstance(value, (list, tuple, set, dict)):
-            return len(value) > 0
-        return bool(value)
-
-    flags = [{'value': feature, 'label': label, 'kind': kind, 'description': description}
-             for feature, label, kind, description in HOSTNODE_FLAGS if _has(feature)]
-
+    '''From the tree only: per URL the data of the vitrine components that need no
+    request (WebSocket messages), and the resources of the node.'''
     per_url: dict[str, dict[str, Any]] = {}
     for url in urls:
         urlnode = url['url_object']
-        response_headers = urlnode.response.get('headers', [])
         per_url[urlnode.uuid] = {
-            'set_cookie': [h['value'] for h in response_headers if h['name'].lower() == 'set-cookie'],
             'websocket': [{'time': message.get('time'), 'type': message.get('type'), 'data': message.get('data')}
                           for message in (getattr(urlnode, 'websocket_messages', None) or [])],
         }
@@ -1357,7 +1326,7 @@ def hostnode_summary(hostnode: HostNode, urls: list[dict[str, Any]]) -> dict[str
                               'occurrences': details.get('hash_freq', 0),
                               'malicious': bool(details.get('legitimacy') and details['legitimacy'][0] is False),
                               'known': bool(details.get('known_content') or (details.get('legitimacy') and details['legitimacy'][0]))})
-    return {'flags': flags, 'urls': per_url, 'resources': resources}
+    return {'urls': per_url, 'resources': resources}
 
 
 @app.route('/tree/<uuid:tree_uuid>/host/<uuid:node_uuid>', methods=['GET'])
@@ -2883,6 +2852,8 @@ def analysis_rows(kind: str, tree_uuid: str) -> list[dict[str, Any]]:
             rows.append({'captures': _info['total_captures'], 'mimetype': _info['mimetype'], 'generic': generic,
                          'sha512': body_hash, 'detail': url_for('body_hash_details', body_hash=body_hash),
                          'resource': url_for('get_ressource', tree_uuid=tree_uuid, node_uuid=first.uuid),
+                         'preview': url_for('get_ressource_preview', tree_uuid=tree_uuid, node_uuid=first.uuid,
+                                            h_ressource=body_hash) if generic == 'image' else None,
                          'nodes': _analysis_nodes(_info['nodes'])})
     return sorted(rows, key=lambda row: row['captures'], reverse=True)
 

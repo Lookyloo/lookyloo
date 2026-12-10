@@ -2,9 +2,8 @@
 {#
   Details of a node of the tree (a hostname and the URLs loaded from it), opened in
   a tab of the side panel (js/side_panel.js, openPage) or in its own window.
-  Built with the vitrine components (js/node_panel.js): flags
-  (<vt-tags>), network waterfall (<vt-waterfall>), DNS (<vt-dns>), and for each URL
-  the exchange (Lookyloo tables), the cookies (<vt-cookies>), the WebSocket messages (<vt-log>).
+  Built with the vitrine components (js/node_panel.js): network waterfall (<vt-waterfall>), DNS (<vt-dns>), and for each URL
+  the exchange (Lookyloo tables), the WebSocket messages (<vt-log>).
   What only Lookyloo knows (indexes, known content, Pandora, context) is in
   macros/node.html. Doc: doc/ui/node-panel.md
 #}
@@ -49,10 +48,9 @@
 
 {% block content %}
 {# Data of the vitrine components that need no request (hostnode_summary in website/web/__init__.py) #}
-<script type="application/json" id="lk-node-data">{{ {'flags': summary.flags,
-                                                      'urls': summary.urls, 'dns': dns_records} | tojson }}</script>
+<script type="application/json" id="lk-node-data">{{ {'urls': summary.urls, 'dns': dns_records} | tojson }}</script>
 
-{# ?url=<uuid>: one URL of the node alone, its card open, as a page of its own (no flags, no tabs) #}
+{# ?url=<uuid>: one URL of the node alone, its card open, as a page of its own (no tabs) #}
 <div class="lk-panel lk-node is-images-blurred{% if single_url %} is-single-url{% endif %}" data-hostnode="{{ hostnode_uuid }}"
      data-har="{{ url_for('har_hostnode', tree_uuid=tree_uuid, node_uuid=hostnode_uuid, seed=seed) }}">
 
@@ -84,11 +82,6 @@
       </ul>
     </div>
   {% endcall %}
-
-  {# Flags of the node (js/node_panel.js); no figures: the tabs give the counts #}
-  {% if summary.flags %}
-  <vt-tags class="lk-vitrine lk-node-flags" allow-create="false" data-lk-node="flags" aria-label="Flags of this node"></vt-tags>
-  {% endif %}
 
   {# The IPs of the node (DNS answers and the addresses the browser connected to): the count
      on the IPs & DNS tab, the table in it #}
@@ -243,9 +236,8 @@
           {% endif %}
           <ul class="nav nav-tabs lk-panel-tabs lk-node-url-tabs" role="tablist">
             {% for key, label, icon_name, shown in [
-                ('exchange', 'Exchange', 'arrow-down-up', True),
-                ('body', 'Body', 'file-earmark-binary', not u.empty_response),
-                ('cookies', 'Cookies', 'cookie', url['cookies_sent'] or url['cookies_received'] or u.response_cookie),
+                ('request', 'Request', 'box-arrow-up-right', True),
+                ('response', 'Response', 'box-arrow-in-down-left', True),
                 ('websocket', 'WebSocket', 'arrow-left-right', u.websocket_messages)] if shown %}
             <li class="nav-item" role="presentation">
               <button title="{{ label }} of this URL" class="nav-link{% if loop.first %} active{% endif %}" id="{{ id }}-{{ key }}-tab" data-bs-toggle="tab"
@@ -256,8 +248,10 @@
           </ul>
           <div class="tab-content lk-panel-tab-content">
 
-            {# Request and response from the HAR file (route urlnode_exchange): headers, bodies, TLS #}
-            <div class="tab-pane active" id="{{ id }}-exchange" role="tabpanel" aria-labelledby="{{ id }}-exchange-tab">
+            {# Request: the connection, then what the browser sent (URL, headers, posted data,
+               cookies). Its cards are built from the HAR entry (route urlnode_exchange,
+               js/node_panel.js, renderExchange); the parts tagged data-lk-to="request" go in them #}
+            <div class="tab-pane active" id="{{ id }}-request" role="tabpanel" aria-labelledby="{{ id }}-request-tab">
               {# Connection: the server (IP, headers hash) here, the HTTP version and TLS added from
                  the HAR entry (js/node_panel.js, renderExchange) #}
               <h4 class="lk-node-subtitle">{{ render_icon('plug') }} Connection</h4>
@@ -291,12 +285,55 @@
                                         'hhhDetailsModal', url_for('hhh_detail', hhh=u.hhhash), 'Headers hash: ' ~ u.hhhash[:16] ~ '…') }}</dd>
                 {% endif %}
               </dl>
-              {# The request and the response, their headers only (js/node_panel.js, renderExchange):
-                 the bodies are in Content, the cookies in Cookies, the timings in Network #}
-              <div class="lk-node-exchange" data-lk-exchange hidden></div>
-              {# What Lookyloo knows about the content: redirect, rendered page, body, posted data,
-                 downloads, embedded resources (no size or time: they are in the summary of the card) #}
-              <div class="lk-node-content">
+              <div class="lk-node-exchange" data-lk-exchange="request" hidden></div>
+
+              {% if u.posted_data is defined %}
+              <details class="lk-node-section" open data-lk-to="request">
+                <summary>{{ render_icon('send') }} Posted data</summary>
+              {% if u.posted_data %}
+              <dl class="lk-panel-facts">
+                {% if u.posted_data_info %}<dt>Info</dt><dd>{{ u.posted_data_info }}</dd>{% endif %}
+                {% if u.posted_data_size is defined %}<dt>Size</dt><dd>{{ sizeof_fmt(u.posted_data_size) }}</dd>{% endif %}
+                {% if u.posted_data_mimetype %}<dt>Mimetype</dt><dd>{{ u.posted_data_mimetype }}</dd>{% endif %}
+              </dl>
+              <div class="lk-node-actions">
+                <a title="Download the data posted by this request" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_post_request', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                  {{ render_icon('download') }} Download the posted data</a>
+              </div>
+              {# Its source, filled from the exchange (js/node_panel.js, showPosted): a JSON tree when it is JSON #}
+              <details class="lk-pivot-details lk-node-body" data-lk-posted hidden>
+                <summary>{{ render_icon('code-slash') }} Show the posted data</summary>
+                <vt-code class="lk-vitrine" variant="full" wrap max-height="32rem" data-lk-component="posted"
+                         label="{{ u.posted_data_mimetype or 'Posted data' }}" download="{{ u.uuid }}_posted.txt"></vt-code>
+              </details>
+              {% else %}
+              <p class="lk-node-muted">The request posts nothing.</p>
+              {% endif %}
+              </details>
+              {% endif %}
+
+              {% if url['cookies_sent'] or u.request_cookie %}
+              {# The cookies the browser sent, where they were set (index of the capture) #}
+              <details class="lk-node-section" open data-lk-to="request">
+                <summary>{{ render_icon('cookie') }} Cookies sent</summary>
+              {{ cookie_origins('Sent in the request', url['cookies_sent'], 'Set by') }}
+              {% if u.request_cookie %}
+              <div class="lk-node-actions">
+                <a title="The cookies sent with this request (JSON)" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_request_cookies', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                  {{ render_icon('download') }} Cookies of the request</a>
+              </div>
+              {% endif %}
+              </details>
+              {% endif %}
+              <p class="lk-node-note" data-lk-note hidden></p>
+            </div>
+
+            {# Response: status and headers (from the HAR entry, js/node_panel.js), what it does
+               (final page, redirect, downloaded file), then a section for each thing it brought:
+               the body, the rendered page, the iFrames, the cookies #}
+            <div class="tab-pane" id="{{ id }}-response" role="tabpanel" aria-labelledby="{{ id }}-response-tab">
+              <div class="lk-node-exchange" data-lk-exchange="response" hidden></div>
+
               {% if rendered and last_url_in_address_bar != u.name %}
               <div class="lk-node-callout" data-lk-to="response">
                 <p><strong>The address bar shows another URL.</strong> This node holds the page rendered at the end of
@@ -323,51 +360,6 @@
               </details>
               {% endif %}
 
-              {% if u.rendered_html or u.rendered_frame %}
-              <details class="lk-node-section" open data-lk-to="response">
-                <summary>{{ render_icon('window') }} Rendered page</summary>
-              <div class="lk-node-actions">
-                {% if u.rendered_html %}
-                <a title="The HTML of the page as the browser rendered it" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
-                  {{ render_icon('download') }} Rendered HTML ({{ sizeof_fmt(u.rendered_html.getbuffer().nbytes) }})</a>
-                <a title="The URLs found in the rendered page" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_urls_in_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
-                  {{ render_icon('download') }} URLs in the rendered page</a>
-                {% endif %}
-                {% for rendered_content in u.rendered_frame or [] %}
-                {# Downloaded as a Blob (js/node_panel.js): browsers block data: links in a frame #}
-                <a title="Download the iFrame as the browser rendered it" class="btn btn-outline-secondary btn-sm"
-                   href="{{ url_for('urlnode_rendered_frame', tree_uuid=tree_uuid, node_uuid=u.uuid, index=loop.index, seed=seed) }}">{{ render_icon('download') }} Rendered iFrame {{ loop.index }}</a>
-                {% endfor %}
-              </div>
-              </details>
-              {% endif %}
-
-
-              {% if u.posted_data is defined %}
-              <details class="lk-node-section" open data-lk-to="request">
-                <summary>{{ render_icon('send') }} Posted data</summary>
-              {% if u.posted_data %}
-              <dl class="lk-panel-facts">
-                {% if u.posted_data_info %}<dt>Info</dt><dd>{{ u.posted_data_info }}</dd>{% endif %}
-                {% if u.posted_data_size is defined %}<dt>Size</dt><dd>{{ sizeof_fmt(u.posted_data_size) }}</dd>{% endif %}
-                {% if u.posted_data_mimetype %}<dt>Mimetype</dt><dd>{{ u.posted_data_mimetype }}</dd>{% endif %}
-              </dl>
-              <div class="lk-node-actions">
-                <a title="Download the data posted by this request" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_post_request', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
-                  {{ render_icon('download') }} Download the posted data</a>
-              </div>
-              {# Its source, filled from the exchange (js/node_panel.js, showPosted) #}
-              <details class="lk-pivot-details lk-node-body" data-lk-posted hidden>
-                <summary>{{ render_icon('code-slash') }} Show the posted data</summary>
-                <vt-code class="lk-vitrine" variant="full" wrap max-height="32rem" data-lk-component="posted"
-                         label="{{ u.posted_data_mimetype or 'Posted data' }}" download="{{ u.uuid }}_posted.txt"></vt-code>
-              </details>
-              {% else %}
-              <p class="lk-node-muted">The request posts nothing.</p>
-              {% endif %}
-              </details>
-              {% endif %}
-
               {% if u.downloaded_filename %}
               <details class="lk-node-section" open data-lk-to="response">
                 <summary>{{ render_icon('file-earmark-arrow-down') }} Downloaded file</summary>
@@ -382,13 +374,8 @@
               </details>
               {% endif %}
 
-              </div>
-              <p class="lk-node-note" data-lk-note hidden></p>
-            </div>
-
-            {# The body of the response and the resources embedded in it #}
-            <div class="tab-pane" id="{{ id }}-body" role="tabpanel" aria-labelledby="{{ id }}-body-tab">
-              <section class="lk-node-message lk-node-body-card">
+              {# The body of the response and the resources embedded in it #}
+              <section class="lk-node-message lk-node-body-card" data-lk-body-card>
               <details class="lk-node-section" open>
                 <summary>{{ render_icon('file-earmark-binary') }} Body</summary>
               {% if u.empty_response %}
@@ -411,6 +398,7 @@
               <a class="lk-action is-primary lk-node-body-download" href="{{ url_for('get_ressource', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}"
                  title="Download the body">{{ render_icon('download') }} Download</a>
               {% endif %}
+              <p class="lk-node-note" data-lk-body-note hidden></p>
               </details>
               {% if url['embedded_ressources'] %}
               <details class="lk-node-section" open>
@@ -425,34 +413,72 @@
               </details>
               {% endif %}
               </section>
-              <p class="lk-node-note" data-lk-note hidden></p>
-            </div>
 
-            {% if url['cookies_sent'] or url['cookies_received'] or u.response_cookie %}
-            <div class="tab-pane" id="{{ id }}-cookies" role="tabpanel" aria-labelledby="{{ id }}-cookies-tab">
-              {# Set-Cookie headers of the response, checked (<vt-cookies>); hidden when there is none #}
-              <vt-cookies search class="lk-vitrine" variant="full" mask-values="false" data-lk-component="cookies" url="{{ u.name }}"
-                          label="Set by the response" hidden></vt-cookies>
-              {# Where they come from / go, from the index of the capture #}
-              {{ cookie_origins('Sent in the request', url['cookies_sent'], 'Set by') }}
-              {% if url['cookies_received'] %}
-              {{ cookie_origins('Received: third-party cookies', url['cookies_received']['3rd_party'], 'Sent to') }}
-              {{ cookie_origins('Received: sent later in the capture', url['cookies_received']['sent'], 'Sent to') }}
-              {{ cookie_origins('Received: never sent', url['cookies_received']['not_sent'], 'Node') }}
-              {% endif %}
+              {% if u.rendered_html %}
+              {# The page as the browser rendered it at the end of the capture: its source (fetched
+                 the first time it is opened, js/node_panel.js, setupRemoteSources), the URLs in it #}
+              <section class="lk-node-message">
+              <details class="lk-node-section" open>
+                <summary>{{ render_icon('window') }} Rendered page</summary>
+              <details class="lk-pivot-details lk-node-body" data-lk-remote-source="{{ url_for('urlnode_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                <summary>{{ render_icon('code-slash') }} Show the rendered HTML ({{ sizeof_fmt(u.rendered_html.getbuffer().nbytes) }})</summary>
+                <vt-code search class="lk-vitrine" variant="full" wrap max-height="32rem" language="html"
+                         label="Rendered HTML" download="{{ u.uuid }}_rendered.html"></vt-code>
+              </details>
               <div class="lk-node-actions">
-                {% if u.request_cookie %}
-                <a title="The cookies sent with this request (JSON)" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_request_cookies', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
-                  {{ render_icon('download') }} Cookies of the request</a>
-                {% endif %}
-                {% if u.response_cookie %}
+                <a title="The HTML of the page as the browser rendered it" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                  {{ render_icon('download') }} Rendered HTML</a>
+                <a title="The URLs found in the rendered page" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_urls_in_rendered_content', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
+                  {{ render_icon('download') }} URLs in the rendered page</a>
+              </div>
+              </details>
+              </section>
+              {% endif %}
+
+              {% if u.rendered_frame %}
+              {# The iFrames as the browser rendered them: folded, one line each, the source shown on demand #}
+              <section class="lk-node-message">
+              <details class="lk-node-section">
+                <summary>{{ render_icon('window-stack') }} iFrames <span class="lk-panel-count">{{ u.rendered_frame|length }}</span></summary>
+              <ol class="lk-node-frames">
+                {% for frame in u.rendered_frame %}
+                {% set frame_url = url_for('urlnode_rendered_frame', tree_uuid=tree_uuid, node_uuid=u.uuid, index=loop.index, seed=seed) %}
+                <li>
+                  <details class="lk-pivot-details lk-node-body" data-lk-remote-source="{{ frame_url }}">
+                    <summary>{{ render_icon('code-slash') }} iFrame {{ loop.index }} <span class="lk-node-muted">· {{ sizeof_fmt(frame.getbuffer().nbytes) }}</span>
+                      {# Downloaded as a Blob (js/node_panel.js): browsers block data: links in a frame #}
+                      <a class="lk-action lk-node-body-download" href="{{ frame_url }}" title="Download the iFrame as the browser rendered it">{{ render_icon('download') }} Download</a></summary>
+                    <vt-code search class="lk-vitrine" variant="full" wrap max-height="32rem" language="html"
+                             label="iFrame {{ loop.index }}" download="{{ u.uuid }}_iframe_{{ loop.index }}.html"></vt-code>
+                  </details>
+                </li>
+                {% endfor %}
+              </ol>
+              </details>
+              </section>
+              {% endif %}
+
+              {% if url['cookies_received'] or u.response_cookie %}
+              {# The cookies the response set, where they go (index of the capture) #}
+              <section class="lk-node-message">
+              <details class="lk-node-section" open>
+                <summary>{{ render_icon('cookie') }} Cookies received</summary>
+              {% if url['cookies_received'] %}
+              {{ cookie_origins('Third-party cookies', url['cookies_received']['3rd_party'], 'Sent to') }}
+              {{ cookie_origins('Sent later in the capture', url['cookies_received']['sent'], 'Sent to') }}
+              {{ cookie_origins('Never sent', url['cookies_received']['not_sent'], 'Node') }}
+              {% endif %}
+              {% if u.response_cookie %}
+              <div class="lk-node-actions">
                 <a title="The cookies received with this response (JSON)" class="btn btn-outline-secondary btn-sm" href="{{ url_for('urlnode_response_cookies', tree_uuid=tree_uuid, node_uuid=u.uuid, seed=seed) }}">
                   {{ render_icon('download') }} Cookies of the response</a>
-                {% endif %}
               </div>
+              {% endif %}
+              </details>
+              </section>
+              {% endif %}
+              <p class="lk-node-note" data-lk-note hidden></p>
             </div>
-            {% endif %}
-
             {% if u.websocket_messages %}
             {# Messages of the WebSocket session (<vt-log>) #}
             <div class="tab-pane" id="{{ id }}-websocket" role="tabpanel" aria-labelledby="{{ id }}-websocket-tab">

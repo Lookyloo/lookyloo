@@ -2,15 +2,15 @@
 // web components. Data that needs no request is in #lk-node-data (hostnode_summary,
 // website/web/__init__.py); the rest is fetched when it is first shown:
 //   - a URL card, when it opens: its exchange (route urlnode_exchange) in Lookyloo tables,
-//     its Set-Cookie headers in <vt-cookies>, its WebSocket messages in <vt-log>;
+//     its WebSocket messages in <vt-log>;
 //   - the Network tab: the HAR entries of the node (route har_hostnode) in <vt-waterfall>;
 //   - the content of a JSON / text resource (#JsonRenderModal) in <vt-json> / <vt-code>.
 // Every value is given to the components as text or JSON, never as HTML.
 // Doc: doc/ui/node-panel.md
 import './components/vitrine.js';
 import { urlTree, queryCount } from './components/url_tree.js';
+import { jsonViewButton } from './components/json_view.js';
 import '../vendor/vitrine/esm/vt-tags.js';
-import '../vendor/vitrine/esm/vt-cookies.js';
 import '../vendor/vitrine/esm/vt-log.js';
 import '../vendor/vitrine/esm/vt-waterfall.js';
 import '../vendor/vitrine/esm/vt-dns.js';
@@ -24,7 +24,6 @@ const nodeData = JSON.parse(document.getElementById('lk-node-data')?.textContent
 const panel = document.querySelector('.lk-node');
 
 // One header value per line: a value with a line break would start a new header
-const oneLine = (value) => String(value ?? '').replace(/[\r\n]+/g, ' ');
 
 // Short sentence under a component (why a body is missing, a request that failed)
 function showNote(container, text) {
@@ -69,11 +68,9 @@ async function fetchJSON(url) {
     return body;
 }
 
-// ---- Top of the panel: figures and flags of the node ----
+// ---- Top of the panel: DNS of the node ----
 
 function setupSummary() {
-    const flags = panel.querySelector('[data-lk-node="flags"]');
-    if (flags) flags.data = nodeData.flags || [];
     const dns = panel.querySelector('[data-lk-node="dns"]');
     if (dns && nodeData.dns?.length) dns.data = nodeData.dns;
 }
@@ -104,15 +101,9 @@ function pairsTable(pairs, caption, card) {
         key.scope = 'row';
         const cell = el('td', 'lk-mono');
         if (COOKIE_HEADERS.has(String(name).toLowerCase())) {
-            const tab = card.querySelector('[id$="-cookies-tab"]');
-            const link = el(tab ? 'button' : 'span', 'lk-node-muted', tab ? 'In the Cookies tab' : 'Cookies of this URL');
-            if (tab) {
-                link.type = 'button';
-                link.classList.add('btn', 'btn-link', 'btn-sm', 'p-0');
-                link.title = 'Show the cookies of this URL';
-                link.addEventListener('click', () => bootstrap.Tab.getOrCreateInstance(tab).show());
-            }
-            cell.append(link);
+            // The cookies have their own section in the same tab (Cookies sent / received)
+            cell.append(el('span', 'lk-node-muted', String(name).toLowerCase() === 'cookie'
+                ? 'In Cookies sent, below' : 'In Cookies received, below'));
         } else {
             cell.append(String(value ?? ''), ' ', copyButton(String(value ?? ''), `Copy the value of ${name}`));
         }
@@ -179,8 +170,9 @@ function renderExchange(card, entry) {
         if (more.children.length) connectionMore = section(tls ? 'Port, HTTP version, TLS' : 'Port, HTTP version', null, more);
         else if (!connection.children.length) connection.previousElementSibling?.remove(), connection.remove();
     }
-    const view = card.querySelector('[data-lk-exchange]');
-    if (!view) return;
+    const requestView = card.querySelector('[data-lk-exchange="request"]');
+    const responseView = card.querySelector('[data-lk-exchange="response"]');
+    if (!requestView || !responseView) return;
     const request = entry.request || {};
     const response = entry.response || {};
     const icon = (name) => document.getElementById(`lk-icon-${name}`)?.content.cloneNode(true) || '';
@@ -216,7 +208,7 @@ function renderExchange(card, entry) {
     // The method next to the title, on the same line
     if (request.method) req.querySelector('.lk-node-message-title').append(' ', el('span', 'lk-node-method', request.method));
     const tree = request.url ? urlTree(request.url) : null;
-    if (tree) req.append(section('URL taken apart', queryCount(request.url) || null, tree));
+    if (tree) req.append(section('URL as a tree', queryCount(request.url) || null, tree));
     req.append(section('Headers', (request.headers || []).length, pairsTable(request.headers || [], 'Request headers', card)));
 
     const status = el('p', 'lk-node-start-line');
@@ -228,10 +220,9 @@ function renderExchange(card, entry) {
     // What Lookyloo knows (rendered in the page): the posted data in the request, the
     // rest (final page, redirect, body, rendered page, download, embedded) in the response
     card.querySelectorAll('[data-lk-to]').forEach(part => (part.dataset.lkTo === 'request' ? req : res).append(part));
-    card.querySelector('.lk-node-content')?.remove();
-    // The connection in a card too, before them
+    // The connection in a card too, before the request
     const facts = card.querySelector('[data-lk-connection]');
-    const parts = [req, res];
+    const parts = [req];
     if (facts) {
         const conn = message('Connection', 'connection', '');
         facts.previousElementSibling?.matches('h4') && facts.previousElementSibling.remove();
@@ -241,20 +232,39 @@ function renderExchange(card, entry) {
         conn.append(body);
         parts.unshift(conn);
     }
-    view.replaceChildren(...parts);
-    view.hidden = false;
+    requestView.replaceChildren(...parts);
+    requestView.hidden = false;
+    responseView.replaceChildren(res);
+    responseView.hidden = false;
 }
 
 // The posted data, in Content (Show the posted data)
 function showPosted(card, text) {
     const viewer = card.querySelector('[data-lk-component="posted"]');
     if (!viewer || !text) return;
-    viewer.content = text;
     viewer.closest('[data-lk-posted]').hidden = false;
+    // JSON (whatever its mimetype says, often text/plain): a tree, like a JSON body
+    let json;
+    if (/^\s*[[{]/.test(text)) {
+        try { json = JSON.parse(text); } catch { /* not JSON: shown as text */ }
+    }
+    if (json === undefined || json === null || typeof json !== 'object') {
+        viewer.content = text;
+        return;
+    }
+    const tree = document.createElement('vt-json');
+    tree.className = viewer.className;
+    tree.dataset.lkComponent = 'posted';
+    for (const [attribute, value] of [['variant', 'full'], ['view', 'tree'], ['search', ''], ['max-height', '32rem'],
+                                      ['label', viewer.getAttribute('label') || 'JSON'], ['download', `${card.dataset.urlnode}_posted.json`]]) {
+        tree.setAttribute(attribute, value);
+    }
+    tree.data = json;
+    viewer.replaceWith(tree);
 }
 
 async function loadExchange(card) {
-    const view = card.querySelector('[data-lk-exchange]');
+    const view = card.querySelector('[data-lk-exchange="request"]');
     const pane = view?.closest('.tab-pane');
     if (!view) return;
     const waiting = sectionLoading('Loading the request and the response');
@@ -263,10 +273,12 @@ async function loadExchange(card) {
         const { entry, lookyloo } = await fetchJSON(card.dataset.exchange);
         const body = entry.response?.content;
         renderExchange(card, entry);
-        const content = card.querySelector('[id$="-body"].tab-pane');
-        const notes = [BODY_NOTES[lookyloo?.response_body] || ''];
-        if (lookyloo?.request_body === 'too_large') notes.push('The posted data is too large to be shown here: download it with its link.');
-        if (content) showNote(content, notes.filter(Boolean).join(' '));
+        const bodyNote = card.querySelector('[data-lk-body-note]');
+        if (bodyNote && BODY_NOTES[lookyloo?.response_body]) {
+            bodyNote.textContent = BODY_NOTES[lookyloo.response_body];
+            bodyNote.hidden = false;
+        }
+        if (lookyloo?.request_body === 'too_large') showNote(pane, 'The posted data is too large to be shown here: download it with its link.');
         showPosted(card, entry.request?.postData?.text);
         // The body, in Content: coloured only when its section is opened (deferBody)
         deferBody(card, body);
@@ -393,12 +405,6 @@ function setupUrl(card) {
     const info = nodeData.urls?.[card.dataset.urlnode];
     if (!info) return;
 
-    const cookies = card.querySelector('[data-lk-component="cookies"]');
-    if (cookies && info.set_cookie.length) {
-        cookies.content = info.set_cookie.map(value => `Set-Cookie: ${oneLine(value)}`).join('\n');
-        cookies.hidden = false;
-    }
-
     const websocket = card.querySelector('[data-lk-component="websocket"]');
     if (websocket) {
         // HAR (Chromium, Playwright): time in seconds since the epoch, type "send" / "receive"
@@ -409,6 +415,34 @@ function setupUrl(card) {
         }));
     }
     loadExchange(card);
+    setupRemoteSources(card);
+}
+
+// The rendered page and the iFrames: their source fetched and coloured the first time
+// their section is opened (they can be large), the eyes meanwhile
+function setupRemoteSources(card) {
+    card.querySelectorAll('details[data-lk-remote-source]').forEach(section => {
+        let done = false;
+        const load = async () => {
+            if (done || !section.open) return;
+            done = true;
+            const viewer = section.querySelector('vt-code');
+            const waiting = sectionLoading('Loading the source');
+            section.querySelector('summary').after(waiting);
+            try {
+                const response = await fetch(section.dataset.lkRemoteSource, { credentials: 'same-origin' });
+                if (!response.ok) throw new Error(`The server answered ${response.status}.`);
+                viewer.content = splitLongLines(await response.text(), 'html').text;
+            } catch (error) {
+                viewer.replaceWith(el('p', 'lk-node-muted', `Unable to load the source: ${error.message}`));
+            } finally {
+                waiting.remove();
+                repaintVitrine(section);
+            }
+        };
+        section.addEventListener('toggle', load);
+        load();
+    });
 }
 
 function setupUrls() {
@@ -455,10 +489,10 @@ function openUrlCard(urlnode) {
     bootstrap.Tab.getOrCreateInstance(document.getElementById('lk-node-tab-urls')).show();
     card.hidden = false;
     card.open = true;
-    // The Exchange tab, scrolled to the content (the body of the response)
-    const exchange = card.querySelector('[id$="-exchange-tab"]');
-    if (exchange) bootstrap.Tab.getOrCreateInstance(exchange).show();
-    (card.querySelector('.lk-node-content') || card).scrollIntoView({ block: 'start', behavior: 'smooth' });
+    // The Response tab, scrolled to the body
+    const response = card.querySelector('[id$="-response-tab"]');
+    if (response) bootstrap.Tab.getOrCreateInstance(response).show();
+    (card.querySelector('[data-lk-body-card]') || card).scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
 // The table of the resources (<vt-table>): cells built as DOM nodes, values as text
@@ -707,7 +741,10 @@ function cookieValue(value) {
             }
             tree.data = data;
             style(tree, { flex: '1 1 auto', minWidth: '0' });
-            wrap.append(tree, smallCopy(text, 'Copy the value as sent'));
+            // Under the tree, "View larger": the value in a tab of the side panel
+            const column = style(el('div'), { flex: '1 1 auto', minWidth: '0' });
+            column.append(tree, jsonViewButton(data, 'Cookie value', tree));
+            wrap.append(column, smallCopy(text, 'Copy the value as sent'));
             return wrap;
         } catch { /* not JSON */ }
     }
@@ -734,11 +771,15 @@ function cookieColumns(originLabel) {
 // URL, with the direction and the URL (a click opens its card)
 function nodeCookieColumns() {
     const [name, value] = cookieColumns('Other node');
+    // Narrower here: the 5 columns fit the panel, nothing hidden on the right
+    name.width = 170;
+    value.width = 260;
     // The other nodes of a cookie (where it was set, or sent later): one button per
     // hostname; several nodes of the same hostname (other branches of the tree) share it,
     // with their count, each click showing the next one in the tree (1/6, 2/6…)
-    const nodes = { key: 'origins', label: 'Other nodes', width: 240, sortable: false, render: (list) => {
-        const cell = style(el('div'), { display: 'flex', flexWrap: 'wrap', gap: '4px' });
+    // One hostname per line, its name whole (wrapped when long, never cut)
+    const nodes = { key: 'origins', label: 'Other nodes', width: 300, sortable: false, render: (list) => {
+        const cell = style(el('div'), { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '6px' });
         const byHost = new Map();
         for (const { origin, node } of list || []) {
             if (!byHost.has(origin)) byHost.set(origin, []);
@@ -751,14 +792,11 @@ function nodeCookieColumns() {
         return cell;
     } };
     return [name, value,
-        { key: 'direction', label: 'Direction', width: 150, render: (text) => style(el('span', '', text), muted) },
-        // The URL on one line, cut like the paths of the URL cards (whole in its title and
-        // its copy), its copy and Open buttons next to it
-        { key: 'url', label: 'URL', width: 320, render: (text, row) => {
-            const cell = style(el('div'), { display: 'flex', alignItems: 'center', gap: '4px', minWidth: '0' });
-            const url = style(el('span', '', text), { ...mono, flex: '1 1 auto', minWidth: '0', overflow: 'hidden',
-                                                      textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
-            url.title = text;
+        { key: 'direction', label: 'Direction', width: 110, render: (text) => style(el('span', '', text), muted) },
+        // The URL whole, wrapped (never cut), its copy and Open buttons under it
+        { key: 'url', label: 'URL', width: 240, render: (text, row) => {
+            const cell = style(el('div'), { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px', minWidth: '0' });
+            const url = style(el('span', '', text), { ...mono, flex: '1 1 100%', minWidth: '0', wordBreak: 'break-all' });
             cell.append(url, smallCopy(text, 'Copy the URL'),
                         button('Open', 'Show this URL, its request and response', () => openUrlCard(row.urlnode), null, 'open'));
             return cell;

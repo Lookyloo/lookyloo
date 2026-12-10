@@ -79,3 +79,15 @@ columns are hidden because there is not enough room. A click:
 - when the panel is at its widest, or on any other page, fits the columns to the
   room there is (vitrine's own behaviour, the event not cancelled).
 
+
+## JSON values
+
+A JSON value shown small in a table (the value of a cookie in the details of a node,
+`cookieValue()` in `js/node_panel.js`; a value of the storage state, `jsonOrText()` in
+`js/capture_panels.js`) has a **View larger** button under it
+(`js/components/json_view.js`): the value in a `<vt-json>` of its own (tree, search,
+copy, download), in a new tab of the side panel (`lkSidePanel.openView()` in
+`js/side_panel.js`; a view tab is not kept in the URL and is not detached). From the
+details of a node, in the frame of the panel or in a window of its own, the tab opens
+in the side panel of the capture page. Without a side panel (a page alone), the small
+viewer unfolds in place.

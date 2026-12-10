@@ -91,6 +91,17 @@ function LocateNode(hostnode_uuid) {
     node.lkLocated = setTimeout(() => node.classList.remove('is-located'), 4000);
 };
 
+// "Locate in tree" of a URL opened in a tab of its own (js/generic.js): the capture page
+// that holds the node shows it
+if ('BroadcastChannel' in window) {
+    new BroadcastChannel('lk-locate').addEventListener('message', (event) => {
+        const uuid = event.data?.hostnode;
+        if (typeof uuid !== 'string' || !document.getElementById(`node_${uuid}`)) return;
+        window.focus();
+        LocateNode(uuid);
+    });
+}
+
 // Modals
 document.addEventListener("DOMContentLoaded", () => {
     ["#hashlookupModal", "#modulesModal", "#historyModal", "#categoriesModal", "#statsModal",

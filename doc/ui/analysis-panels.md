@@ -29,7 +29,8 @@ screen), sorted by the number of captures with the value.
   a folded list (more than 3 URLs or hostnames) has a **copy all** button in
   its summary (one value per line).
 - Resources: the type links to the resource itself (download), with a copy
-  button. Favicons: the
+  button; an image is shown next to the pointer while its type is hovered or focused
+  (`imageOnHover()`, `preview` of the row: `get_ressource_preview`). Favicons: the
   image, its Shodan MMH3 and SHA-512, a Download button in the look of the site buttons (`tableButton()`, styled inline: the cell is in the shadow DOM).
 
 The old `/tables/<name>/<uuid>` endpoints of these tables are still there (API
