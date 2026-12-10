@@ -10,6 +10,7 @@
 import './components/vitrine.js';
 import { urlTree, queryCount } from './components/url_tree.js';
 import { jsonViewButton, setupJsonFormat } from './components/json_view.js';
+import { shortUrl } from './components/short_url.js';
 import '../vendor/vitrine/esm/vt-tags.js';
 import '../vendor/vitrine/esm/vt-log.js';
 import '../vendor/vitrine/esm/vt-waterfall.js';
@@ -802,7 +803,9 @@ function nodeCookieColumns() {
         // The URL whole, wrapped (never cut), its copy and Open buttons under it
         { key: 'url', label: 'URL', width: 240, render: (text, row) => {
             const cell = style(el('div'), { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px', minWidth: '0' });
-            const url = style(el('span', '', text), { ...mono, flex: '1 1 100%', minWidth: '0', wordBreak: 'break-all' });
+            // Cut in the middle like the URLs of the other tables (shortUrl), all of it in its title and its copy
+            const url = style(el('span', '', shortUrl(text)), { ...mono, flex: '1 1 100%', minWidth: '0', wordBreak: 'break-all' });
+            url.title = text;
             cell.append(url, smallCopy(text, 'Copy the URL'),
                         button('Open', 'Show this URL, its request and response', () => openUrlCard(row.urlnode), null, 'open'));
             return cell;

@@ -122,7 +122,7 @@ share it, with their count (`static.example.com (6 nodes)`), a click showing the
 current one in the tree, `‹` `›` the previous / next one (`1/6`, `2/6`…), *Details*
 opening the details of the current one in the side panel (`lkTree.openNode` of js/tree.js);
 a single node: its button and *Details*; the name with *Other captures*, the whole value
-with its copy button, the URL on one line, cut with an ellipsis like the paths of the URL cards (whole in its title and its copy), with its copy button and an *Open* button next to it (its card). The same data as the
+with its copy button, the URL cut in the middle like the URLs of the analysis tables (`shortUrl()`, `js/components/short_url.js`: over 120 characters, scheme and host kept, the start and the last 30 characters of the rest; whole in its title and its copy), with its copy button and an *Open* button next to it (its card). The same data as the
 Cookies tab of each URL, all at once.
 
 ## Network
