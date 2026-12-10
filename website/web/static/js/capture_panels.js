@@ -548,7 +548,12 @@ const TABLES = {
               return wrap;
           } },
         { key: 'nodes', label: 'URLs in the capture', width: 380, sortable: false, format: nodesText, render: nodesCell },
-        { key: 'sha512', label: 'SHA-512', width: 260, render: (value, row) => withCopy(panelLink(value, 'bodyHashDetailsModal', row.detail), value) },
+        // Its first 16 characters (the whole hash in its title, its copy and the search)
+        { key: 'sha512', label: 'SHA-512', width: 190, render: (value, row) => {
+            const link = panelLink(value.length > 16 ? `${value.slice(0, 16)}…` : value, 'bodyHashDetailsModal', row.detail);
+            link.title = value;
+            return withCopy(link, value);
+        } },
         viewCapturesColumn('bodyHashDetailsModal', 'Every capture with this resource'),
     ],
     favicons: [
@@ -752,6 +757,18 @@ const limitAll = (table, count) => {
     new MutationObserver(prune).observe(table.shadowRoot, {childList: true, subtree: true});
 };
 
+// The columns fitted to the width of the panel: their widths scaled down (never under
+// MIN_COLUMN) so every column is seen, no column off to the right behind the "more"
+// button; again when the panel is resized
+const MIN_COLUMN = 110;
+const fitColumns = (table, columns) => {
+    const available = table.getBoundingClientRect().width - 24;
+    const total = columns.reduce((sum, column) => sum + (column.width || 150), 0);
+    if (available <= 0 || total <= available) return columns;
+    const ratio = available / total;
+    return columns.map(column => ({ ...column, width: Math.max(MIN_COLUMN, Math.floor((column.width || 150) * ratio)) }));
+};
+
 const setupTables = (root) => {
     root.querySelectorAll('vt-table[data-lk-table]:not([data-lk-ready])').forEach(table => {
         const columns = TABLES[table.dataset.lkTable];
@@ -768,8 +785,18 @@ const setupTables = (root) => {
             : Promise.resolve();
         Promise.all([customElements.whenDefined('vt-table'), tones]).then(() => {
             // Columns shown as they are: true / false / null styled (literal)
-            table.columns = columns.map(column => (column.render || column.format ? column : { ...column, render: literalOr }));
+            const shown = columns.map(column => (column.render || column.format ? column : { ...column, render: literalOr }));
+            table.columns = fitColumns(table, shown);
             table.data = rows;
+            let width = table.getBoundingClientRect().width;
+            let pending = null;
+            new ResizeObserver(() => {
+                const now = table.getBoundingClientRect().width;
+                if (!now || Math.abs(now - width) < 16) return;
+                width = now;
+                clearTimeout(pending);
+                pending = setTimeout(() => { table.columns = fitColumns(table, shown); }, 150);
+            }).observe(table);
             limitAll(table, rows.length);
         });
     });

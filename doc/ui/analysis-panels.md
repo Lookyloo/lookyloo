@@ -10,7 +10,11 @@ description), then the content, or `panel_empty()` when there is nothing.
 Resources, IP addresses, Hostnames, URLs, Favicons, (Fuzzy) hashes types, Other
 identifiers, Cloudflare name servers (`tree/modals/tree_*.html`). Each one is a
 vitrine `<vt-table>` (filter row hidden at first, no row numbers, text wrapped, no copy / download / full
-screen), sorted by the number of captures with the value.
+screen), sorted by the number of captures with the value. Its columns fit the width of
+the panel (`fitColumns()`: the widths scaled down, never under 110 px, again when the
+panel is resized), no blue "more columns" bar on its right (`::part(more-indicator)`
+hidden); a SHA-512 shows its first 16 characters (all of it in its title, its copy and
+the search).
 
 - The rows come from `analysis_rows(kind, tree_uuid)` in
   `website/web/__init__.py`, rendered in a `<script type="application/json">`
