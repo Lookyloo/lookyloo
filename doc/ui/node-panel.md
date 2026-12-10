@@ -22,7 +22,7 @@ helpers in `website/web/__init__.py` (`hostnode_popup`, `hostnode_summary`,
 - No figures (URLs, bodies, IPs, cookies...): the tabs give the same counts.
 - No flags row under the header (removed: confusing). The final page and the
   iFrames are marks of their URL; the tabs and the cards say the rest.
-- Six tabs: **URLs**, **Resources**, **Cookies**, **Network**, **IPs**, **DNS**. Each tab in a frame (folder tabs, the active one with an accent line on top), the same for the tabs of a URL: easy to see. The content of the tab is a frame joined to the tabs, with no space between them, so the tab opens on it.
+- Six tabs: **URLs**, **Resources**, **Cookies**, **Network**, **IPs**, **DNS**. Each tab in a frame (folder tabs, the active one with an accent line on top), the same for the tabs of a URL: easy to see. The content of the tab is a frame joined to the tabs, with no space between them, so the tab opens on it: one frame for all the tabs (`.tab-content`, like the tabs of a URL), it stays when the tab changes, the panes and the tabs change at once (no fade, no transition), so no line comes and goes. No blue *more columns* bar down the right of the tables (`::part(more-indicator)` hidden; a horizontal scroll).
   A tab with nothing in it is not shown: Resources when every response is empty,
   IPs without any address, DNS without DNS answer, CNAME and Passive DNS, Cookies
   when the node has none.
