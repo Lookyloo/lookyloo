@@ -91,3 +91,18 @@ copy, download), in a new tab of the side panel (`lkSidePanel.openView()` in
 details of a node, in the frame of the panel or in a window of its own, the tab opens
 in the side panel of the capture page. Without a side panel (a page alone), the small
 viewer unfolds in place.
+
+Every `<vt-json>` of the site is made with `path="false"`: no *Copy path* bar under it.
+
+## Format JSON
+
+A source shown as text (`<vt-code>`) that may be JSON (a body whose mimetype is not
+JSON or that did not parse, posted data, the content of a resource) has a **Format
+JSON** button above it (`formatJsonButton()` in `js/components/json_view.js`). A click
+reads the text as JSON, then without an anti-XSSI prefix (`)]}'`, `for(;;);`) or a
+JSONP call around it; parsed, the viewer becomes a `<vt-json>` (Tree, and Raw
+indented), else the button says *Not valid JSON* (the error in its title). Not offered
+above 2 MiB (`FORMAT_JSON_MAX`): parsing and drawing more would freeze the page.
+A JSON already shown as a tree (`<vt-json>`: a JSON body, JSON posted data, the content
+of a resource) has the button too: it shows the JSON formatted (Raw, indented) and
+*Show as a tree* brings the tree back.

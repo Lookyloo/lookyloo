@@ -144,8 +144,9 @@ export.
 
 ## Search
 
-No search bar in the vitrine components (see *Headers of the vitrine
-components*); the waterfall keeps its own filters (type, text, third party).
+Only the JSON viewers (`<vt-json>`) and the sources (`<vt-code>`) keep their
+magnifier: a click opens their search (see *Headers of the vitrine components*); the
+waterfall keeps its own filters (type, text, third party).
 
 ## Images blurred at first
 
@@ -285,8 +286,8 @@ Every vitrine component of the node page keeps only its **Download** button, on 
 left (`setupCleanHeaders()` in `js/node_panel.js`, also for the components created
 later: exchange, bodies, JSON cells, whois dialog; CSS in `node-panel.css`):
 
-- no search, full screen, copy, blue dot, title or badge
-  (`search`, `fullscreen`, `copy`, `dot`, `badge` set to `false`;
+- no full screen, copy, blue dot, title or badge, no search except on `<vt-json>` and
+  `<vt-code>` (`KEEP_SEARCH`) (`search`, `fullscreen`, `copy`, `dot`, `badge` set to `false`;
   the title hidden with `::part(title)`, the toolbar first with `::part(toolbar)`);
 - the source of a body (`<vt-code>`) keeps its wrap toggle next to Download:
   wrapped at first, or one line per line of the source with a horizontal scroll;

@@ -32,7 +32,7 @@
       </dl>
       {% set nested = hit['entry'] | dictsort | selectattr('1', 'mapping') | list %}
       {% if nested %}
-      <vt-json class="lk-vitrine" view="tree" depth="1" max-height="320px" label="More on hashlookup">{{ dict(nested) | tojson }}</vt-json>
+      <vt-json class="lk-vitrine" view="tree" depth="1" path="false" max-height="320px" label="More on hashlookup">{{ dict(nested) | tojson }}</vt-json>
       {% endif %}
       <p class="lk-pivot-description">{{ render_icon('diagram-3') }} URLs of the capture with this file ({{ hit['nodes']|length }}):
         <span data-lk-copy="{{ hit['nodes'] | map(attribute='url') | join('\n') }}" title="Copy all the URLs"></span></p>

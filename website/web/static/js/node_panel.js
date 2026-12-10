@@ -9,7 +9,7 @@
 // Doc: doc/ui/node-panel.md
 import './components/vitrine.js';
 import { urlTree, queryCount } from './components/url_tree.js';
-import { jsonViewButton } from './components/json_view.js';
+import { jsonViewButton, formatJsonButton } from './components/json_view.js';
 import '../vendor/vitrine/esm/vt-tags.js';
 import '../vendor/vitrine/esm/vt-log.js';
 import '../vendor/vitrine/esm/vt-waterfall.js';
@@ -250,9 +250,12 @@ function showPosted(card, text) {
     }
     if (json === undefined || json === null || typeof json !== 'object') {
         viewer.content = text;
+        const format = formatJsonButton(viewer, text, `${card.dataset.urlnode}_posted`);
+        if (format) viewer.before(format);
         return;
     }
     const tree = document.createElement('vt-json');
+    tree.setAttribute('path', 'false'); // no Copy path bar
     tree.className = viewer.className;
     tree.dataset.lkComponent = 'posted';
     for (const [attribute, value] of [['variant', 'full'], ['view', 'tree'], ['search', ''], ['max-height', '32rem'],
@@ -261,6 +264,7 @@ function showPosted(card, text) {
     }
     tree.data = json;
     viewer.replaceWith(tree);
+    tree.before(formatJsonButton(tree));
 }
 
 async function loadExchange(card) {
@@ -375,6 +379,7 @@ function showBody(card, content) {
     if (json !== undefined) {
         // JSON: a tree whose objects and arrays fold, with copy, download, expand / collapse all
         const tree = document.createElement('vt-json');
+        tree.setAttribute('path', 'false'); // no Copy path bar
         tree.className = viewer.className;
         tree.dataset.lkComponent = 'body';
         for (const [attribute, value] of [['variant', 'full'], ['view', 'tree'], ['search', ''], ['max-height', '32rem'],
@@ -384,11 +389,15 @@ function showBody(card, content) {
         tree.data = json;
         viewer.replaceWith(tree);
         viewer = tree;
+        tree.before(formatJsonButton(tree));
     } else {
         if (language) viewer.setAttribute('language', language);
         viewer.setAttribute('download', `${name}.${{html: 'html', javascript: 'js', css: 'css', xml: 'xml'}[language] || 'txt'}`);
         const shown = splitLongLines(content.text, language);
         viewer.content = shown.text;
+        // Maybe JSON all the same (wrong mimetype, invalid, JSONP): try it on a click
+        const format = formatJsonButton(viewer, content.text, name);
+        if (format) viewer.before(format);
         if (shown.split) {
             // Said under the source: its copy and download have these line breaks too
             const note = document.createElement('p');
@@ -738,6 +747,7 @@ function cookieValue(value) {
             const data = JSON.parse(decoded);
             const wrap = style(el('div'), { display: 'flex', alignItems: 'flex-start', gap: '4px' });
             const tree = document.createElement('vt-json');
+            tree.setAttribute('path', 'false'); // no Copy path bar
             for (const [name, attr] of [['variant', 'simple'], ['view', 'tree'], ['max-height', '16rem'],
                                         ['label', decoded === text ? 'JSON' : 'JSON, URL-encoded']]) {
                 tree.setAttribute(name, attr);
@@ -972,6 +982,7 @@ function setupContentModal() {
             try {
                 const json = JSON.parse(text);
                 viewer = document.createElement('vt-json');
+                viewer.setAttribute('path', 'false'); // no Copy path bar
                 viewer.setAttribute('variant', 'full');
                 viewer.data = json;
             } catch {
@@ -981,12 +992,13 @@ function setupContentModal() {
                 viewer.content = text;
             }
             viewer.className = 'lk-vitrine';
+            const format = formatJsonButton(viewer, text, 'content');
             const download = document.createElement('a');
             download.className = 'btn btn-outline-secondary btn-sm lk-node-modal-download';
             download.href = contentUrl;
             download.textContent = 'Download the content';
             download.title = 'Download the content';
-            body.append(download, viewer);
+            body.append(download, ...(format ? [document.createElement('br'), format] : []), viewer);
         } catch {
             const error = document.createElement('p');
             error.className = 'lk-node-note';
@@ -1039,16 +1051,19 @@ function setupTableFit() {
 }
 
 // ---- Headers of the vitrine components: only the Download button (and the wrap toggle of a source), on the left ----
-// No search, full screen, filters, columns, density or shortcuts buttons, no blue dot,
+// The magnifier of a JSON or a source kept (KEEP_SEARCH): a click opens its search.
+// No search elsewhere, no full screen, filters, columns, density or shortcuts buttons, no blue dot,
 // title or badge (the CSS hides the title and puts the toolbar first: node-panel.css).
 // Copy: off, except where it also gives the copy buttons at the end of the rows (the
 // exchange, the cookies), whose header copy button is hidden by the CSS instead.
 const KEEP_ROW_COPY = new Set(['VT-HTTP', 'VT-COOKIES']);
 const NO_HEADER = new Set(['VT-STATS', 'VT-TAGS', 'VT-SKELETON', 'VT-GALLERY']);
 const NO_DOWNLOAD = new Set(['VT-DNS', 'VT-COOKIES']);
+const KEEP_SEARCH = new Set(['VT-JSON', 'VT-CODE']);
 function cleanHeader(node) {
     if (!node.tagName?.startsWith('VT-') || NO_HEADER.has(node.tagName)) return;
-    const off = ['search', 'fullscreen', 'dot', 'badge'];
+    const off = ['fullscreen', 'dot', 'badge'];
+    if (!KEEP_SEARCH.has(node.tagName)) off.push('search');
     if (!KEEP_ROW_COPY.has(node.tagName)) off.push('copy');
     // The funnel of a table is shown when its column menus or filters are on, or when it
     // has a filters attribute at all (even "false"): the simple preset (neither), no

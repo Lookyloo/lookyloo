@@ -41,6 +41,7 @@ export function jsonViewButton(data, title, inline = null) {
         // Built in the document of the panel: its own vt-json, not one of this frame
         const doc = (panel === window.lkSidePanel ? document : capturePage().document);
         const viewer = doc.createElement('vt-json');
+        viewer.setAttribute('path', 'false'); // no Copy path bar
         viewer.className = 'lk-vitrine';
         for (const [name, value] of [['variant', 'full'], ['view', 'tree'], ['search', ''],
                                      ['label', title || 'JSON'], ['download', 'value.json']]) {
@@ -48,6 +49,102 @@ export function jsonViewButton(data, title, inline = null) {
         }
         viewer.data = JSON.parse(JSON.stringify(data));
         panel.openView(title || 'JSON', viewer);
+    });
+    return button;
+}
+
+// "Format JSON" of a source shown as text (<vt-code>) that may be JSON: a body whose
+// mimetype is not JSON, posted data, the content of a resource, or JSON the browser could
+// not parse. A click tries: the text alone, then without an anti-XSSI prefix ()]}', for(;;);)
+// or a JSONP call around it; parsed, the viewer becomes a <vt-json> (Tree, and Raw indented).
+// Not done above FORMAT_JSON_MAX characters: parsing and drawing more freezes the page.
+export const FORMAT_JSON_MAX = 2 * 1024 * 1024;
+
+function lenientParse(text) {
+    const attempts = [text.trim()];
+    const noPrefix = attempts[0].replace(/^\)\]\}'?,?\s*|^for\s*\(\s*;\s*;\s*\)\s*;\s*|^while\s*\(\s*1\s*\)\s*;\s*/, '');
+    attempts.push(noPrefix);
+    const jsonp = noPrefix.match(/^[\w$.]+\s*\(([\s\S]*)\)\s*;?$/);
+    if (jsonp) attempts.push(jsonp[1]);
+    let error;
+    for (const attempt of attempts) {
+        try {
+            const value = JSON.parse(attempt);
+            if (value !== null && typeof value === 'object') return { value };
+        } catch (e) { error = e; }
+    }
+    return { error: error?.message || 'not a JSON object or array' };
+}
+
+// viewer: the <vt-code>; text: its source (as given, before any line was cut); name: the
+// file of the download. Returns the button (to put before the viewer), or null when the
+// text cannot be JSON
+function buttonStyle(button) {
+    Object.assign(button.style, {
+        display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '1px 8px', margin: '0 0 6px',
+        border: '1px solid var(--bs-border-color, #ccc)', borderRadius: '6px', background: 'transparent',
+        color: 'var(--lk-color-accent, #1D4ED8)', font: 'inherit', fontSize: '0.8rem', cursor: 'pointer',
+    });
+}
+
+function formatToggle(viewer) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'lk-json-format-button';
+    buttonStyle(button);
+    const update = () => {
+        const raw = viewer.getAttribute('view') === 'raw';
+        button.textContent = raw ? '{ } Show as a tree' : '{ } Format JSON';
+        button.title = raw ? 'Back to the tree of the JSON' : 'The JSON formatted: its source indented';
+    };
+    button.addEventListener('click', () => {
+        viewer.setAttribute('view', viewer.getAttribute('view') === 'raw' ? 'tree' : 'raw');
+        update();
+    });
+    update();
+    return button;
+}
+
+export function formatJsonButton(viewer, text, name = 'data') {
+    // Already a JSON viewer (<vt-json>): the button shows it formatted, the raw source
+    // indented, and back to the tree
+    if (viewer.localName === 'vt-json') return formatToggle(viewer);
+    if (typeof text !== 'string' || !/^\s*(\)\]\}|for\s*\(|while\s*\(|[\w$.]+\s*\(\s*)?[[{]/.test(text)) return null;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'lk-json-format-button';
+    Object.assign(button.style, {
+        display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '1px 8px', margin: '0 0 6px',
+        border: '1px solid var(--bs-border-color, #ccc)', borderRadius: '6px', background: 'transparent',
+        color: 'var(--lk-color-accent, #1D4ED8)', font: 'inherit', fontSize: '0.8rem', cursor: 'pointer',
+    });
+    const tooLarge = text.length > FORMAT_JSON_MAX;
+    button.textContent = tooLarge ? '{ } Too large to format' : '{ } Format JSON';
+    button.title = tooLarge
+        ? `Over ${FORMAT_JSON_MAX / 1024 / 1024} MiB: not formatted here (the page would freeze), download it instead`
+        : 'Read this text as JSON: a tree, and the raw source indented';
+    button.disabled = tooLarge;
+    if (tooLarge) button.style.cursor = 'not-allowed';
+    button.addEventListener('click', () => {
+        const { value, error } = lenientParse(text);
+        if (error) {
+            button.textContent = '{ } Not valid JSON';
+            button.title = `Could not read it as JSON: ${error}`;
+            button.disabled = true;
+            return;
+        }
+        const tree = document.createElement('vt-json');
+        tree.setAttribute('path', 'false'); // no Copy path bar
+        tree.className = viewer.className;
+        if (viewer.dataset.lkComponent) tree.dataset.lkComponent = viewer.dataset.lkComponent;
+        for (const [attribute, value_] of [['variant', 'full'], ['view', 'tree'], ['search', ''],
+                                           ['max-height', viewer.getAttribute('max-height') || '32rem'],
+                                           ['label', 'JSON (formatted)'], ['download', `${name}.json`]]) {
+            tree.setAttribute(attribute, value_);
+        }
+        tree.data = value;
+        viewer.replaceWith(tree);
+        button.remove();
     });
     return button;
 }
