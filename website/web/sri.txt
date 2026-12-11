@@ -18,7 +18,7 @@
     "css/components/loader.css": "o5XLUxX7QgY0mSC2uHM8dvWBkCipJ5uFMadbafMGo92hSV3flsQWPQj3f1r/IqmGOFXQci8lID+kHqEstNoMcA==",
     "css/components/node-panel.css": "GHluzA1AttzGFfKL7iGKiq+6QFwA2UHTBUCGFI8WI4dHarHuPElovXyfXgLnS7U1c/x0hjpm+SHVVUb/ObtFOA==",
     "css/components/page-header.css": "D6UsQqj4cakBtwNDrCtOLwGQx7XTuEzgwCsjrqJjIN7BJ1HAt/R0VFl3W+MNcj6OVR84/m2yKybi1KMW3VO+AA==",
-    "css/components/pivot.css": "o2Kvl2VKhRj6omQt0EvcUyO35IdW1VXbNS0NIbYaA8qp+YMVTTPrSbBiq7X04iiwEM2ilsyMyhaCxNV+SCxDiQ==",
+    "css/components/pivot.css": "GYYzZJKB2ssplRUsxGKx1/Fmvn+LlAyyvjm0YKGrJRrqIrfo/zwxy8UYE3mVaoTk1dLtCdPp0t0HoMPIr7OvLg==",
     "css/components/side-panel.css": "HeCYZvB3611JjB8MZAj6CP8uSq70T5rqNbZ3XXkpoCw9krfRSvo3Lzw+AbgC4DmNDoeufuoip9gODrHfYGRrog==",
     "css/components/site.css": "cn/yM06SYQGyjT8ttx2Itgl7erOFHqb7Yj0uS6oBdE9rr6V7rAJdhuZcqYT7aVaPi+FdppB3bXQWCWsTW0L/FQ==",
     "css/components/tag.css": "k4c9KXW87oVQOPbkRhuTS8W6wzkc9qSVa8IYGb3jSBSPH2kpeTlRygLoVlbbSGFtd0e6R08v09lM5wBW32EKBg==",
