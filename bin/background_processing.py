@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 import logging.config
 
@@ -10,6 +9,8 @@ from collections import Counter
 from datetime import date, timedelta, datetime
 from typing import Any
 from urllib.parse import urlparse
+
+import orjson
 
 from lacuscore import CaptureStatus as CaptureStatusCore
 from lookyloo import Lookyloo
@@ -126,8 +127,8 @@ class Processing(AbstractManager):
             to_store['by_frequency'].append({'os': platform_key,
                                              'browser': browser_key,
                                              'useragent': parsed_ua.string})
-        with self_generated_ua_file.open('w') as f:
-            json.dump(to_store, f, indent=2, default=serialize_to_json)
+        with self_generated_ua_file.open('wb') as f:
+            f.write(orjson.dumps(to_store, default=serialize_to_json))
 
         # Remove the UA / IP mapping.
         self.lookyloo.redis.delete(f'user_agents|{yesterday.isoformat()}')
@@ -234,11 +235,13 @@ class Processing(AbstractManager):
                     if cached := self.lookyloo.capture_cache(current_uuid, unsafe=True):
                         self.logger.debug(f'Found AssemblyLine response for {cached.uuid}: {entry}')
                         self.logger.debug(f'Ingest ID: {entry["ingest_id"]}, UUID: {entry["submission"]["metadata"]["lookyloo_uuid"]}')
-                        with (cached.capture_dir / 'assemblyline_ingest.json').open('w') as f:
-                            f.write(json.dumps(entry, indent=2, default=serialize_to_json))
+                        with (cached.capture_dir / 'assemblyline_ingest.json').open('wb') as f:
+                            f.write(orjson.dumps(entry, default=serialize_to_json))
 
         __counter_shutdown_force = 0
-        for cached in self.lookyloo.sorted_capture_cache(index_cut_time=cut_time, public=False, session_is_admin=True):
+        for cached in self.lookyloo.sorted_capture_cache(
+                self.lookyloo.get_recent_captures(public=False, since=cut_time),
+                public=False, session_is_admin=True):
             if cached.error:
                 continue
             __counter_shutdown_force += 1

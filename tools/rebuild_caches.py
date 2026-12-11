@@ -4,6 +4,8 @@ import csv
 import argparse
 import logging
 
+from datetime import datetime
+
 from lookyloo import Indexing, Lookyloo
 from lookyloo.helpers import get_captures_dir
 
@@ -33,7 +35,9 @@ def main() -> None:
             lookyloo.redis.hset('lookup_dirs', mapping=recent_uuids)  # type: ignore[arg-type]
 
     # This call will rebuild all the caches as needed.
-    lookyloo.sorted_capture_cache()
+    lookyloo.sorted_capture_cache(
+        lookyloo.get_recent_captures(public=False,
+                                     since=(datetime.now() - lookyloo.time_delta_on_index)))
 
 
 if __name__ == '__main__':
