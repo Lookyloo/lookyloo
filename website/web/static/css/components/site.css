@@ -58,6 +58,13 @@
   --lk-color-surface: #1E293D;
   --lk-color-surface-2: #26324A;
   --lk-tree-stripe: #2B3035;
+  /* Capture page in dark mode (css/tree.css): the tree background deeper than the cards,
+     the cards a step lighter with a clearer border */
+  --lk-tree-page-dark: #0F1626;
+  --lk-tree-stripe-dark: #141D30;
+  --lk-tree-dots-dark: #2A3650;
+  --lk-tree-card-dark: #223049;
+  --lk-tree-card-edge-dark: #3A4A68;
   --lk-color-ink: #E8ECF4;
   --lk-color-muted: #9AA6BD;
   /* Dark theme: a light favicon is seen, a dark one (black) is not */
