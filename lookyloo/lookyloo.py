@@ -1468,6 +1468,13 @@ class Lookyloo():
         d: str | bytes | BytesIO | None
         if 'downloaded_filename' in trusted_timestamps and 'downloaded_file' in trusted_timestamps:
             dl_success, dl_filename, dl_file_content = self.get_data(capture)
+        elif 'downloaded_filename' in trusted_timestamps:
+            logger.warning('Capture has a downloaded filename but no file content (weird, but happens).')
+            dl_success = False
+        elif 'downloaded_file' in trusted_timestamps:
+            logger.warning('Capture has a downloaded file but no file name (that should really not happen).')
+            dl_success = False
+
         if 'video_filename' in trusted_timestamps and 'video_file' in trusted_timestamps:
             video_success, video_filename, video_content = self.get_video(capture)
 
