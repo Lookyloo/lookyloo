@@ -26,7 +26,10 @@ height; the page starts under it.
   - **Actions**: re-capture, subsequent captures, monitoring; Organize
     (categories, unbookmark, mark as known: the former Extras menu); Share &
     export (visibility, MISP push, push to another Lookyloo).
-  - **Download**: full capture (zip), screenshot, HAR, forensic acquisition.
+  - **Download**: full capture (zip), screenshot, HAR, forensic acquisition (which also
+    gives the tree as a PNG: `lkTree.exportPNG` in `js/tree.js` copies the SVG with its
+    computed styles, sprite icons and images inlined, on the page background, so the
+    picture matches the theme and the folded branches).
   - **Admin** (logged in): rebuild, Ollama report, remove capture.
   - **Report suspicious capture** (when mail notification is on) and the
     manual (`?`).

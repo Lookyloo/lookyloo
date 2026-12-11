@@ -1082,3 +1082,80 @@ function update(root, computed_node_width=0) {
         opened_url = null;
     });
 })();
+
+// ---- The tree as a PNG (Download > Tree as an image): the SVG is copied with the
+// styles the page gives it (classes, theme tokens), its icons (sprite) and images
+// inlined, drawn on a canvas, downloaded. What is shown: the folded branches stay folded.
+const EXPORT_STYLES = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray',
+                       'stroke-linecap', 'opacity', 'filter', 'font-family', 'font-size', 'font-weight',
+                       'letter-spacing', 'text-transform', 'visibility', 'display'];
+const toDataURL = (url) => fetch(url).then(r => r.blob()).then(blob => new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.readAsDataURL(blob);
+}));
+async function exportTreePNG() {
+    const source = main_svg.node();
+    const copy = source.cloneNode(true);
+    // Styles: the computed ones, element by element (same order in both trees)
+    const originals = [source, ...source.querySelectorAll('*')];
+    const copies = [copy, ...copy.querySelectorAll('*')];
+    originals.forEach((element, index) => {
+        const style = getComputedStyle(element);
+        copies[index].setAttribute('style', EXPORT_STYLES.map(name => `${name}:${style.getPropertyValue(name)}`).join(';'));
+    });
+    // Icons of the sprite: their shapes in place of the <use>
+    const sprite_text = await fetch(ICON_SPRITE).then(r => r.text()).catch(() => '');
+    const sprite = new DOMParser().parseFromString(sprite_text, 'image/svg+xml');
+    copy.querySelectorAll('use').forEach(use => {
+        const id = (use.getAttribute('href') || use.getAttribute('xlink:href') || '').split('#')[1];
+        const symbol = id && sprite.getElementById(id);
+        if (!symbol) { use.remove(); return; }
+        const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        [...symbol.childNodes].forEach(child => group.appendChild(document.importNode(child, true)));
+        use.replaceWith(group);
+    });
+    // Images (icons of the content): as data: URIs, an SVG drawn as an image loads nothing
+    const cache = new Map();
+    for (const image of copy.querySelectorAll('image')) {
+        const href = image.getAttribute('href');
+        if (!href || href.startsWith('data:')) continue;
+        if (!cache.has(href)) cache.set(href, await toDataURL(href).catch(() => ''));
+        image.setAttribute('href', cache.get(href));
+    }
+    // Only the tree, with a margin, on the background of the page
+    const box = node_container.node().getBBox();
+    const pad = 24;
+    const view = {x: box.x + margin.left - pad, y: box.y + margin.top - pad, width: box.width + pad * 2, height: box.height + pad * 2};
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    copy.setAttribute('viewBox', `${view.x} ${view.y} ${view.width} ${view.height}`);
+    copy.querySelector('#tree-background-rect')?.remove();
+    const background = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    background.setAttribute('x', view.x); background.setAttribute('y', view.y);
+    background.setAttribute('width', view.width); background.setAttribute('height', view.height);
+    background.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+    copy.insertBefore(background, copy.firstChild);
+    // Twice the size, within what a canvas can hold
+    const scale = Math.min(2, 16000 / Math.max(view.width, view.height));
+    const width = Math.round(view.width * scale), height = Math.round(view.height * scale);
+    copy.setAttribute('width', width);
+    copy.setAttribute('height', height);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], {type: 'image/svg+xml'}));
+    try {
+        const img = new Image();
+        await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = url; });
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(png);
+        link.download = `${treeUUID}_tree.png`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+window.lkTree.exportPNG = exportTreePNG;
