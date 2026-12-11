@@ -2651,6 +2651,8 @@ def tree(tree_uuid: str, node_uuid: str | None=None) -> Response | str | Werkzeu
         meta = lookyloo.get_meta(capture)
         # Get a potential favicon, if it exists
         mime_favicon, b64_potential_favicon = lookyloo.get_potential_favicons(capture, all_favicons=False, for_datauri=True)
+        # Its SHA-512, as in the favicon index: "Other captures with it" in the favicon dialog of the tree
+        favicon_sha512 = hashlib.sha512(base64.b64decode(b64_potential_favicon)).hexdigest() if b64_potential_favicon else ''
         hostnode_to_highlight = None
         if node_uuid:
             try:
@@ -2702,6 +2704,7 @@ def tree(tree_uuid: str, node_uuid: str | None=None) -> Response | str | Werkzeu
                                screenshot_thumbnail=b64_thumbnail, page_title=capture.title if hasattr(capture, 'title') else '',
                                favicon=b64_potential_favicon,
                                mime_favicon=mime_favicon,
+                               favicon_sha512=favicon_sha512,
                                screenshot_size=screenshot_size,
                                meta=meta, enable_mail_notification=enable_mail_notification,
                                notification_require_reply_to=notification_require_reply_to,

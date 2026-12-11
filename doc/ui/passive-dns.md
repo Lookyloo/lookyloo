@@ -15,7 +15,7 @@ API can be used, a self-hosted one for instance.
 
 ## The tables
 
-A vitrine table, shown directly (not folded), `pdns_table(query, live)` of
+A vitrine table, `pdns_table(query, live)` of
 `macros/pdns.html`, filled by `js/components/pdns.js` (loaded by `layouts/main.html`; it
 loads vitrine only when such a table is on the page, also in panels opened later) from
 `/pdns_records/<query>?live=1` (`pdns_records` in `website/web/__init__.py`): the records
@@ -40,6 +40,10 @@ Where: the **DNS** tab of the details of a node (last, after the chain of CNAMEs
 and the queries of Lookyloo), the page of a hostname and of an IP, and Capture › Historical
 lookups (`live=False`: the last lookup kept by the module for each hostname of the
 redirects).
+On the pages of a hostname and of an IP the section is folded
+(`pivot_section(..., folded=True)` of `macros/investigate.html`, a `<details>`): a busy
+value has hundreds of records, the captures with it would be far below. Its title opens
+it; the table is filled on load all the same.
 
 The former DataTables table (`CIRCL_pdns_table`, `POST /tables/CIRCL_pdns_table/<q>`) is
 no longer used by these pages. In it, the hostname of an A / AAAA record was the link to

@@ -26,7 +26,10 @@ height; the page starts under it.
   - **Actions**: re-capture, subsequent captures, monitoring; Organize
     (categories, unbookmark, mark as known: the former Extras menu); Share &
     export (visibility, MISP push, push to another Lookyloo).
-  - **Download**: full capture (zip), screenshot, HAR, forensic acquisition.
+  - **Download**: full capture (zip), screenshot, HAR, forensic acquisition (which also
+    gives the tree as a PNG: `lkTree.exportPNG` in `js/tree.js` copies the SVG with its
+    computed styles, sprite icons and images inlined, on the page background, so the
+    picture matches the theme and the folded branches).
   - **Admin** (logged in): rebuild, Ollama report, remove capture.
   - **Report suspicious capture** (when mail notification is on) and the
     manual (`?`).
@@ -60,6 +63,9 @@ it explains (`data-key`: the keys of `icon_list()` in `js/tree.js`).
   the summary shows the number of matching nodes. "Clear the filter" resets it.
 - The filter is applied again after a node is expanded or collapsed.
 - Nodes are only dimmed, never removed: the tree keeps its shape.
+- The signals show the icon and colour of their chip on the nodes
+  (`.lk-legend-signal`, the fifth item of each entry of `tree/legend.html`); the
+  kinds of content keep their image. "Only known content" (`legitimate`) has an entry.
 
 ## Zoom and drag
 
@@ -117,23 +123,36 @@ Each host node is a card drawn by `drawNode()` (`js/tree.js`), styled in
 `css/tree.css` with the `--lk-*` tokens only: the same code for light and dark
 mode, no colour set by JavaScript.
 
-- **Card** (`.node_data > rect.lk-node-card`): the hostname (Unicode; the
-  punycode under it, in small), the number of URLs in a pill, then one icon per
-  kind of content with its count (`NODE_ICONS`, the keys of the legend).
-  The card is a button: a click or Enter opens the details of the node
-  ([node-panel.md](node-panel.md)); it is outlined on hover and on keyboard focus.
-- **Badges** after the content (`.lk-node-badge`, Bootstrap icons of the
-  sprite of `render_icon`): unencrypted requests (`#insecure_image`), known
-  malicious (`#malicious_image`, red), only known content (`#known_image`),
-  only empty responses (`#empty_image`).
+- **Card** (`.node_data > rect.lk-node-card`, rounded, a light shadow): a round
+  host mark (`.lk-node-mark`: a lock when every request is HTTPS, a globe in the
+  warning colour when some are plain HTTP, with a tooltip), the hostname (Unicode;
+  the punycode under it, in small), the number of URLs in a pill, then one row of
+  chips. The card is a button: a click or Enter opens the details of the node
+  ([node-panel.md](node-panel.md)); on hover and keyboard focus it rises (a deeper
+  shadow) with an accent edge.
+- **Chips** (`drawChip()`, `.lk-node-icon`): first the **signals**, what is worth
+  a look, the most serious first (`nodeSignals()`): known malicious
+  (`#malicious_image`), executable, downloaded file, POST, unknown content, lost
+  redirect, WebSocket (`NODE_SIGNAL_KEYS`), unencrypted requests
+  (`#insecure_image`), only known content (`#known_image`). Each has a Bootstrap
+  icon, a word, its count and its colour (`.is-danger` filled red, `.is-warning`,
+  `.is-info`, `.is-success`). Then the **kinds of content** (`NODE_ICONS`, the
+  keys of the legend), neutral, with their image and count (`#icons_<key>`).
 - **Bookmark** (instance setting `enable_bookmark`): a flag button; a
   bookmarked card is tinted with the accent colour (`g.node.is-bookmarked`,
   `setBookmark()`; `NodeHighlight()`, `UnbookmarkHostNode()`,
   `UnbookmarkAllNodes()` are kept).
 - **Final page** (the node holding the page shown at the end of the capture):
-  accent border, the thumbnail of the screenshot under the card
-  (`#screenshot_thumbnail`, blurred like the screenshot, a click opens it) and
-  the favicon.
+  accent border, and a small panel attached under the card by a short line
+  (`.lk-node-final-panel`): the thumbnail of the screenshot (`#screenshot_thumbnail`,
+  rounded, blurred like the screenshot, a click opens it), the favicon on a tile
+  (`.lk-node-favicon`, with the backdrop of `favicon_contrast.js` when it is too
+  light or too dark) and "Final page". A click on the favicon opens it in large
+  (`showFavicon()`, `.lk-favicon-dialog`) with Other captures with it
+  (`favicon_sha512` from the `tree` route), All the favicons of the page, and Download.
+- **Dark mode**: the background of the capture page is deeper than the cards and
+  the cards a step lighter, so the nodes stand out (tokens `--lk-tree-*-dark` in
+  `css/components/site.css`).
 - **Fold button** on the right edge (`.lk-node-toggle`): `−` when the children
   are shown; filled, with `+<number of children>`, when they are folded.
   Keyboard: Tab then Enter.
@@ -142,7 +161,7 @@ mode, no colour set by JavaScript.
 - **Locate in tree** (`LocateNode()`, `js/tree_modals.js`): the node is
   scrolled into view and its card pulses three times (`g.node.is-located`;
   a thicker border only with reduced motion). It used to draw a blinking arrow.
-- Links between the nodes (`path.link`) and the box *triggered from a previous
+- Links between the nodes (`path.link`: thin, rounded ends) and the box *triggered from a previous
   capture* (`.lk-tree-parent`) are themed too.
 
 The IDs and classes other code relies on are kept: `#node_<uuid>`, `g.node`,

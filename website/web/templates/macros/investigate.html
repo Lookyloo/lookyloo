@@ -95,9 +95,18 @@
 </section>
 {%- endmacro %}
 
-{% macro pivot_section(title, icon_name='info-circle') -%}
+{# folded=True: a <details>, closed until its title is clicked (a long table that would
+   push the captures below it out of sight, like the Passive DNS) #}
+{% macro pivot_section(title, icon_name='info-circle', folded=False) -%}
+{% if folded %}
+<details class="lk-pivot-section lk-pivot-section-folded">
+  <summary class="lk-pivot-section-title">{{ render_icon(icon_name) }} {{ title }}{{ render_icon('chevron-down') }}</summary>
+  {{ caller() }}
+</details>
+{% else %}
 <section class="lk-pivot-section">
   <h2 class="lk-pivot-section-title">{{ render_icon(icon_name) }} {{ title }}</h2>
   {{ caller() }}
 </section>
+{% endif %}
 {%- endmacro %}
