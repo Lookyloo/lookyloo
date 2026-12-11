@@ -2,7 +2,7 @@ from lookyloo import Lookyloo
 import calendar
 import datetime
 from urllib.parse import urlparse
-from typing import Dict, Any, Union, Set, List
+from typing import Any
 
 lookyloo = Lookyloo()
 
@@ -24,7 +24,9 @@ def uniq_domains(uniq_urls: list[str]) -> set[str]:
     return domains
 
 
-for cache in lookyloo.sorted_capture_cache():
+for cache in lookyloo.sorted_capture_cache(
+        lookyloo.get_recent_captures(public=False,
+                                     since=(datetime.datetime.now() - lookyloo.time_delta_on_index))):
     date = cache.timestamp
     if date.year not in stats:
         stats[date.year] = {}

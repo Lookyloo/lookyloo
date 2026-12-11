@@ -673,48 +673,37 @@ class Lookyloo():
         else:
             return self.redis.zrevrangebyscore('recent_captures', _before, _since)
 
-    def sorted_capture_cache(self, capture_uuids: Iterable[str] | None=None,
+    def sorted_capture_cache(self, capture_uuids: Iterable[str] | Iterable[tuple[str, float]], /,
                              cached_captures_only: bool=True,
-                             index_cut_time: datetime | None=None,
                              public: bool=True,
                              *, session_known_private: dict[str, str] | None=None,
-                             session_is_admin: bool=False) -> list[CaptureCache]:
+                             session_is_admin: bool=False,
+                             search: str | None=None,
+                             max_length: int | None = None) -> list[CaptureCache]:
         '''Get all the captures in the cache, sorted by timestamp (new -> old).
         By default, this method will only return the captures that are currently cached.'''
-        # Make sure we do not try to load archived captures that would still be in 'lookup_dirs'
-        cut_time = (datetime.now() - timedelta(days=self.archive_in_days - 1))
-        if index_cut_time:
-            if index_cut_time < cut_time:
-                index_cut_time = cut_time
-        else:
-            index_cut_time = cut_time
-
-        if capture_uuids is None:
-            capture_uuids = self.get_recent_captures(public=public, since=index_cut_time)
-            # NOTE: we absolutely have to respect the cached_captures_only setting and
-            #       never overwrite it. This method is called to display the index
-            #       and if we try to display everything, including the non-cached entries,
-            #       the index can get stuck building a lot of captures
-            # cached_captures_only = False
-        elif capture_uuids:
-            # someone requested a list of uuids. If the request was done with cached_captures_only=False
-            # they should be build below, but sometimes it takes too long for the UI and it fails
-            # adding them in lazy background build means they will be processed soon-ish
-            # and be ready for a subsequent request
-            self.redis.sadd('lazy_background_build', *capture_uuids)
-
-        if not capture_uuids:
-            # No recent captures on the instance
-            return []
+        # NOTE: we absolutely have to respect the cached_captures_only setting and
+        #       never overwrite it. This method is called to display the index
+        #       and if we try to display everything, including the non-cached entries,
+        #       the index can get stuck building a lot of captures
 
         all_cache: list[CaptureCache] = []
+        to_build: list[str] = []
 
-        for uuid in capture_uuids:
+        for _uuid in capture_uuids:
+            if isinstance(_uuid, tuple):
+                # from a zscan, the score is always there
+                uuid = _uuid[0]
+            else:
+                uuid = _uuid
             try:
                 if session_is_admin:
                     c = self.capture_cache(uuid, unsafe=True, quick=cached_captures_only)
                 else:
                     c = self.capture_cache(uuid, seed=session_known_private.get(uuid) if session_known_private else None, quick=cached_captures_only)
+                if search and not c.search(search):
+                    # skip capture.
+                    continue
                 if hasattr(c, 'timestamp'):
                     all_cache.append(c)
                 else:
@@ -723,12 +712,26 @@ class Lookyloo():
                 self.logger.info(f'Skipping {uuid}, not in cache (ongoing?).')
             except NotCached:
                 self.logger.info(f'Skipping {uuid}, not cached yet.')
+                # the caller requested a list of uuids but cached_captures_only is true
+                # so we just skip it for performance reason but add it in the list
+                # to cache at some point in the future.
+                to_build.append(uuid)
             except LookylooPrivateCapture:
                 self.logger.warning(f'Skipping {uuid}: Private capture.')
             except Exception as e:
                 self.logger.warning(f'Skipping {uuid}: {e}.')
+            if search and max_length is not None and len(all_cache) > max_length:
+                # searching scans a key and by the time we get at least the number of entries
+                # to render (offset * limit + padding), we can break. No need to get all the UUIDs.
+                # NOTE: a user clicking on the very last page might be a bit confused
+                # because some captures aren't cached, so they're not shown, but it is
+                # better than a timeout exception.
+                break
 
-        all_cache.sort(key=operator.attrgetter('timestamp'), reverse=True)
+        if to_build:
+            self.redis.sadd('lazy_background_build', *to_build)
+        if all_cache:
+            all_cache.sort(key=operator.attrgetter('timestamp'), reverse=True)
         return all_cache
 
     def get_lacus_info(self) -> dict[str, dict[str, Any]]:

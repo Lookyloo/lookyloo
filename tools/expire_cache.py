@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-from datetime import timedelta
+from datetime import timedelta, datetime
 
 from redis import Redis
 
@@ -13,7 +13,10 @@ time_delta_on_index = timedelta(days=get_config('generic', 'archive'))
 
 lookyloo = Lookyloo()
 
-for cc in lookyloo.sorted_capture_cache(cached_captures_only=False):
+for cc in lookyloo.sorted_capture_cache(
+        lookyloo.get_recent_captures(public=False,
+                                     since=(datetime.now() - lookyloo.time_delta_on_index)),
+        cached_captures_only=False):
     redis_cache.expire(str(cc.capture_dir), int(time_delta_on_index.total_seconds()) * 2)
 
 

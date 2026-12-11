@@ -679,15 +679,20 @@ def _get_body_hash_investigator(body_hash: str, offset: int | None=None, limit: 
     '''Returns all the captures related to a hash (sha512), used in the web interface.'''
     total = get_indexing(flask_login.current_user).get_captures_body_hash_count(body_hash)
     if search:
-        cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-            [uuid for uuid, _ in get_indexing(flask_login.current_user).scan_captures_body_hash(body_hash)],
-            cached_captures_only=False,
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
+        cached_captures = [*lookyloo.sorted_capture_cache(
+            get_indexing(flask_login.current_user).scan_captures_body_hash(body_hash),
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+            search=search,
+            max_length=max_length,
             session_known_private=session['known_private'],
-            session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+            session_is_admin=flask_login.current_user.is_authenticated)]
     else:
         cached_captures = lookyloo.sorted_capture_cache(
             get_indexing(flask_login.current_user).get_captures_body_hash(body_hash=body_hash, offset=offset, limit=limit),
-            cached_captures_only=False,
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
     captures = []
@@ -728,15 +733,20 @@ def get_hostname_investigator(hostname: str, offset: int | None=None, limit: int
     '''Returns all the captures loading content from that hostname, used in the web interface.'''
     total = get_indexing(flask_login.current_user).get_captures_hostname_count(hostname)
     if search:
-        cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-            [uuid for uuid, _ in get_indexing(flask_login.current_user).scan_captures_hostname(hostname)],
-            cached_captures_only=False,
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
+        cached_captures = [*lookyloo.sorted_capture_cache(
+            get_indexing(flask_login.current_user).scan_captures_hostname(hostname),
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+            search=search,
+            max_length=max_length,
             session_known_private=session['known_private'],
-            session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+            session_is_admin=flask_login.current_user.is_authenticated)]
     else:
         cached_captures = lookyloo.sorted_capture_cache(
             get_indexing(flask_login.current_user).get_captures_hostname(hostname=hostname, offset=offset, limit=limit),
-            cached_captures_only=False,
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
     _captures = [(cache, get_indexing(flask_login.current_user).get_capture_hostname_nodes(cache.uuid, hostname)) for cache in cached_captures]
@@ -757,15 +767,20 @@ def get_domain_investigator(domain: str, offset: int | None=None, limit: int | N
     '''Returns all the captures loading content from that domain, used in the web interface.'''
     total = get_indexing(flask_login.current_user).get_captures_domain_count(domain)
     if search:
-        cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-            [uuid for uuid, _ in get_indexing(flask_login.current_user).scan_captures_domain(domain)],
-            cached_captures_only=False,
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
+        cached_captures = [*lookyloo.sorted_capture_cache(
+            get_indexing(flask_login.current_user).scan_captures_domain(domain),
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+            search=search,
+            max_length=max_length,
             session_known_private=session['known_private'],
-            session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+            session_is_admin=flask_login.current_user.is_authenticated)]
     else:
         cached_captures = lookyloo.sorted_capture_cache(
             get_indexing(flask_login.current_user).get_captures_domain(domain=domain, offset=offset, limit=limit),
-            cached_captures_only=False,
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
     _captures = [(cache, get_indexing(flask_login.current_user).get_capture_domain_nodes(cache.uuid, domain)) for cache in cached_captures]
@@ -786,15 +801,20 @@ def get_tld_investigator(tld: str, offset: int | None=None, limit: int | None=No
     '''Returns all the captures loading content from that tld, used in the web interface.'''
     total = get_indexing(flask_login.current_user).get_captures_tld_count(tld)
     if search:
-        cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-            [uuid for uuid, _ in get_indexing(flask_login.current_user).scan_captures_tld(tld)],
-            cached_captures_only=False,
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
+        cached_captures = [*lookyloo.sorted_capture_cache(
+            get_indexing(flask_login.current_user).scan_captures_tld(tld),
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+            search=search,
+            max_length=max_length,
             session_known_private=session['known_private'],
-            session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+            session_is_admin=flask_login.current_user.is_authenticated)]
     else:
         cached_captures = lookyloo.sorted_capture_cache(
             get_indexing(flask_login.current_user).get_captures_tld(tld=tld, offset=offset, limit=limit),
-            cached_captures_only=False,
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
     _captures = [(cache, get_indexing(flask_login.current_user).get_capture_tld_nodes(cache.uuid, tld)) for cache in cached_captures]
@@ -815,15 +835,20 @@ def get_ip_investigator(ip: str, offset: int | None=None, limit: int | None=None
     '''Returns all the captures loading content from that ip, used in the web interface.'''
     total = get_indexing(flask_login.current_user).get_captures_ip_count(ip)
     if search:
-        cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-            [uuid for uuid, _ in get_indexing(flask_login.current_user).scan_captures_ip(ip)],
-            cached_captures_only=False,
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
+        cached_captures = [*lookyloo.sorted_capture_cache(
+            get_indexing(flask_login.current_user).scan_captures_ip(ip),
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+            search=search,
+            max_length=max_length,
             session_known_private=session['known_private'],
-            session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+            session_is_admin=flask_login.current_user.is_authenticated)]
     else:
         cached_captures = lookyloo.sorted_capture_cache(
             get_indexing(flask_login.current_user).get_captures_ip(ip=ip, offset=offset, limit=limit),
-            cached_captures_only=False,
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
     _captures = [(cache, get_indexing(flask_login.current_user).get_capture_ip_nodes(cache.uuid, ip)) for cache in cached_captures]
@@ -913,15 +938,20 @@ def get_url_investigator(url: str, offset: int | None=None, limit: int | None=No
     '''Returns all the captures loading content from that url, used in the web interface.'''
     total = get_indexing(flask_login.current_user).get_captures_url_count(url)
     if search:
-        cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-            [uuid for uuid, _ in get_indexing(flask_login.current_user).scan_captures_url(url)],
-            cached_captures_only=False,
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
+        cached_captures = [*lookyloo.sorted_capture_cache(
+            get_indexing(flask_login.current_user).scan_captures_url(url),
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+            search=search,
+            max_length=max_length,
             session_known_private=session['known_private'],
-            session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+            session_is_admin=flask_login.current_user.is_authenticated)]
     else:
         cached_captures = lookyloo.sorted_capture_cache(
             get_indexing(flask_login.current_user).get_captures_url(url=url, offset=offset, limit=limit),
-            cached_captures_only=False,
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
     _captures = [(cache.tree, cache.uuid, cache.title, cache.redirects[-1], cache.timestamp, get_indexing(flask_login.current_user).get_capture_url_nodes(cache.uuid, url)) for cache in cached_captures]
@@ -942,15 +972,20 @@ def get_cookie_name_investigator(cookie_name: str, offset: int | None=None, limi
     '''Returns all the captures related to a cookie name entry, used in the web interface.'''
     total = get_indexing(flask_login.current_user).get_captures_cookie_name_count(cookie_name)
     if search:
-        cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-            [uuid for uuid, _ in get_indexing(flask_login.current_user).scan_captures_cookies_name(cookie_name)],
-            cached_captures_only=False,
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
+        cached_captures = [*lookyloo.sorted_capture_cache(
+            get_indexing(flask_login.current_user).scan_captures_cookies_name(cookie_name),
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+            search=search,
+            max_length=max_length,
             session_known_private=session['known_private'],
-            session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+            session_is_admin=flask_login.current_user.is_authenticated)]
     else:
         cached_captures = lookyloo.sorted_capture_cache(
             get_indexing(flask_login.current_user).get_captures_cookies_name(cookie_name=cookie_name, offset=offset, limit=limit),
-            cached_captures_only=False,
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
     _captures = [(cache.tree, cache.uuid, cache.title, cache.redirects[-1], cache.timestamp, get_indexing(flask_login.current_user).get_capture_cookie_name_nodes(cache.uuid, cookie_name)) for cache in cached_captures]
@@ -971,15 +1006,20 @@ def get_identifier_investigator(identifier_type: str, identifier: str, offset: i
     '''Returns all the captures related to an identifier, by type'''
     total = get_indexing(flask_login.current_user).get_captures_identifier_count(identifier_type, identifier)
     if search:
-        cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-            [uuid for uuid, _ in get_indexing(flask_login.current_user).scan_captures_identifier(identifier_type, identifier)],
-            cached_captures_only=False,
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
+        cached_captures = [*lookyloo.sorted_capture_cache(
+            get_indexing(flask_login.current_user).scan_captures_identifier(identifier_type, identifier),
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+            search=search,
+            max_length=max_length,
             session_known_private=session['known_private'],
-            session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+            session_is_admin=flask_login.current_user.is_authenticated)]
     else:
         cached_captures = lookyloo.sorted_capture_cache(
             get_indexing(flask_login.current_user).get_captures_identifier(identifier_type=identifier_type, identifier=identifier, offset=offset, limit=limit),
-            cached_captures_only=False,
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
     return total, [(cache.uuid, cache.title, cache.redirects[-1], cache.timestamp,
@@ -991,15 +1031,20 @@ def get_capture_hash_investigator(hash_type: str, h: str, offset: int | None=Non
     '''Returns all the captures related to a capture hash (such has domhash)'''
     total = get_indexing(flask_login.current_user).get_captures_hash_type_count(hash_type, h)
     if search:
-        cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-            [uuid for uuid, _ in get_indexing(flask_login.current_user).scan_captures_hash_type(hash_type, h)],
-            cached_captures_only=False,
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
+        cached_captures = [*lookyloo.sorted_capture_cache(
+            get_indexing(flask_login.current_user).scan_captures_hash_type(hash_type, h),
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+            search=search,
+            max_length=max_length,
             session_known_private=session['known_private'],
-            session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+            session_is_admin=flask_login.current_user.is_authenticated)]
     else:
         cached_captures = lookyloo.sorted_capture_cache(
             get_indexing(flask_login.current_user).get_captures_hash_type(hash_type=hash_type, h=h, offset=offset, limit=limit),
-            cached_captures_only=False,
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
     return total, [(cache.uuid, cache.title, cache.redirects[-1], cache.timestamp,
@@ -1011,15 +1056,20 @@ def get_favicon_investigator(favicon_sha512: str, offset: int | None=None, limit
     '''Returns all the captures related to a cookie name entry, used in the web interface.'''
     total = get_indexing(flask_login.current_user).get_captures_favicon_count(favicon_sha512)
     if search:
-        cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-            [uuid for uuid, _ in get_indexing(flask_login.current_user).scan_captures_favicon(favicon_sha512)],
-            cached_captures_only=False,
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
+        cached_captures = [*lookyloo.sorted_capture_cache(
+            get_indexing(flask_login.current_user).scan_captures_favicon(favicon_sha512),
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+            search=search,
+            max_length=max_length,
             session_known_private=session['known_private'],
-            session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+            session_is_admin=flask_login.current_user.is_authenticated)]
     else:
         cached_captures = lookyloo.sorted_capture_cache(
             get_indexing(flask_login.current_user).get_captures_favicon(favicon_sha512=favicon_sha512, offset=offset, limit=limit),
-            cached_captures_only=False,
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
     return total, [(cache.uuid, cache.title, cache.redirects[-1], cache.timestamp,
@@ -1031,15 +1081,20 @@ def get_hhh_investigator(hhh: str, offset: int | None=None, limit: int | None=No
     '''Returns all the captures related to a cookie name entry, used in the web interface.'''
     total = get_indexing(flask_login.current_user).get_captures_hhhash_count(hhh)
     if search:
-        cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-            [uuid for uuid, _ in get_indexing(flask_login.current_user).scan_captures_hhhash(hhh)],
-            cached_captures_only=False,
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
+        cached_captures = [*lookyloo.sorted_capture_cache(
+            get_indexing(flask_login.current_user).scan_captures_hhhash(hhh),
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+            search=search,
+            max_length=max_length,
             session_known_private=session['known_private'],
-            session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+            session_is_admin=flask_login.current_user.is_authenticated)]
     else:
         cached_captures = lookyloo.sorted_capture_cache(
             get_indexing(flask_login.current_user).get_captures_hhhash(hhh, offset=offset, limit=limit),
-            cached_captures_only=False,
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
 
@@ -1061,15 +1116,20 @@ def get_cloudflare_ns_investigator(cloudflare_ns: str, offset: int | None=None, 
     '''Returns all the captures related to an identifier, by type'''
     total = get_indexing(flask_login.current_user).get_captures_cloudflare_ns_count(cloudflare_ns)
     if search:
-        cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-            [uuid for uuid, _ in get_indexing(flask_login.current_user).scan_captures_cloudflare_ns(cloudflare_ns)],
-            cached_captures_only=False,
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
+        cached_captures = [*lookyloo.sorted_capture_cache(
+            get_indexing(flask_login.current_user).scan_captures_cloudflare_ns(cloudflare_ns),
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+            search=search,
+            max_length=max_length,
             session_known_private=session['known_private'],
-            session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+            session_is_admin=flask_login.current_user.is_authenticated)]
     else:
         cached_captures = lookyloo.sorted_capture_cache(
             get_indexing(flask_login.current_user).get_captures_cloudflare_ns(cloudflare_ns_key=cloudflare_ns, offset=offset, limit=limit),
-            cached_captures_only=False,
+            cached_captures_only=False if flask_login.current_user.is_authenticated else True,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
     return total, [(cache.uuid, cache.title, cache.redirects[-1], cache.timestamp,
@@ -4154,37 +4214,37 @@ def get_index(offset: int, limit: int, public: bool=True, show_error: bool=False
         total = get_indexing(flask_login.current_user).get_captures_category_count(category)
         if search:
             # get all the *recent* captures in that category, then filter
-            cached_captures = [capture for capture in lookyloo.sorted_capture_cache(
-                [*get_indexing(flask_login.current_user).get_captures_category(category)],
-                public=public, cached_captures_only=False,
+            cached_captures = [*lookyloo.sorted_capture_cache(
+                get_indexing(flask_login.current_user).scan_captures_category(category),
+                public=public, cached_captures_only=False, search=search,
                 session_known_private=session['known_private'],
-                session_is_admin=flask_login.current_user.is_authenticated) if capture.search(search)]
+                session_is_admin=flask_login.current_user.is_authenticated)]
             total_filtered = len(cached_captures)
             cached_captures = cached_captures[offset: offset + limit]
         else:
             # get the subset of captures in that category only (faster)
             cached_captures = lookyloo.sorted_capture_cache(
-                get_indexing(flask_login.current_user).get_captures_category(
-                    category,
-                    offset=offset,
-                    limit=limit),
-                public=public, cached_captures_only=False,
+                get_indexing(flask_login.current_user).get_captures_category(category, offset=offset, limit=limit),
+                public=public,
+                cached_captures_only=False if flask_login.current_user.is_authenticated else True,
                 session_known_private=session['known_private'],
                 session_is_admin=flask_login.current_user.is_authenticated)
     else:
         # We want to filter the captures on the index
         cut_time = (datetime.now() - lookyloo.time_delta_on_index)
+        recent_captures = lookyloo.get_recent_captures(public=public, since=cut_time)
+        total = len(recent_captures)
         cached_captures = lookyloo.sorted_capture_cache(
-            public=public, cached_captures_only=True, index_cut_time=cut_time,
+            recent_captures, public=public, search=search,
             session_known_private=session['known_private'],
             session_is_admin=flask_login.current_user.is_authenticated)
         if not show_error:
             cached_captures = [cached for cached in cached_captures if not cached.error]
-        total = len(cached_captures)
-
         if search:
-            cached_captures = [capture for capture in cached_captures if capture.search(search)]
             total_filtered = len(cached_captures)
+        else:
+            total_filtered = total
+
         cached_captures = cached_captures[offset: offset + limit]
     return total, total_filtered, [(cache.uuid, cache.title, cache.redirects, cache.timestamp,
                                     'private' if cache.private else 'unlisted' if cache.no_index else 'public')
@@ -4272,6 +4332,9 @@ def post_table(table_name: str, value: str='') -> Response:
     draw = request.form.get('draw', type=int)
     start = request.form.get('start', type=int)
     length = request.form.get('length', type=int)
+    if not flask_login.current_user.is_authenticated and length is not None and length > 100:
+        # unless the user is authenticated, the max length is 100.
+        length = 100
     search = request.form.get('search[value]', type=str)
     captures: list[tuple[str, str, datetime, str, str]] | list[tuple[str, str, str, datetime, list[tuple[str, str]]]] | list[tuple[str, str, str, datetime, str]] | list[tuple[str, str, list[str], datetime, str]]
     to_append: dict[str, int | str | list[str] | dict[str, str] | dict[str, Markup] | Collection[str]]

@@ -1434,6 +1434,9 @@ class Indexing():
     def reindex_categories_capture(self, capture_uuid: str) -> None:
         self.redis.srem('indexed_categories', capture_uuid)
 
+    def scan_captures_category(self, category: str) -> Iterator[tuple[str, float]]:
+        yield from self.redis.zscan_iter(f'catrgories|{category}|captures')
+
     # ###### Cloudflare NS ######
 
     @property
