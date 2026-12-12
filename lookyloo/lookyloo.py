@@ -1825,6 +1825,10 @@ class Lookyloo():
         '''Get the console entries of the capture'''
         return self._get_raw(capture, 'console_messages.json', all_files=False)
 
+    def get_javascript_context(self, capture: CaptureCache) -> tuple[bool, BytesIO]:
+        '''Get the javascript context of the capture'''
+        return self._get_raw(capture, 'javascript_context.json', all_files=False)
+
     def get_last_url_in_address_bar(self, capture: CaptureCache) -> str | None:
         '''Get the URL in the address bar at the end of the capture'''
         success, file = self._get_raw(capture, 'last_redirect.txt', all_files=False)
@@ -2216,6 +2220,9 @@ class Lookyloo():
         cm_success, d = self.get_console_messages(capture)
         if cm_success:
             to_return['console_messages'] = orjson.loads(d.getvalue())
+        js_success, d = self.get_javascript_context(capture)
+        if js_success:
+            to_return['javascript_context'] = orjson.loads(d.getvalue())
         return to_return
 
     def get_misp_occurrences(self, capture: CaptureCache, /, as_admin: bool,
@@ -2437,6 +2444,7 @@ class Lookyloo():
         potential_favicons: set[bytes] | None = None
         trusted_timestamps: dict[str, str] | None = None
         console_messages: list[dict[str, str | int | float]] | None = None
+        javascript_context: dict[str, str] | None = None
         categories: list[str] | None = None
         private: bool = False
         uuid: str | None = None
@@ -2511,6 +2519,8 @@ class Lookyloo():
                     trusted_timestamps = orjson.loads(lookyloo_capture.read(filename).decode())
                 elif filename.endswith('0.console_messages.json'):
                     console_messages = orjson.loads(lookyloo_capture.read(filename).decode())
+                elif filename.endswith('0.javascript_context.json'):
+                    javascript_context = orjson.loads(lookyloo_capture.read(filename).decode())
                 elif filename.endswith('capture_settings.json'):
                     _capture_settings = orjson.loads(lookyloo_capture.read(filename))
                     try:
@@ -2557,6 +2567,7 @@ class Lookyloo():
                                potential_favicons=potential_favicons,
                                trusted_timestamps=trusted_timestamps if trusted_timestamps else None,
                                console_messages=console_messages if console_messages else None,
+                               javascript_context=javascript_context if javascript_context else None,
                                categories=categories if categories else None)
             return uuid, messages
 
@@ -2575,6 +2586,7 @@ class Lookyloo():
                       potential_favicons: set[bytes] | None=None,
                       trusted_timestamps: dict[str, str] | None=None,
                       console_messages: list[dict[str, str | int | float]] | None=None,
+                      javascript_context: dict[str, str] | None=None,
                       auto_report: bool | AutoReportSettings | None = None,
                       monitor_capture: MonitorCaptureSettings | None = None,
                       categories: list[str] | None=None
@@ -2696,6 +2708,10 @@ class Lookyloo():
         if console_messages:
             with (dirpath / '0.console_messages.json').open('wb') as _ce:
                 _ce.write(orjson.dumps(console_messages))
+
+        if javascript_context:
+            with (dirpath / '0.javascript_context.json').open('wb') as _ce:
+                _ce.write(orjson.dumps(javascript_context))
 
         if auto_report:
             # autoreport needs to be triggered once the tree is build

@@ -1,0 +1,27 @@
+{% from 'bootstrap5/utils.html' import render_icon %}
+{% from "macros/panel.html" import panel_header, panel_empty %}
+{% from "partials/capture_panels_assets.html" import panel_styles, panel_scripts with context %}
+
+{% if from_popup %}
+{% extends "layouts/page.html" %}
+{% block title %}Javascript Context{% endblock %}
+{% block styles %}{{ super() }}{{ panel_styles() }}{% endblock %}
+{% block scripts %}{{ super() }}{{ panel_scripts() }}{% endblock %}
+{% endif %}
+
+{% block content %}
+<div class="lk-panel">
+  {{ panel_header('Capture', 'Javascript context',
+                  'The Javascript context at the end of the capture. For now, the clipboard content',
+                  icon_name='terminal', from_popup=from_popup,
+                  share_url=url_for('javascript_context', tree_uuid=tree_uuid, from_popup=True, seed=seed),
+                  capture_url=url_for('tree', tree_uuid=tree_uuid, seed=seed)) }}
+  {% if not js_context %}
+    {{ panel_empty('No Javascript context', 'The page does not have anything notable in the context.', icon_name='terminal') }}
+  {% else %}
+    <vt-json class="lk-vitrine" id="javascriptContext" label="Javascript context ({{ js_context|length }})">
+      {{ js_context | tojson }}
+    </vt-json>
+  {% endif %}
+</div>
+{% endblock %}

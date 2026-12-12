@@ -1785,6 +1785,19 @@ def console_messages(tree_uuid: str) -> str:
                            messages=messages, log_lines=log_lines, from_popup=from_popup)
 
 
+@app.route('/tree/<uuid:tree_uuid>/javascript_context', methods=['GET'])
+def javascript_context(tree_uuid: str) -> str:
+    from_popup = True if (request.args.get('from_popup') and request.args.get('from_popup') == 'True') else False
+    capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
+    success, javascript_context = lookyloo.get_javascript_context(capture)
+    if success and javascript_context and javascript_context.getvalue():
+        js_context = orjson.loads(javascript_context.getvalue())
+    else:
+        js_context = ""
+    return render_template('tree/modals/javascript_context.html', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid),
+                           js_context=js_context, from_popup=from_popup)
+
+
 @app.route('/tree/<uuid:tree_uuid>/misp_lookup', methods=['GET'])
 def web_misp_lookup_view(tree_uuid: str) -> str | WerkzeugResponse | Response:
     if not lookyloo.misps.available:
