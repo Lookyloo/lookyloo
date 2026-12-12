@@ -841,6 +841,20 @@ class CaptureConsoleMessages(Resource):  # type: ignore[misc]
         return make_response({'error': 'No console messages'}, 404)
 
 
+@api.route('/json/<uuid:capture_uuid>/javascript_context')
+@api.doc(description='Get the javascript context at the end of the capture.',
+         params={'capture_uuid': 'The UUID of the capture'})
+class CaptureJavascriptContext(Resource):  # type: ignore[misc]
+
+    @api.param('seed', '[Private Capture] The seed allowing to access the capture')  # type: ignore[untyped-decorator]
+    def get(self, capture_uuid: str) -> Response:
+        cache = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
+        success, javascript_context = lookyloo.get_javascript_context(cache)
+        if success and javascript_context and javascript_context.getvalue():
+            return make_response(orjson.loads(javascript_context.getvalue()))
+        return make_response({'error': 'No console messages'}, 404)
+
+
 @api.route('/json/<uuid:capture_uuid>/report')
 @api.doc(description='Reports the url by sending an email to the investigation team',
          params={'capture_uuid': 'The UUID of the capture'})

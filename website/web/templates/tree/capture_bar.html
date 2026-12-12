@@ -73,6 +73,7 @@
           {{ menu_item('detailsModal', 'Details & statistics', 'info-circle', title='How the capture was made, and the capture in numbers') }}
           {{ menu_item('storageStateModal', 'Storage state', 'database', url_for('storage_state', tree_uuid=tree_uuid, seed=seed), 'The storage state at the end of the capture') }}
           {{ menu_item('consoleMessagesModal', 'Console messages', 'terminal', url_for('console_messages', tree_uuid=tree_uuid, seed=seed), 'The messages in the debug console during the capture') }}
+          {{ menu_item('javascriptContextModal', 'Javascript Context', 'terminal', url_for('javascript_context', tree_uuid=tree_uuid, seed=seed), 'The Javascript Context at the end of the capture') }}
           {% if has_downloads %}
           {{ menu_item('downloadsModal', 'Downloads', 'download', url_for('downloads', tree_uuid=tree_uuid, seed=seed), 'The file(s) downloaded during the capture') }}
           {% endif %}
