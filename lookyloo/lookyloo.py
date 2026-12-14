@@ -103,12 +103,8 @@ class Lookyloo():
     # The max uncompressed size for an compressed Lookyloo export we load on the instance.
     MAX_TOTAL_UNCOMPRESSED_SIZE = 1000 * 1024 * 1024  # 1G
 
-    def __init__(self, cache_max_size: int | None=None) -> None:
-        '''Initialize lookyloo.
-        :param cache_max_size: The maximum size of the cache. Alows to display captures metadata without getting it from redis
-                               This cache is *not* useful for background indexing or pickle building, only for the front end.
-                               So it should always be None *unless* we're running the background processes.
-        '''
+    def __init__(self) -> None:
+        '''Initialize lookyloo.'''
         self.logger = logging.getLogger(f'{self.__class__.__name__}')
         self.logger.setLevel(get_config('generic', 'loglevel'))
         self.user_agents = UserAgents()
@@ -226,7 +222,7 @@ class Lookyloo():
         self.context = Context()
         self.logger.info('Context initialized.')
         self.logger.info('Initializing index...')
-        self._captures_index = CapturesIndex(self.redis, self.context, maxsize=cache_max_size)
+        self._captures_index = CapturesIndex(self.redis, self.context)
         self.logger.info('Index initialized.')
 
         self.magicdb = MagicDb()
@@ -862,9 +858,7 @@ class Lookyloo():
         return lacus_status
 
     def uuid_exists_in_cache(self, capture_uuid: str) -> bool:
-        """If true, the capture is know, and ready"""
-        if capture_uuid in self._captures_index.cached_captures:
-            return True
+        """If true, the capture is know, and ready to render"""
         if self.redis.hexists('lookup_dirs', capture_uuid):
             return True
         if self.redis.hexists('lookup_dirs_archived', capture_uuid):

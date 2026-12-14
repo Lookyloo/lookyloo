@@ -30,7 +30,7 @@ class BackgroundBuildCaptures(AbstractManager):
 
     def __init__(self, recent_only: bool=True, loglevel: int | None=None):
         super().__init__(loglevel)
-        self.lookyloo = Lookyloo(cache_max_size=1)
+        self.lookyloo = Lookyloo()
         if recent_only:
             self.script_name = 'background_build_captures'
             self.captures_dir = get_captures_dir()
