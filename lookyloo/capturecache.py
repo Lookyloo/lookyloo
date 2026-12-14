@@ -14,7 +14,6 @@ import signal
 import sys
 import time
 
-from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 from functools import _CacheInfo as CacheInfo
 from pathlib import Path
@@ -177,13 +176,11 @@ def serialize_sets(obj: Any) -> Any:
 
 class CapturesIndex():
 
-    def __init__(self, redis: Redis, contextualizer: Context | None=None, maxsize: int | None=None) -> None:  # type: ignore[type-arg]
+    def __init__(self, redis: Redis, contextualizer: Context | None=None) -> None:  # type: ignore[type-arg]
         self.logger = logging.getLogger(f'{self.__class__.__name__}')
         self.logger.setLevel(get_config('generic', 'loglevel'))
         self.redis = redis
         self.contextualizer = contextualizer
-        self.__cache_max_size = maxsize
-        self.__cache: dict[str, CaptureCache] = OrderedDict()
         self.timeout = get_config('generic', 'max_tree_create_time')
         self.expire_cache_sec = int(timedelta(days=get_config('generic', 'archive')).total_seconds()) * 2
 
@@ -218,13 +215,7 @@ class CapturesIndex():
         else:
             self.logger.info('Cloudflare ready')
 
-    @property
-    def cached_captures(self) -> set[str]:
-        return set(self.__cache.keys())
-
     def capture_is_private(self, uuid: str) -> bool:
-        if uuid in self.__cache:
-            return self.__cache[uuid].private
         capture_dir = self._get_capture_dir(uuid)
         if self.redis.exists(capture_dir):
             # The capture is in the cache, if private is set, it is private
@@ -233,18 +224,12 @@ class CapturesIndex():
         return (Path(capture_dir) / 'private').exists()
 
     def reload_cache(self, uuid: str) -> None:
-        if uuid in self.__cache:
-            self.redis.delete(str(self.__cache[uuid].capture_dir))
-            del self.__cache[uuid]
-        else:
-            capture_dir = self._get_capture_dir(uuid)
-            self.redis.delete(capture_dir)
+        capture_dir = self._get_capture_dir(uuid)
+        self.redis.delete(capture_dir)
 
     def remove_pickle(self, uuid: str) -> None:
         if capture_dir := self._get_capture_dir(uuid):
             remove_pickle_tree(Path(capture_dir))
-        if uuid in self.__cache:
-            del self.__cache[uuid]
 
     def check_seed(self, uuid: str, seed: str | None) -> bool:
         if seed and self.redis.get(f'seed:{seed}') == uuid:
@@ -284,16 +269,12 @@ class CapturesIndex():
         return True
 
     def rebuild_all(self) -> None:
-        for uuid, cache in self.__cache.items():
-            remove_pickle_tree(cache.capture_dir)
         self.redis.flushdb()
-        self.__cache = {}
 
     def lru_cache_status(self) -> CacheInfo:
         return load_pickle_tree.cache_info()
 
     def cache_clear(self) -> None:
-        self.__cache.clear()
         load_pickle_tree.cache_clear()
 
     def _get_capture_cache(self, uuid: str, seed: str | None, unsafe: bool=False) -> CaptureCache:
@@ -305,10 +286,6 @@ class CapturesIndex():
             if cache.tree_ready:
                 return cache
             # Pickle is missing, rebuild what needs to be rebuilt
-
-        if self.__cache_max_size is not None and len(self.__cache) > self.__cache_max_size:
-            # Make sure the cache doesn't grow forever
-            self.__cache.popitem()
 
         capture_dir = self._get_capture_dir(uuid)
         c = asyncio.run(self._set_capture_cache(capture_dir))
@@ -322,41 +299,40 @@ class CapturesIndex():
         * It doesn't check if the pickle is there
         """
         logger = LookylooCacheLogAdapter(self.logger, {'uuid': uuid})
-        if uuid not in self.__cache:
-            # try to initialize it in the dict from redis but *not* from disk
-            try:
-                capture_dir = self._get_capture_dir(uuid)
-            except UUIDMissingInCache:
-                logger.info('Unable to get CaptureCache (unknown UUID), not ready yet.')
-                return None
-            except MissingCaptureDirectory:
-                logger.warning('Unable to get CaptureCache (missing capture directory)')
-                return None
+        # try to initialize it in the dict from redis but *not* from disk
+        try:
+            capture_dir = self._get_capture_dir(uuid)
+        except UUIDMissingInCache:
+            logger.info('Unable to get CaptureCache (unknown UUID), not ready yet.')
+            return None
+        except MissingCaptureDirectory:
+            logger.warning('Unable to get CaptureCache (missing capture directory)')
+            return None
 
-            try:
-                if cached := self.redis.hgetall(capture_dir):
-                    self.__cache[uuid] = CaptureCache(cached)
-            except LookylooException as e:
-                logger.error(f'Capture broken: {e}')
-            except Exception as e:
-                logger.error(f'Unable to get CaptureCache (unexpected exception): {e}')
+        try:
+            if cached := self.redis.hgetall(capture_dir):
+                c = CaptureCache(cached)
+            else:
+                self.redis.sadd('lazy_background_build', uuid)
+                # not cached in redis, might be loadable from disk
+                return None
+        except LookylooException as e:
+            logger.error(f'Capture broken: {e}')
+            return None
+        except Exception as e:
+            logger.error(f'Unable to get CaptureCache (unexpected exception): {e}')
+            return None
 
-        if c := self.__cache.get(uuid):
-            self.redis.expire(str(c.capture_dir), self.expire_cache_sec)
-            if not unsafe and c.private and not self.check_seed(uuid, seed):
-                raise LookylooPrivateCapture(f'Private capture, seed required (or login) for {uuid}.')
-            return c
-        self.redis.sadd('lazy_background_build', uuid)
-        return None
+        self.redis.expire(str(c.capture_dir), self.expire_cache_sec)
+        if not unsafe and c.private and not self.check_seed(uuid, seed):
+            raise LookylooPrivateCapture(f'Private capture, seed required (or login) for {uuid}.')
+        return c
 
     def _get_capture_dir(self, uuid: str) -> str:
         # Try to get from the recent captures cache in redis
         if capture_dir := self.redis.hget('lookup_dirs', uuid):
             if os.path.exists(capture_dir):
                 return capture_dir
-            else:
-                # if it is in the cache, pop it out, it needs to be re-cached (best case, it's archived)
-                self.__cache.pop(uuid, None)
             # The capture was either removed or archived, cleaning up
             p = self.redis.pipeline()
             p.hdel('lookup_dirs', uuid)
@@ -369,9 +345,6 @@ class CapturesIndex():
         if capture_dir := self.redis.hget('lookup_dirs_archived', uuid):
             if os.path.exists(capture_dir):
                 return capture_dir
-            else:
-                # if it is in the cache, pop it out
-                self.__cache.pop(uuid, None)
             # The capture was removed, remove the UUID
             self.redis.hdel('lookup_dirs_archived', uuid)
             self.redis.delete(capture_dir)
