@@ -13,7 +13,7 @@ from redis import Redis
 
 from lookyloo import Indexing
 from lookyloo.default import AbstractManager, get_config, get_socket_path
-from lookyloo.helpers import remove_pickle_tree
+from lookyloo.helpers import remove_pickle_tree, load_pickle_tree
 from lookyloo.exceptions import TreeNeedsRebuild
 
 
@@ -51,6 +51,9 @@ class BackgroundIndexer(AbstractManager):
         if self._check_indexes(self.lookup_dirs):
             self._check_indexes('lazy_index')
         self.force_reindex(quick=True)
+
+        # Do not keep the cached pickles across loops.
+        load_pickle_tree.cache_clear()
 
     def force_reindex(self, quick: bool=True) -> None:
         to_force_reindex = self.indexing.redis.hlen('lazy_force_reindex')

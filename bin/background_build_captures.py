@@ -148,6 +148,7 @@ class BackgroundBuildCaptures(AbstractManager):
                 self.logger.error(e)
             if to_process <= 0:
                 break
+
         # Don't need the cache in this class.
         self.lookyloo.clear_tree_cache()
 
