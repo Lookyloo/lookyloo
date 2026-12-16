@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +16,7 @@ configs: dict[str, dict[str, Any]] = {}
 logger = logging.getLogger('Helpers')
 
 
-@lru_cache(64)
+@cache
 def get_homedir() -> Path:
     if not os.environ.get(env_global_name):
         # Try to open a .env file in the home directory if it exists.
@@ -36,7 +36,7 @@ Run the following command (assuming you run the code from the clonned repository
     return Path(os.environ[env_global_name])
 
 
-@lru_cache(64)
+@cache
 def load_configs(path_to_config_files: str | Path | None=None) -> None:
     global configs
     if configs:
@@ -63,7 +63,7 @@ def load_configs(path_to_config_files: str | Path | None=None) -> None:
             configs[path.stem] = json.load(_c)
 
 
-@lru_cache(64)
+@cache
 def get_config(config_type: str, entry: str | None=None, quiet: bool=False) -> Any:
     """Get an entry from the given config_type file. Automatic fallback to the sample file"""
     if not configs:

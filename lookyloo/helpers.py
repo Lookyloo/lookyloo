@@ -112,38 +112,38 @@ def get_resources_hashes(har2tree_container: CrawledTree | HostNode | URLNode) -
     return all_ressources_hashes
 
 
-@lru_cache
+@cache
 def get_taxonomies() -> Taxonomies:
     return Taxonomies()
 
 
-@lru_cache
+@cache
 def get_captures_dir() -> Path:
     capture_dir = get_homedir() / 'scraped'
     safe_create_dir(capture_dir)
     return capture_dir
 
 
-@lru_cache
+@cache
 def get_archived_captures_dir() -> Path:
     capture_dir = get_homedir() / 'archived_captures'
     safe_create_dir(capture_dir)
     return capture_dir
 
 
-@lru_cache
+@cache
 def get_email_template() -> str:
     with (get_homedir() / 'config' / 'email.tmpl').open() as f:
         return f.read()
 
 
-@lru_cache
+@cache
 def get_tt_template() -> str:
     with (get_homedir() / 'config' / 'tt_readme.tmpl').open() as f:
         return f.read()
 
 
-@lru_cache
+@cache
 def get_error_screenshot() -> Image.Image:
     error_img: Path = get_homedir() / 'website' / 'web' / 'static' / 'images' / 'ui' / 'error_screenshot.png'
     return Image.open(error_img)
@@ -188,7 +188,7 @@ def make_dirs_list(root_dir: Path) -> list[Path]:
     return directories
 
 
-@lru_cache
+@lru_cache(1024)
 def make_ts_from_dirname(dirname: str) -> datetime:
     try:
         return datetime.strptime(dirname, '%Y-%m-%dT%H:%M:%S.%f')
@@ -349,7 +349,7 @@ def uniq_domains(uniq_urls: list[str]) -> set[str]:
     return domains
 
 
-@lru_cache(64)
+@cache
 def get_useragent_for_requests() -> str:
     return f'Lookyloo / {version("lookyloo")}'
 
@@ -454,7 +454,7 @@ class ParsedUserAgent(UserAgent):
         return f'OS: {self.platform} - Browser: {self.browser} {self.version} - UA: {self.string}'
 
 
-@lru_cache(64)
+@cache
 def load_user_config(username: str) -> dict[str, Any] | None:
     if any(c in punctuation for c in username):
         # The username is invalid. This should never happen, but let's be safe.
