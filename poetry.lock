@@ -1560,14 +1560,15 @@ trio = ["trio (>=0.34)"]
 wmi = ["wmi (>=1.5.1) ; sys_platform == \"win32\""]
 
 [[package]]
-name = "esprima"
-version = "4.0.1"
-description = "ECMAScript parsing infrastructure for multipurpose analysis in Python"
+name = "esprima2"
+version = "6.0.0"
+description = "high-performance javascript parser, tokenizer and lexical analyser"
 optional = false
-python-versions = "*"
+python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "esprima-4.0.1.tar.gz", hash = "sha256:08db1a876d3c2910db9cfaeb83108193af5411fc3a3a66ebefacd390d21323ee"},
+    {file = "esprima2-6.0.0-py3-none-any.whl", hash = "sha256:0596fae544e0a9d7a07b1243ee9e9016b568812c20f9a06cb8f85bbb7c2ef443"},
+    {file = "esprima2-6.0.0.tar.gz", hash = "sha256:3a4f045a7171b1027ae770d4b28caf55f987f133436d569d52e221ae313d9f83"},
 ]
 
 [[package]]
@@ -2239,17 +2240,17 @@ files = [
 
 [[package]]
 name = "html-to-markdown"
-version = "4.0.3"
+version = "4.1.0"
 description = "High-performance HTML to Markdown converter"
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "html_to_markdown-4.0.3-cp311-abi3-macosx_15_0_arm64.whl", hash = "sha256:e1989a94b2aa367766a8991c0fbf29ea3e31f5cfc71352f9fa252ef40e13227b"},
-    {file = "html_to_markdown-4.0.3-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:e016d6b3cdfcb928207c3f9e14e0d0f5d0154e19f4fe6c989e3a8077bfc20613"},
-    {file = "html_to_markdown-4.0.3-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:86eb7a172e2a33daa8b05285a79e6d13d15056fd30e5880646e1b4ec6daf00b8"},
-    {file = "html_to_markdown-4.0.3-cp311-abi3-win_amd64.whl", hash = "sha256:9294c9657fe57df3603f2675aec938bae8aa9148f2ab26dff5b6ece23cbf5ffe"},
-    {file = "html_to_markdown-4.0.3.tar.gz", hash = "sha256:9f5393d7ed9874aae983208565ea4f1d69b1298b04543f8a81d96add654c1a1e"},
+    {file = "html_to_markdown-4.1.0-cp311-abi3-macosx_15_0_arm64.whl", hash = "sha256:de154965a3a2936e100c3c59c63f00f57b181174f8ee856b93c56403ce87e272"},
+    {file = "html_to_markdown-4.1.0-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:51024ebb1ccf697f180e1898c7b459c3fa4f49ea601d851039e191347cde58a9"},
+    {file = "html_to_markdown-4.1.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:0a02e25210068147c27cfe4259a607a94e7ddbe8c7cdaca04b25acc7e6ef6958"},
+    {file = "html_to_markdown-4.1.0-cp311-abi3-win_amd64.whl", hash = "sha256:acb9ff5c0d3b5d158b98cae63959f93b2c35112f90a3a19fd66ea61bc3cf36a9"},
+    {file = "html_to_markdown-4.1.0.tar.gz", hash = "sha256:9138474daaf255ff3b056f6baf2217ca2b644a99b37706fccd89b76a4afe31e0"},
 ]
 
 [[package]]
@@ -2798,14 +2799,14 @@ files = [
 
 [[package]]
 name = "lookyloo-models"
-version = "0.5.1"
+version = "0.5.2"
 description = "All the Pydantic models used across Lookyloo"
 optional = false
 python-versions = "<4,>=3.11"
 groups = ["main"]
 files = [
-    {file = "lookyloo_models-0.5.1-py3-none-any.whl", hash = "sha256:63af66a65fa3d988f6a156dec3110b8200331432bbae567176fbf104a56e8e91"},
-    {file = "lookyloo_models-0.5.1.tar.gz", hash = "sha256:521619298dbfb3b271c630ea4677a7e0a8f44edbb06e708d2585a75e21dd30a5"},
+    {file = "lookyloo_models-0.5.2-py3-none-any.whl", hash = "sha256:43a89b6e7cc1139a2665550c7a410765ea90fa432ce2a755d6ef7c961d59f565"},
+    {file = "lookyloo_models-0.5.2.tar.gz", hash = "sha256:5b68bbf92511ea24ae53e3527fb8bac1f8d4730d0c47127af213e7a7209f912d"},
 ]
 
 [package.dependencies]
@@ -4045,14 +4046,14 @@ xmp = ["defusedxml"]
 
 [[package]]
 name = "platformdirs"
-version = "4.14.10"
+version = "4.15.1"
 description = "A small Python package for determining appropriate platform-specific dirs, e.g. a `user data dir`."
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "platformdirs-4.14.10-py3-none-any.whl", hash = "sha256:07e98f10d92bf06a67da3ed7c0ddaf972b44d2325294e42e63bf7ac56eb98207"},
-    {file = "platformdirs-4.14.10.tar.gz", hash = "sha256:4c3da89ceb5c706064290a7c1e38bda618f8efeeecb10b738312a35ed6d9e2f0"},
+    {file = "platformdirs-4.15.1-py3-none-any.whl", hash = "sha256:0240841bd188c9faa801d410c660650f3996f9e88c630ac94a3e7d9649f0b630"},
+    {file = "platformdirs-4.15.1.tar.gz", hash = "sha256:37a065fca59e22cfaa8774a1782e1583323c7675f6c2561f69a015d6669f6251"},
 ]
 
 [[package]]
@@ -5431,14 +5432,14 @@ unidecode = ["Unidecode (>=1.1.1)"]
 
 [[package]]
 name = "python-socketio"
-version = "5.19.1"
+version = "5.20.0"
 description = "Socket.IO server and client for Python"
 optional = false
 python-versions = ">=3.8"
 groups = ["main"]
 files = [
-    {file = "python_socketio-5.19.1-py3-none-any.whl", hash = "sha256:8b5d9a5aea96b5a49fa60052bcc3fa209a3a5fe322d6b097a5f26d53d23f450f"},
-    {file = "python_socketio-5.19.1.tar.gz", hash = "sha256:e89c43430d3e01d3705b773aed9b83fc2beca939d2e81ff0c5cd5bb50cf1a7b3"},
+    {file = "python_socketio-5.20.0-py3-none-any.whl", hash = "sha256:e4237184d9c0b528583f78efac9192c4597b9e8aba9c516a546635241dc4e73c"},
+    {file = "python_socketio-5.20.0.tar.gz", hash = "sha256:095733dc7d6812ca26befdcaba3972c54c882675fd2bfc428cc6e66bbbe38194"},
 ]
 
 [package.dependencies]
@@ -6604,18 +6605,18 @@ dev = ["hypothesis", "pre-commit", "pytest", "pytest-cov", "pytest-socket", "ruf
 
 [[package]]
 name = "urllib3"
-version = "2.8.0"
+version = "2.8.1"
 description = "HTTP library with thread-safe connection pooling, file post, and more."
 optional = false
 python-versions = ">=3.10"
 groups = ["main", "dev"]
 files = [
-    {file = "urllib3-2.8.0-py3-none-any.whl", hash = "sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3"},
-    {file = "urllib3-2.8.0.tar.gz", hash = "sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63"},
+    {file = "urllib3-2.8.1-py3-none-any.whl", hash = "sha256:12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435"},
+    {file = "urllib3-2.8.1.tar.gz", hash = "sha256:e7d3300530d62cdca7358781619e2d9ec169098e948ec0a2c5bef45b652f6b95"},
 ]
 
 [package.extras]
-brotli = ["brotli (>=1.2.0) ; platform_python_implementation == \"CPython\"", "brotlicffi (>=1.2.0.0) ; platform_python_implementation != \"CPython\""]
+brotli = ["brotli (>=1.2.0) ; platform_python_implementation == \"CPython\"", "brotlicffi (>=1.2.1.0) ; platform_python_implementation != \"CPython\""]
 h2 = ["h2 (>=4,<5)"]
 socks = ["pysocks (>=1.5.6,!=1.5.7,<2.0)"]
 zstd = ["backports-zstd (>=1.0.0) ; python_version < \"3.14\""]
@@ -7030,4 +7031,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.16"
-content-hash = "f17df6e08a68de18aff4ea4d2eaaf94b88865189f722e279661241eddbe49bb5"
+content-hash = "8b95d5ccf29d3773db3d1d8122dec7de379d0213403c0d612338c9108e8ac6a5"
