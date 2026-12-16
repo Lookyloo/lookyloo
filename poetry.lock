@@ -2914,14 +2914,14 @@ files = [
 
 [[package]]
 name = "lookyloo-models"
-version = "0.5.4"
+version = "0.5.5"
 description = "All the Pydantic models used across Lookyloo"
 optional = false
 python-versions = "<4,>=3.11"
 groups = ["main"]
 files = [
-    {file = "lookyloo_models-0.5.4-py3-none-any.whl", hash = "sha256:cc45f49a0e92d3d722f7957cd5af9f037c38344cfbdb856426842fee9586ba24"},
-    {file = "lookyloo_models-0.5.4.tar.gz", hash = "sha256:add5bfa1a70790042f4fbe8ce209ca9214363009f569ef7af4b498017cabd75d"},
+    {file = "lookyloo_models-0.5.5-py3-none-any.whl", hash = "sha256:cb69051e04c5d00c956a97131d453fefd5e777dff2b07ebecef4dda15d9fb0c6"},
+    {file = "lookyloo_models-0.5.5.tar.gz", hash = "sha256:eb96281a0513dcb40a1638e26167c989f23c5dc18c3fce9bb613d83034185a57"},
 ]
 
 [package.dependencies]
@@ -7174,4 +7174,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.16"
-content-hash = "598ac0e142868c95dff73335ddebcfafcf352319dee991b427d4bdbd45ab447a"
+content-hash = "ba319cea8b86e1ee61bce50f16565a39dacd57e2c1e82ce7417be0573eeb906a"
