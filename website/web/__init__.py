@@ -9,6 +9,7 @@ import functools
 import gzip
 import hashlib
 import http
+import json
 import ipaddress
 import logging
 import logging.config
@@ -17,7 +18,7 @@ import re
 import time
 
 import markdown
-import orjson
+import meteorjson
 
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -1306,7 +1307,7 @@ def urlnode_exchange(tree_uuid: str, node_uuid: str) -> Response:
         else:
             post_data = entry['request'].setdefault('postData', {})
             try:
-                post_data['text'] = orjson.dumps(urlnode.posted_data).decode()
+                post_data['text'] = meteorjson.dumps(urlnode.posted_data).decode()
             except TypeError as e:
                 app.logger.warning(f'Unable to json dump the POST: {e}')
                 post_data['text'] = base64.b64encode(urlnode.posted_data).decode()
@@ -1714,7 +1715,7 @@ def storage_state(tree_uuid: str) -> str:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     success, storage_file = lookyloo.get_storage_state(capture)
     if success and storage_file and storage_file.getvalue():
-        storage = orjson.loads(storage_file.getvalue())
+        storage = meteorjson.loads(storage_file.getvalue())
         if 'cookies' in storage:
             # insert the frequency
             for cookie in storage['cookies']:
@@ -1766,7 +1767,7 @@ def console_messages(tree_uuid: str) -> str:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     success, console_messages = lookyloo.get_console_messages(capture)
     if success and console_messages and console_messages.getvalue():
-        messages = orjson.loads(console_messages.getvalue())
+        messages = meteorjson.loads(console_messages.getvalue())
     # JSON lines for the vitrine <vt-log> of the panel (js/capture_panels.js): the
     # level from the console type (kept as a field), the source as fields
     levels = {'error': 'error', 'assert': 'error', 'warning': 'warn', 'warn': 'warn', 'info': 'info',
@@ -1791,7 +1792,7 @@ def javascript_context(tree_uuid: str) -> str:
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
     success, javascript_context = lookyloo.get_javascript_context(capture)
     if success and javascript_context and javascript_context.getvalue():
-        js_context = orjson.loads(javascript_context.getvalue())
+        js_context = meteorjson.loads(javascript_context.getvalue())
     else:
         js_context = ""
     return render_template('tree/modals/javascript_context.html', tree_uuid=tree_uuid, seed=session['known_private'].get(tree_uuid),
@@ -1848,13 +1849,14 @@ def misp_tag_option(tag: dict[str, Any]) -> dict[str, Any]:
 
 
 # NOTE: Makes sure the webserver doesn't start if this file is missing.
+@functools.cache
 def category_colours() -> dict[str, Any]:
     '''Load the file content, store it in the globals.'''
     categ_colors_path = Path(__file__).parent / 'category_colours.json'
     if not categ_colors_path.exists():
         raise ConfigError(f'Missing {categ_colors_path}')
     with categ_colors_path.open('rb') as f:
-        return orjson.loads(f.read())['content-classification']
+        return json.load(f)['content-classification']
 
 
 app.jinja_env.globals['category_colours'] = category_colours()
@@ -2451,7 +2453,7 @@ def bulk_captures(tree_uuid: str) -> WerkzeugResponse | str | Response:
     success, storage_state_file = lookyloo.get_storage_state(capture)
     if success:
         if storage_state_content := storage_state_file.getvalue():
-            storage_state = StorageStateSettings.model_validate(orjson.loads(storage_state_content))
+            storage_state = StorageStateSettings.model_validate(meteorjson.loads(storage_state_content))
     bulk_captures = []
     for url in urls_to_capture:
         if capture.capture_settings:
@@ -3361,7 +3363,7 @@ def submit_capture() -> str | Response | WerkzeugResponse:
             last_redirected_url: str | None = None
             screenshot: bytes | None = None
 
-            har = orjson.loads(request.files['har_file'].stream.read())
+            har = meteorjson.loads(request.files['har_file'].stream.read())
             last_redirected_url = request.form.get('landing_page')
             if 'screenshot_file' in request.files:
                 screenshot = request.files['screenshot_file'].stream.read()
@@ -3425,8 +3427,8 @@ def capture_web() -> str | Response | WerkzeugResponse:
         if 'storage_state' in request.files and request.files['storage_state'].filename:
             if _storage := request.files['storage_state'].stream.read():
                 try:
-                    capture_query['storage'] = StorageStateSettings.model_validate(orjson.loads(_storage))
-                except (orjson.JSONDecodeError, ValidationError):
+                    capture_query['storage'] = StorageStateSettings.model_validate(meteorjson.loads(_storage))
+                except (meteorjson.JSONDecodeError, ValidationError):
                     flash(Markup('Invalid storage state: must be a valid JSON storage state: {}.').format(_storage.decode()), 'error')
                     app.logger.info(f'Invalid storage state: must be a JSON: {_storage.decode()}.')
                     invalid_settings = True
@@ -3943,7 +3945,7 @@ def urlnode_request_cookies(tree_uuid: str, node_uuid: str) -> Response | None:
     if not urlnode.request_cookie:
         return None
 
-    return send_file(BytesIO(orjson.dumps(urlnode.request_cookie, option=orjson.OPT_INDENT_2)),
+    return send_file(BytesIO(meteorjson.dumps(urlnode.request_cookie, option=meteorjson.OPT_INDENT_2)),
                      mimetype='text/plain', as_attachment=True, download_name=f'{tree_uuid}_{node_uuid}_request_cookies.txt')
 
 
@@ -3955,7 +3957,7 @@ def urlnode_response_cookies(tree_uuid: str, node_uuid: str) -> Response | None:
     if not urlnode.response_cookie:
         return None
 
-    return send_file(BytesIO(orjson.dumps(urlnode.response_cookie, option=orjson.OPT_INDENT_2)),
+    return send_file(BytesIO(meteorjson.dumps(urlnode.response_cookie, option=meteorjson.OPT_INDENT_2)),
                      mimetype='text/plain', as_attachment=True, download_name=f'{tree_uuid}_{node_uuid}_response_cookies.txt')
 
 
@@ -4029,7 +4031,7 @@ def urlnode_post_request(tree_uuid: str, node_uuid: str) -> WerkzeugResponse | s
     posted: str | bytes
     if isinstance(urlnode.posted_data, (dict, list)):
         # JSON blob, pretty print.
-        posted = orjson.dumps(urlnode.posted_data, option=orjson.OPT_INDENT_2).decode()
+        posted = meteorjson.dumps(urlnode.posted_data, option=meteorjson.OPT_INDENT_2).decode()
     else:
         posted = urlnode.posted_data
 

@@ -10,7 +10,7 @@ from datetime import date, timedelta, datetime
 from typing import Any
 from urllib.parse import urlparse
 
-import orjson
+import meteorjson
 
 from lacuscore import CaptureStatus as CaptureStatusCore
 from lookyloo import Lookyloo
@@ -128,7 +128,7 @@ class Processing(AbstractManager):
                                              'browser': browser_key,
                                              'useragent': parsed_ua.string})
         with self_generated_ua_file.open('wb') as f:
-            f.write(orjson.dumps(to_store, default=serialize_to_json))
+            f.write(meteorjson.dumps(to_store, default=serialize_to_json))
 
         # Remove the UA / IP mapping.
         self.lookyloo.redis.delete(f'user_agents|{yesterday.isoformat()}')
@@ -236,7 +236,7 @@ class Processing(AbstractManager):
                         self.logger.debug(f'Found AssemblyLine response for {cached.uuid}: {entry}')
                         self.logger.debug(f'Ingest ID: {entry["ingest_id"]}, UUID: {entry["submission"]["metadata"]["lookyloo_uuid"]}')
                         with (cached.capture_dir / 'assemblyline_ingest.json').open('wb') as f:
-                            f.write(orjson.dumps(entry, default=serialize_to_json))
+                            f.write(meteorjson.dumps(entry, default=serialize_to_json))
 
         __counter_shutdown_force = 0
         for cached in self.lookyloo.sorted_capture_cache(

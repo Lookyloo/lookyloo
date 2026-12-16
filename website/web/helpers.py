@@ -5,10 +5,10 @@ from __future__ import annotations
 import hashlib
 import os
 import re
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 
-import orjson
+import json
 
 import flask_login  # type: ignore[import-untyped]
 from flask import Request
@@ -59,7 +59,7 @@ def is_valid_username(username: str) -> bool:
     return bool(re.match("^[A-Za-z0-9]+$", username))
 
 
-@lru_cache(64)
+@cache
 def build_keys_table() -> dict[str, str]:
     keys_table: dict[str, str] = {}
     for username, authstuff in build_users_table().items():
@@ -71,7 +71,7 @@ def build_keys_table() -> dict[str, str]:
     return keys_table
 
 
-@lru_cache(64)
+@cache
 def get_users() -> dict[str, str | list[str]]:
     try:
         # Use legacy user mgmt, no need to print a warning, and it will fail on new install.
@@ -80,7 +80,7 @@ def get_users() -> dict[str, str | list[str]]:
         return get_config('generic', 'users')
 
 
-@lru_cache(64)
+@cache
 def build_users_table() -> dict[str, dict[str, str]]:
     users_table: dict[str, dict[str, str]] = {}
     for username, authstuff in get_users().items():
@@ -105,7 +105,7 @@ def build_users_table() -> dict[str, dict[str, str]]:
     return users_table
 
 
-@lru_cache(64)
+@cache
 def get_secret_key() -> bytes:
     secret_file_path: Path = get_homedir() / 'secret_key'
     if not secret_file_path.exists() or secret_file_path.stat().st_size < 64:
@@ -116,10 +116,10 @@ def get_secret_key() -> bytes:
         return f.read()
 
 
-@lru_cache(64)
+@cache
 def sri_load() -> dict[str, dict[str, str]]:
     with (get_homedir() / 'website' / 'web' / 'sri.txt').open('rb') as f:
-        return orjson.loads(f.read())
+        return json.load(f)
 
 
 def get_indexing(user: User | None) -> Indexing:

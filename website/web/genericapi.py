@@ -18,7 +18,7 @@ import flask_login  # type: ignore[import-untyped]
 from flask import request, send_file, Response, make_response, session
 from flask_restx import Namespace, Resource, fields, abort  # type: ignore[import-untyped]
 from werkzeug.security import check_password_hash
-import orjson
+import meteorjson
 
 from lacuscore import CaptureStatus as CaptureStatusCore, LacusCore
 from pylacus import CaptureStatus as CaptureStatusPy
@@ -363,7 +363,7 @@ class MISPExport(Resource):  # type: ignore[misc]
 
         to_return = []
         for ev in event:
-            to_return.append(orjson.loads(ev.to_json()))
+            to_return.append(meteorjson.loads(ev.to_json()))
         return make_response(to_return)
 
 
@@ -415,7 +415,7 @@ class MISPPush(Resource):  # type: ignore[misc]
                 else:
                     events_to_return = []
                     for e in new_events:
-                        events_to_return.append(orjson.loads(e.to_json()))
+                        events_to_return.append(meteorjson.loads(e.to_json()))
                     return make_response(events_to_return)
 
         return make_response(to_return)
@@ -451,7 +451,7 @@ class MISPPush(Resource):  # type: ignore[misc]
                 else:
                     events_to_return = []
                     for e in new_events:
-                        events_to_return.append(orjson.loads(e.to_json()))
+                        events_to_return.append(meteorjson.loads(e.to_json()))
                     return make_response(events_to_return)
 
         return make_response(to_return)
@@ -809,7 +809,7 @@ class CaptureCookies(Resource):  # type: ignore[misc]
         cache = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
         success, cookies = lookyloo.get_cookies(cache)
         if success and cookies.getvalue():
-            return make_response(orjson.loads(cookies.getvalue()))
+            return make_response(meteorjson.loads(cookies.getvalue()))
         return make_response({'error': 'No cookies'}, 404)
 
 
@@ -823,7 +823,7 @@ class CaptureStorageState(Resource):  # type: ignore[misc]
         cache = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
         success, storage_file = lookyloo.get_storage_state(cache)
         if success and storage_file and storage_file.getvalue():
-            return make_response(orjson.loads(storage_file.getvalue()))
+            return make_response(meteorjson.loads(storage_file.getvalue()))
         return make_response({'error': 'No storage state'}, 404)
 
 
@@ -837,7 +837,7 @@ class CaptureConsoleMessages(Resource):  # type: ignore[misc]
         cache = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
         success, console_messages = lookyloo.get_console_messages(cache)
         if success and console_messages and console_messages.getvalue():
-            return make_response(orjson.loads(console_messages.getvalue()))
+            return make_response(meteorjson.loads(console_messages.getvalue()))
         return make_response({'error': 'No console messages'}, 404)
 
 
@@ -851,7 +851,7 @@ class CaptureJavascriptContext(Resource):  # type: ignore[misc]
         cache = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
         success, javascript_context = lookyloo.get_javascript_context(cache)
         if success and javascript_context and javascript_context.getvalue():
-            return make_response(orjson.loads(javascript_context.getvalue()))
+            return make_response(meteorjson.loads(javascript_context.getvalue()))
         return make_response({'error': 'No console messages'}, 404)
 
 
@@ -907,7 +907,7 @@ class UploadCapture(Resource):  # type: ignore[misc]
                     # old format
                     har_uncompressed = har_decoded
 
-                har = orjson.loads(har_uncompressed)
+                har = meteorjson.loads(har_uncompressed)
                 last_redirected_url = parameters.get('landing_page')
                 if 'screenshot_file' in parameters:
                     screenshot = base64.b64decode(parameters['screenshot_file'])
@@ -1634,7 +1634,7 @@ class AdvancedSearch(Resource):  # type: ignore[misc]
         except ValueError as e:
             return make_response({'error': str(e)}, 400)
 
-        except orjson.JSONDecodeError:
+        except meteorjson.JSONDecodeError:
             return make_response({'error': 'Invalid JSON payload'}, 400)
 
         except Exception as e:
