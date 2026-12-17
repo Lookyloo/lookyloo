@@ -116,6 +116,24 @@
   font-size: 1rem;
 }
 
+/* Folded section (pivot_section(folded=True)): the title opens it, its chevron turns */
+.lk-pivot-section-folded > summary {
+  cursor: pointer;
+  list-style: none;
+  margin-bottom: 0;
+}
+.lk-pivot-section-folded > summary::-webkit-details-marker { display: none; }
+.lk-pivot-section-folded > summary > svg:last-child {
+  margin-left: auto;
+  color: var(--lk-color-muted);
+  transition: transform 0.15s ease;
+}
+.lk-pivot-section-folded[open] > summary { margin-bottom: var(--lk-space-3); }
+.lk-pivot-section-folded[open] > summary > svg:last-child { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .lk-pivot-section-folded > summary > svg:last-child { transition: none; }
+}
+
 .lk-pivot-table {
   --bs-table-bg: transparent;
   margin-bottom: 0;

@@ -162,6 +162,8 @@
   var screenshot_thumbnail = "{{ screenshot_thumbnail }}";
   var favicon = "{{ favicon }}";
   var mime_favicon = "{{ mime_favicon }}";
+  var favicon_sha512 = "{{ favicon_sha512 }}";
+  var favicon_detail_url = "{{ url_for('favicon_detail', favicon_sha512=favicon_sha512) if favicon_sha512 else '' }}";
   var enable_bookmark = {{ enable_bookmark|tojson }};
 
   var parent_uuid = {{ parent_uuid|tojson }};

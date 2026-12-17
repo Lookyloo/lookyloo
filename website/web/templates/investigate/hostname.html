@@ -14,8 +14,8 @@
                  share_url=url_for('hostname_details', hostname=hostname, from_popup=True), from_popup=from_popup) }}
 
 {% if circl_pdns_available %}
-{# Passive DNS (module CIRCLPDNS): a vitrine table, shown directly (js/components/pdns.js) #}
-{% call pivot_section('Passive DNS', icon_name='clock-history') %}
+{# Passive DNS (module CIRCLPDNS): a vitrine table, folded so the captures below stay in sight (js/components/pdns.js) #}
+{% call pivot_section('Passive DNS', icon_name='clock-history', folded=True) %}
 {{ pdns_table(hostname) }}
 {% endcall %}
 {% endif %}
