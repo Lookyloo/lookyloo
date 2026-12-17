@@ -29,7 +29,7 @@ from pathlib import Path, PurePath
 from typing import Any, TypedDict, Literal
 from collections.abc import Sequence, Iterable, Collection
 from urllib.parse import unquote_plus, urlparse, urlencode, urlsplit
-from uuid import uuid4
+from uuid import uuid4, UUID
 from zipfile import ZipFile
 from zoneinfo import ZoneInfo
 
@@ -3305,7 +3305,7 @@ def __get_remote_capture(remote_lookyloo: str, remote_uuid: str, as_admin: bool=
         if not pull_allow_list:
             return Markup('Not allowed to pull from any Lookyloo instance.')
 
-        if _h := urlsplit(pylookyloo.root_url).hostname:
+        if _h := urlsplit(pylookyloo.root_url).netloc:
             # check the allow list
             for entry in pull_allow_list:
                 if entry.get('hostname') == _h:
@@ -3319,18 +3319,22 @@ def __get_remote_capture(remote_lookyloo: str, remote_uuid: str, as_admin: bool=
     if not pylookyloo.is_up:
         return Markup('Unable to connect to "{}".').format(remote_lookyloo)
     try:
+        UUID(remote_uuid)
+    except Exception:
+        return Markup('Invalid UUID "{}".').format(remote_uuid)
+    try:
         status = pylookyloo.get_status(remote_uuid).get('status_code')
     except Exception:
         return Markup('Unable to get "{}" from "{}".').format(remote_uuid, remote_lookyloo)
-
-    if status == -1:
+    if status == 1:
+        # Lookyloo is up, and the capture exists
+        return pylookyloo.get_complete_capture(remote_uuid)
+    elif status == -1:
         return Markup('Unknown capture "{}" from "{}".').format(remote_uuid, remote_lookyloo)
-    if status in [0, 2]:
+    elif status in [0, 2]:
         return Markup('Capture "{}" from "{}" is not ready yet, please retry later.').format(remote_uuid, remote_lookyloo)
-    if status != 1:
+    else:
         return Markup('Unknown status "{}" for capture "{}" from "{}".').format(status, remote_uuid, remote_lookyloo)
-    # Lookyloo is up, and the capture exists
-    return pylookyloo.get_complete_capture(remote_uuid)
 
 
 @app.route('/submit_capture', methods=['GET', 'POST'])
