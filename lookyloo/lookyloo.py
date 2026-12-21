@@ -1297,7 +1297,9 @@ class Lookyloo():
             hostnames = [h for h, l in itertools.groupby(urlparse(redirect).hostname for redirect in capture.redirects if urlparse(redirect).hostname) if h is not None]
             self.redis.set(f'sent_mail|{"|".join(hostnames)}', 1, ex=deduplicate_interval)
 
-    def send_mail(self, capture: CaptureCache, /, email: str | None=None, comment: str | None=None, *, as_admin: bool) -> bool | dict[str, Any]:
+    def send_mail(self, capture: CaptureCache, /, email: str | None=None, comment: str | None=None,
+                  reporter_ip: str | None = None,
+                  *, as_admin: bool) -> bool | dict[str, Any]:
         '''Send an email notification regarding a specific capture'''
         if not get_config('generic', 'enable_mail_notification'):
             return {"error": "Unable to send mail: mail notification disabled"}

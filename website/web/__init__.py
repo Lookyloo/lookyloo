@@ -2641,7 +2641,8 @@ def send_mail(tree_uuid: str) -> WerkzeugResponse:
         email = ''
     comment: str = request.form['comment'] if request.form.get('comment') else ''
     capture = lookyloo.capture_cache(tree_uuid, seed=session['known_private'].get(tree_uuid))
-    send_status = lookyloo.send_mail(capture, as_admin=flask_login.current_user.is_authenticated, email=email, comment=comment)
+    send_status = lookyloo.send_mail(capture, as_admin=flask_login.current_user.is_authenticated,
+                                     email=email, comment=comment, reporter_ip=src_request_ip(request))
     if not send_status:
         flash("Unable to send email notification.", 'error')
     elif isinstance(send_status, dict) and 'error' in send_status:
