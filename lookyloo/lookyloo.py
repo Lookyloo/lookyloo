@@ -1377,6 +1377,7 @@ class Lookyloo():
             uuid=capture.uuid,
             initial_url=initial_url,
             redirects=redirects,
+            reporter_ip=reporter_ip,
             comment=comment if comment else '',
             misp=f"MISP occurrences from the last 24h: {misp}" if misp else '',
             sender=msg['From'].addresses[0].display_name,
