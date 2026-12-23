@@ -2240,17 +2240,17 @@ files = [
 
 [[package]]
 name = "html-to-markdown"
-version = "4.1.0"
+version = "4.1.1"
 description = "High-performance HTML to Markdown converter"
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "html_to_markdown-4.1.0-cp311-abi3-macosx_15_0_arm64.whl", hash = "sha256:de154965a3a2936e100c3c59c63f00f57b181174f8ee856b93c56403ce87e272"},
-    {file = "html_to_markdown-4.1.0-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:51024ebb1ccf697f180e1898c7b459c3fa4f49ea601d851039e191347cde58a9"},
-    {file = "html_to_markdown-4.1.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:0a02e25210068147c27cfe4259a607a94e7ddbe8c7cdaca04b25acc7e6ef6958"},
-    {file = "html_to_markdown-4.1.0-cp311-abi3-win_amd64.whl", hash = "sha256:acb9ff5c0d3b5d158b98cae63959f93b2c35112f90a3a19fd66ea61bc3cf36a9"},
-    {file = "html_to_markdown-4.1.0.tar.gz", hash = "sha256:9138474daaf255ff3b056f6baf2217ca2b644a99b37706fccd89b76a4afe31e0"},
+    {file = "html_to_markdown-4.1.1-cp311-abi3-macosx_15_0_arm64.whl", hash = "sha256:c52eb3093669693a24bf28093bd2e01cfe42874b095fd5d89c99754145d35f5e"},
+    {file = "html_to_markdown-4.1.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:709c595be45a99844e7bad753d96415828c605e1accae0251871b123d18d1b82"},
+    {file = "html_to_markdown-4.1.1-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:2ce076a60d1d8ec3d46eac03bb4b94c5bba99288456f64e4d583ad6454790be5"},
+    {file = "html_to_markdown-4.1.1-cp311-abi3-win_amd64.whl", hash = "sha256:e01b578637d06e000be1e2be39a01604d86df31fa9500753de1aa39d7116595f"},
+    {file = "html_to_markdown-4.1.1.tar.gz", hash = "sha256:0a14bd9e160f43eab959b71eb5822bb91ad2bbd921718f63833482133551c5bd"},
 ]
 
 [[package]]
@@ -4241,14 +4241,14 @@ black = ["black (>=25.9.0)"]
 
 [[package]]
 name = "playwrightcapture"
-version = "1.43.11"
+version = "1.43.12"
 description = "A simple library to capture websites using playwright"
 optional = false
 python-versions = "<3.16,>=3.11"
 groups = ["main"]
 files = [
-    {file = "playwrightcapture-1.43.11-py3-none-any.whl", hash = "sha256:69e4a65411b9692a25131c77a1645b9ab897392f8915767c09d6fea3d5dbc4ea"},
-    {file = "playwrightcapture-1.43.11.tar.gz", hash = "sha256:459941f156a9056e83f120470d5c54436a4234a469074d92ea117b5987219af6"},
+    {file = "playwrightcapture-1.43.12-py3-none-any.whl", hash = "sha256:10841b511236f42f35c36c64e7087bfe04b9e5775c53b7dd15bc37567672ef7f"},
+    {file = "playwrightcapture-1.43.12.tar.gz", hash = "sha256:d8cb2f80e75c51db56cce8bf3de086eeb09d5d6d390db529c8c60142f2e6dcd8"},
 ]
 
 [package.dependencies]
@@ -4257,9 +4257,9 @@ aiohttp-socks = ">=0.12.0"
 beautifulsoup4 = {version = ">=4.15.0", extras = ["charset-normalizer", "lxml"]}
 charset-normalizer = ">=3.4.6,<4.0.0"
 dnspython = ">=2.9.0,<3.0.0"
-lookyloo-models = ">=0.5.2"
+lookyloo-models = ">=0.5.5"
 meteorjson = {version = ">=3.12,<4", extras = ["orjson"]}
-playwright = ">=1.66.0"
+playwright = ">=1.66.1"
 playwright-stealth = ">=2.0.3"
 pure-magic-rs = ">=0.6.2"
 pydub-ng = {version = ">=0.2.0", optional = true, markers = "extra == \"recaptcha\""}
@@ -5201,14 +5201,14 @@ files = [
 
 [[package]]
 name = "pygments"
-version = "2.21.0"
+version = "2.21.1"
 description = "Pygments is a syntax highlighting package written in Python."
 optional = false
 python-versions = ">=3.9"
 groups = ["main", "dev"]
 files = [
-    {file = "pygments-2.21.0-py3-none-any.whl", hash = "sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"},
-    {file = "pygments-2.21.0.tar.gz", hash = "sha256:610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c"},
+    {file = "pygments-2.21.1-py3-none-any.whl", hash = "sha256:25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6"},
+    {file = "pygments-2.21.1.tar.gz", hash = "sha256:53c6f74de0141a082ac434e208b3f467b4698804b75b40e5e1570f331b04243d"},
 ]
 
 [package.extras]
@@ -5289,25 +5289,25 @@ docs = ["sphinx (>=9.2.0) ; python_version >= \"3.13\""]
 
 [[package]]
 name = "pylookyloo"
-version = "1.43.2"
+version = "1.43.3"
 description = "Python CLI and module for Lookyloo"
 optional = false
 python-versions = "<3.16,>=3.11"
 groups = ["main"]
 files = [
-    {file = "pylookyloo-1.43.2-py3-none-any.whl", hash = "sha256:9d773f0fe98ef5da9a24a209b23328b2ea33a5524848a8d71959d91b67504033"},
-    {file = "pylookyloo-1.43.2.tar.gz", hash = "sha256:27399be161be65640cce7be0b5d94f28d041d16cfee959b876148d5ac7156ef8"},
+    {file = "pylookyloo-1.43.3-py3-none-any.whl", hash = "sha256:8f2b831ca74e1f0cf55c9d66003cea01ee546ca1611d5743475046bfd822754b"},
+    {file = "pylookyloo-1.43.3.tar.gz", hash = "sha256:4ac0624af19905ee0d188305ef23e33b99e51539457e73ac5f5ab3b4eb02a8d7"},
 ]
 
 [package.dependencies]
-lookyloo-models = ">=0.5.0"
+lookyloo-models = ">=0.5.5"
 pydantic = ">=2.12.5,<3.0.0"
 requests = ">=2.34.2"
 urllib3 = ">=2.6.3,<3.0.0"
 
 [package.extras]
 docs = ["sphinx (>=9.2.0) ; python_version >= \"3.13\""]
-examples = ["pylacus (>=1.28.1)"]
+examples = ["pylacus (>=1.28.2)"]
 
 [[package]]
 name = "pylookyloomonitoring"
@@ -6168,21 +6168,21 @@ test = ["pytest"]
 
 [[package]]
 name = "simple-websocket"
-version = "1.1.0"
+version = "1.2.1"
 description = "Simple WebSocket server and client for Python"
 optional = false
 python-versions = ">=3.6"
 groups = ["main"]
 files = [
-    {file = "simple_websocket-1.1.0-py3-none-any.whl", hash = "sha256:4af6069630a38ed6c561010f0e11a5bc0d4ca569b36306eb257cd9a192497c8c"},
-    {file = "simple_websocket-1.1.0.tar.gz", hash = "sha256:7939234e7aa067c534abdab3a9ed933ec9ce4691b0713c78acb195560aa52ae4"},
+    {file = "simple_websocket-1.2.1-py3-none-any.whl", hash = "sha256:bcb134c504175c404ede321fe02f64090211cf0dfea5c46543faa5bb6bcd9143"},
+    {file = "simple_websocket-1.2.1.tar.gz", hash = "sha256:f2a6041bbef09314e3d9a750c073d883a97712b18b9a6398575519cedf73c023"},
 ]
 
 [package.dependencies]
 wsproto = "*"
 
 [package.extras]
-dev = ["flake8", "pytest", "pytest-cov", "tox"]
+dev = ["aiohttp", "flask", "gunicorn", "tox", "uvicorn"]
 docs = ["sphinx"]
 
 [[package]]
@@ -7174,4 +7174,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.16"
-content-hash = "d8ef61654f37a493e31fcc3c48c10311fea16510261b26be2e837b9e920106c2"
+content-hash = "a24e9ba6f9f6440d04e67e68a1a847e3bc814de5655af3553e89b627e40ffc0c"
