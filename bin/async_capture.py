@@ -51,7 +51,15 @@ class AsyncCapture(AbstractManager):
         if max_new_captures <= 0:
             self.logger.info(f'Max amount of captures in parallel reached ({len(self.captures)})')
             return None
-        async for capture_task in lacus.consume_queue(max_new_captures):
+        # If we're not using lacus, need to pass the tor and i2p proxies (if enabled) to consume queue
+        known_proxies_urls = []
+        if tor_proxy := get_config('generic', 'tor_proxy'):
+            if ts := tor_proxy.get('server'):
+                known_proxies_urls.append(ts)
+        if i2p_proxy := get_config('generic', 'i2p_proxy'):
+            if i2p_s := i2p_proxy.get('server'):
+                known_proxies_urls.append(i2p_s)
+        async for capture_task in lacus.consume_queue(max_new_captures, known_proxies_urls):
             self.captures.add(capture_task)
             self.set_running()
             capture_task.add_done_callback(clear_list_callback)

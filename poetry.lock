@@ -2654,20 +2654,20 @@ dev = ["build", "coverage", "mypy (>=1.0) ; platform_python_implementation != \"
 
 [[package]]
 name = "lacuscore"
-version = "1.28.8"
+version = "1.28.10"
 description = "Core of Lacus, usable as a module"
 optional = false
 python-versions = "<3.16,>=3.11"
 groups = ["main"]
 files = [
-    {file = "lacuscore-1.28.8-py3-none-any.whl", hash = "sha256:3ab6c94fc084d6b6c8e2b264012d10c2b8a35eb39895bd61a337a4165a2a3260"},
-    {file = "lacuscore-1.28.8.tar.gz", hash = "sha256:71a2e1d763048d55bb2b932fc23b88a894fcf4d3b34f3682d5ab098a6ca0c7fb"},
+    {file = "lacuscore-1.28.10-py3-none-any.whl", hash = "sha256:978755e82111bf3c1a43a875c29a8401508240e4b0cbb0123aef351d1c2e740d"},
+    {file = "lacuscore-1.28.10.tar.gz", hash = "sha256:5813fa4c6e6ee0174bad1be6ec3ce936aa94da50c6ef8f807b97945fb92ceb58"},
 ]
 
 [package.dependencies]
 dnspython = ">=2.9.0,<3.0.0"
-lookyloo-models = ">=0.5.0"
-playwrightcapture = {version = ">=1.43.9", extras = ["recaptcha"]}
+lookyloo-models = ">=0.5.6"
+playwrightcapture = {version = ">=1.43.12", extras = ["recaptcha"]}
 pydantic = ">=2.14.4"
 redis = {version = ">=5.3.0,<6.0.0", extras = ["hiredis"]}
 typing-extensions = {version = ">=4.12.2,<5.0.0", markers = "python_version < \"3.12\""}
@@ -2914,14 +2914,14 @@ files = [
 
 [[package]]
 name = "lookyloo-models"
-version = "0.5.5"
+version = "0.5.6"
 description = "All the Pydantic models used across Lookyloo"
 optional = false
 python-versions = "<4,>=3.11"
 groups = ["main"]
 files = [
-    {file = "lookyloo_models-0.5.5-py3-none-any.whl", hash = "sha256:cb69051e04c5d00c956a97131d453fefd5e777dff2b07ebecef4dda15d9fb0c6"},
-    {file = "lookyloo_models-0.5.5.tar.gz", hash = "sha256:eb96281a0513dcb40a1638e26167c989f23c5dc18c3fce9bb613d83034185a57"},
+    {file = "lookyloo_models-0.5.6-py3-none-any.whl", hash = "sha256:b9f2f187e3475d71741e74c8176ded74ff473ab10ea8932eea8f2f0122111bb5"},
+    {file = "lookyloo_models-0.5.6.tar.gz", hash = "sha256:760f426009ae719fe783a4a5ad994396be21f84204f69add0055b207b2c2e9d6"},
 ]
 
 [package.dependencies]
@@ -6168,14 +6168,14 @@ test = ["pytest"]
 
 [[package]]
 name = "simple-websocket"
-version = "1.2.1"
+version = "1.2.2"
 description = "Simple WebSocket server and client for Python"
 optional = false
 python-versions = ">=3.6"
 groups = ["main"]
 files = [
-    {file = "simple_websocket-1.2.1-py3-none-any.whl", hash = "sha256:bcb134c504175c404ede321fe02f64090211cf0dfea5c46543faa5bb6bcd9143"},
-    {file = "simple_websocket-1.2.1.tar.gz", hash = "sha256:f2a6041bbef09314e3d9a750c073d883a97712b18b9a6398575519cedf73c023"},
+    {file = "simple_websocket-1.2.2-py3-none-any.whl", hash = "sha256:65067de39736424528ed91ec68406cea5c02502ebc3123726169715a2ddea45e"},
+    {file = "simple_websocket-1.2.2.tar.gz", hash = "sha256:740d281a7463ffdcb924b4ac8e02b08a2b117fcee4379f7dfc465939a2cb72a4"},
 ]
 
 [package.dependencies]
@@ -7174,4 +7174,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.16"
-content-hash = "a24e9ba6f9f6440d04e67e68a1a847e3bc814de5655af3553e89b627e40ffc0c"
+content-hash = "34f3ce0848af734525c1e5c60ff76d7e7ab547faf61fe4a8cd37430f99fdd894"
