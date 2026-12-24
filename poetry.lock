@@ -6391,14 +6391,14 @@ types-setuptools = "*"
 
 [[package]]
 name = "types-dateparser"
-version = "1.5.0.20261220"
+version = "1.5.0.20261223"
 description = "Typing stubs for dateparser"
 optional = false
 python-versions = ">=3.10"
 groups = ["dev"]
 files = [
-    {file = "types_dateparser-1.5.0.20261220-py3-none-any.whl", hash = "sha256:782dea29a9f7c84e732bbfb2bac294226d0f973d85984406dc353f746d4aa65d"},
-    {file = "types_dateparser-1.5.0.20261220.tar.gz", hash = "sha256:b6472d8acb46bc0aed6cbacfe706bc87771b92baefd1b22c537bf793f0a4ee44"},
+    {file = "types_dateparser-1.5.0.20261223-py3-none-any.whl", hash = "sha256:aaff0e83dc9ed9aaab00bca9e83eddb97af4675635d5ffe9c4aadb604efbe890"},
+    {file = "types_dateparser-1.5.0.20261223.tar.gz", hash = "sha256:dc5f1e288e3f73974bfb5c31ba19537b84e5cadf04baaca28c998ea146d0124b"},
 ]
 
 [[package]]
@@ -6452,14 +6452,14 @@ mypy = ["mypy (>=1.18.1)"]
 
 [[package]]
 name = "types-markdown"
-version = "3.11.4.20261217"
+version = "3.11.4.20261223"
 description = "Typing stubs for Markdown"
 optional = false
 python-versions = ">=3.10"
 groups = ["dev"]
 files = [
-    {file = "types_markdown-3.11.4.20261217-py3-none-any.whl", hash = "sha256:83e15b373a7cd43455451aca26963b6bb140996d1d0e8cbfb8f4e52363e7f7d4"},
-    {file = "types_markdown-3.11.4.20261217.tar.gz", hash = "sha256:949c0dd3393f645314a75af2ab7d069616b77d8ba7db2540f066185f02920c06"},
+    {file = "types_markdown-3.11.4.20261223-py3-none-any.whl", hash = "sha256:40a0091fbe21e5c8b5348bafa840943dbbaa3d2277efd8b188f035b8f5134d43"},
+    {file = "types_markdown-3.11.4.20261223.tar.gz", hash = "sha256:5c1e604a97baf903d0fb0978eb5c4a4c87a14fc933c422d7dbd2b72795a8653a"},
 ]
 
 [[package]]
@@ -6476,14 +6476,14 @@ files = [
 
 [[package]]
 name = "types-psutil"
-version = "7.2.2.20261217"
+version = "7.2.2.20261223"
 description = "Typing stubs for psutil"
 optional = false
 python-versions = ">=3.10"
 groups = ["dev"]
 files = [
-    {file = "types_psutil-7.2.2.20261217-py3-none-any.whl", hash = "sha256:395153efd176eecfb0b1e5661e52cb7053f46bcceb22dfe52183c07d99968512"},
-    {file = "types_psutil-7.2.2.20261217.tar.gz", hash = "sha256:750b33c29a19f4932df8de26f583c29220c2b830261a682310dc09520d468697"},
+    {file = "types_psutil-7.2.2.20261223-py3-none-any.whl", hash = "sha256:99eff2e9c019e7ccf82d2b16bbc23f756ce5401f1c9f7dec8bed0041fe498cef"},
+    {file = "types_psutil-7.2.2.20261223.tar.gz", hash = "sha256:c6b3dedeaf7ec401db8cf2a2965f5dd2e295dd205fd931f3448263af453cac8b"},
 ]
 
 [[package]]
@@ -6504,26 +6504,26 @@ types-cffi = "*"
 
 [[package]]
 name = "types-python-dateutil"
-version = "2.9.0.20261218"
+version = "2.9.0.20261223"
 description = "Typing stubs for python-dateutil"
 optional = false
 python-versions = ">=3.10"
 groups = ["dev"]
 files = [
-    {file = "types_python_dateutil-2.9.0.20261218-py3-none-any.whl", hash = "sha256:0f2e3c95d47b7dec3071c0426ab80db2a4f9ddda1e4ce84169a01782bff497ec"},
-    {file = "types_python_dateutil-2.9.0.20261218.tar.gz", hash = "sha256:3fb5733ef1a632cbd01c478d7e73c545acc5e4734a877525c7c7f6178e28c6e9"},
+    {file = "types_python_dateutil-2.9.0.20261223-py3-none-any.whl", hash = "sha256:69d4c9846c9deed050d3f561c618d91fd9c1431854870985ba60d48a677bf468"},
+    {file = "types_python_dateutil-2.9.0.20261223.tar.gz", hash = "sha256:3342316c003a8380f8eef165ac0b73433b527e25d75ff4762e56d1f31c33accf"},
 ]
 
 [[package]]
 name = "types-pytz"
-version = "2026.6.0.20261217"
+version = "2026.6.0.20261223"
 description = "Typing stubs for pytz"
 optional = false
 python-versions = ">=3.10"
 groups = ["dev"]
 files = [
-    {file = "types_pytz-2026.6.0.20261217-py3-none-any.whl", hash = "sha256:42a6e7e34a2a3ba4b2666307dd28ca128caade5a7aedf892365ca43a6dc717ca"},
-    {file = "types_pytz-2026.6.0.20261217.tar.gz", hash = "sha256:09ae2f3948cc65f6d521847441df455e4eaaaa3fcb56b7c7e858a53f19c302f1"},
+    {file = "types_pytz-2026.6.0.20261223-py3-none-any.whl", hash = "sha256:2b68afe1108721cd81028940dd5df7899f3a00f8dfd74014abac08248e23c940"},
+    {file = "types_pytz-2026.6.0.20261223.tar.gz", hash = "sha256:63c6ae3eb5231fdad5864c241a62fd7925c9d99fdaf44d95a0a7820efe413425"},
 ]
 
 [[package]]
@@ -6571,14 +6571,14 @@ files = [
 
 [[package]]
 name = "types-webencodings"
-version = "0.6.0.20261104"
+version = "0.6.0.20261223"
 description = "Typing stubs for webencodings"
 optional = false
 python-versions = ">=3.10"
 groups = ["dev"]
 files = [
-    {file = "types_webencodings-0.6.0.20261104-py3-none-any.whl", hash = "sha256:a719903a309f35d43a99461e801df94af2def074dec2694423c7a2601ddcc45d"},
-    {file = "types_webencodings-0.6.0.20261104.tar.gz", hash = "sha256:3021d7ea7011a4a51a43b2dc4c0e4856c8d9b1bb1a1a3d2500ab177224225b08"},
+    {file = "types_webencodings-0.6.0.20261223-py3-none-any.whl", hash = "sha256:4e00476e4875c5ad383190b10ff82b110c2904d731ba33c1fbfd5e9dc9e9f873"},
+    {file = "types_webencodings-0.6.0.20261223.tar.gz", hash = "sha256:adf19d22e9b37edcedab7f24a263e2f35a090e978e939b23a218d0bd62a7ba13"},
 ]
 
 [[package]]
@@ -7174,4 +7174,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.16"
-content-hash = "34f3ce0848af734525c1e5c60ff76d7e7ab547faf61fe4a8cd37430f99fdd894"
+content-hash = "b1d04afe49bae56caaa3c3c7da838006322203154b229bed9b21559de7b0436a"
