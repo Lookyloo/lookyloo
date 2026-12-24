@@ -7,7 +7,7 @@ license = "BSD-3-Clause"
 repository = "https://github.com/Lookyloo/lookyloo"
 homepage = "https://www.lookyloo.eu"
 documentation = "https://www.lookyloo.eu/docs/main/"
-requires-python = ">=3.11,<3.16"
+requires-python = ">=3.11.5,<3.16"
 
 readme = "README.md"
 
