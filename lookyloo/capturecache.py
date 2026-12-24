@@ -623,11 +623,13 @@ class CapturesIndex():
             This method loops over the hostnames until there are no CNAMES.'''
             cnames: list[str] = []
             to_search = hostname
-            while True:
-                if not known_cnames.get(to_search):
+            while len(cnames) < 32:  # no chains are that long... right?
+                next_cname = known_cnames.get(to_search)
+                if (not next_cname  # no other cnames in the list
+                        or next_cname in cnames):  # can only happen if the DNS records are tempered after the capture.
                     break
-                cnames.append(known_cnames[to_search])
-                to_search = known_cnames[to_search]
+                cnames.append(next_cname)
+                to_search = next_cname
             return cnames
 
         async def _dns_query(hostname: str, domain: str, semaphore: asyncio.Semaphore) -> None:
