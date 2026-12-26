@@ -2456,13 +2456,20 @@ class Lookyloo():
             potential_favicons = set()
             for filename in lookyloo_capture.namelist():
                 if filename.endswith('0.har.gz'):
+                    if har:
+                        # we already have a HAR file, the archive is invalid
+                        raise LookylooException('Attempted to unpack an archive with more than one HAR file.')
                     # new format
                     decompressed = safe_decompress(lookyloo_capture.read(filename))
-                    if len(decompressed) > self.MAX_TOTAL_UNCOMPRESSED_SIZE:
+                    if len(decompressed) > self.MAX_TOTAL_UNCOMPRESSED_SIZE / 2:
+                        # 500M for the HAR max.
                         raise ZipBomb(f'Uncompressed size too large: {len(decompressed)} bytes')
                     har = orjson.loads(decompressed)
                 elif filename.endswith('0.har'):
                     # old format
+                    if har:
+                        # we already have a HAR file, the archive is invalid
+                        raise LookylooException('Attempted to unpack an archive with more than one HAR file.')
                     har = orjson.loads(lookyloo_capture.read(filename))
                 elif filename.endswith('0.html'):
                     html = lookyloo_capture.read(filename).decode()
