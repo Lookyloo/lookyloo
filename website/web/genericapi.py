@@ -47,6 +47,15 @@ def api_auth_check(method):  # type: ignore[no-untyped-def]
     abort(403, 'Authentication required.')
 
 
+def _safe_search_options(cached_captures_only: bool, limit: int) -> tuple[bool, int]:
+    '''Anonymous searches only use already cached captures and a bounded limit.'''
+    if not isinstance(limit, int) or isinstance(limit, bool):
+        limit = 20
+    if not flask_login.current_user.is_authenticated:
+        return True, max(1, min(limit, 100))
+    return cached_captures_only, limit
+
+
 token_request_fields = api.model('AuthTokenFields', {
     'username': fields.String(description="Your username", required=True),
     'password': fields.String(description="Your password", required=True),
@@ -490,6 +499,7 @@ class ModulesResponse(Resource):  # type: ignore[misc]
 
 def get_body_hash_occurrences(body_hash: str, *, with_urls_occurrences: bool=False, cached_captures_only: bool=True, limit: int=20, offset: int=0) -> dict[str, dict[str, Any] | list[dict[str, Any]]]:
     '''Get the most recent captures and URL nodes where the body hash has been seen.'''
+    cached_captures_only, limit = _safe_search_options(cached_captures_only, limit)
     entries = get_indexing(flask_login.current_user).get_captures_body_hash(body_hash, offset=offset, limit=limit)
     captures = lookyloo.sorted_capture_cache(entries, cached_captures_only=cached_captures_only,
                                              session_known_private=session['known_private'],
@@ -549,6 +559,7 @@ class HashInfo(Resource):  # type: ignore[misc]
 
 def get_favicon_occurrences(favicon: str, *, cached_captures_only: bool=True, limit: int=20, offset: int=0) -> dict[str, dict[str, Any] | list[dict[str, str]]]:
     '''Get the most recent captures where the favicon has been seen.'''
+    cached_captures_only, limit = _safe_search_options(cached_captures_only, limit)
     captures = lookyloo.sorted_capture_cache(
         get_indexing(flask_login.current_user).get_captures_favicon(favicon, offset=offset, limit=limit),
         cached_captures_only=cached_captures_only,
@@ -591,6 +602,7 @@ class FaviconInfo(Resource):  # type: ignore[misc]
 
 def get_ip_occurrences(ip: str, *, with_urls_occurrences: bool=False, cached_captures_only: bool=True, limit: int=20, offset: int=0) -> dict[str, dict[str, Any] | list[dict[str, Any]]]:
     '''Get the most recent captures and IP nodes where the IP has been seen.'''
+    cached_captures_only, limit = _safe_search_options(cached_captures_only, limit)
     captures = lookyloo.sorted_capture_cache(
         get_indexing(flask_login.current_user).get_captures_ip(ip, offset=offset, limit=limit),
         cached_captures_only=cached_captures_only,
@@ -636,6 +648,7 @@ class IPInfo(Resource):  # type: ignore[misc]
 
 def get_url_occurrences(url: str, *, with_urls_occurrences: bool=False, cached_captures_only: bool=True, limit: int=20, offset: int=0) -> dict[str, dict[str, Any] | list[dict[str, Any]]]:
     '''Get the most recent captures and URL nodes where the URL has been seen.'''
+    cached_captures_only, limit = _safe_search_options(cached_captures_only, limit)
     captures = lookyloo.sorted_capture_cache(
         get_indexing(flask_login.current_user).get_captures_url(url, offset=offset, limit=limit),
         cached_captures_only=cached_captures_only,
@@ -687,6 +700,7 @@ class URLInfo(Resource):  # type: ignore[misc]
 
 def get_hostname_occurrences(hostname: str, *, with_urls_occurrences: bool=False, cached_captures_only: bool=True, limit: int=20, offset: int=0) -> dict[str, dict[str, Any] | list[dict[str, Any]]]:
     '''Get the most recent captures and URL nodes where the hostname has been seen.'''
+    cached_captures_only, limit = _safe_search_options(cached_captures_only, limit)
     entries = get_indexing(flask_login.current_user).get_captures_hostname(hostname, offset=offset, limit=limit)
     captures = lookyloo.sorted_capture_cache(entries, cached_captures_only=cached_captures_only,
                                              session_known_private=session['known_private'],
@@ -1558,6 +1572,11 @@ class AdvancedSearch(Resource):  # type: ignore[misc]
             limit = payload.get('limit', 20)
             cached_captures_only = payload.get('cached_captures_only', True)
             formatted_payload = validate_and_format_payload(payload)
+            if not flask_login.current_user.is_authenticated:
+                total_values = sum(len(values) for section in ('include', 'exclude')
+                                   for values in formatted_payload.get(section, {}).values())
+                if total_values > 20:
+                    raise ValueError('Too many values in anonymous search request (max 20).')
 
             include_uuids = []
             exclude_uuids = []

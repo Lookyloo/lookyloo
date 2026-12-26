@@ -4239,11 +4239,16 @@ def get_index(offset: int, limit: int, public: bool=True, show_error: bool=False
     if category:
         # NOTE: 2026-01-05: when we search for categories, we want to also display the non-cached captures, even if it takes some time.
         total = get_indexing(flask_login.current_user).get_captures_category_count(category)
+        max_length = total
+        if offset is not None and limit is not None:
+            max_length = (offset + 3) * limit
         if search:
             # get all the *recent* captures in that category, then filter
             cached_captures = [*lookyloo.sorted_capture_cache(
                 get_indexing(flask_login.current_user).scan_captures_category(category),
-                public=public, cached_captures_only=False, search=search,
+                public=public,
+                cached_captures_only=False if flask_login.current_user.is_authenticated else True,
+                search=search, max_length=max_length,
                 session_known_private=session['known_private'],
                 session_is_admin=flask_login.current_user.is_authenticated)]
             total_filtered = len(cached_captures)
