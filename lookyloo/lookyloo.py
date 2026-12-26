@@ -2456,8 +2456,11 @@ class Lookyloo():
             potential_favicons = set()
             for filename in lookyloo_capture.namelist():
                 if filename.endswith('0.har.gz'):
-                    # new formal
-                    har = orjson.loads(safe_decompress(lookyloo_capture.read(filename)))
+                    # new format
+                    decompressed = safe_decompress(lookyloo_capture.read(filename))
+                    if len(decompressed) > self.MAX_TOTAL_UNCOMPRESSED_SIZE:
+                        raise ZipBomb(f'Uncompressed size too large: {len(decompressed)} bytes')
+                    har = orjson.loads(decompressed)
                 elif filename.endswith('0.har'):
                     # old format
                     har = orjson.loads(lookyloo_capture.read(filename))
