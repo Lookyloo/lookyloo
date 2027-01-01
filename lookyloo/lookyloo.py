@@ -1148,9 +1148,9 @@ class Lookyloo():
             to_return['securitytxt'] = parsed
             if 'contact' in parsed:
                 if isinstance(parsed['contact'], str):
-                    to_return['all_emails'].add(parsed['contact'].lstrip('mailto:'))
+                    to_return['all_emails'].add(parsed['contact'].removeprefix('mailto:'))
                 else:
-                    to_return['all_emails'] |= {contact.lstrip('mailto:') for contact in parsed['contact'] if contact.startswith('mailto:')}
+                    to_return['all_emails'] |= {contact.removeprefix('mailto:') for contact in parsed['contact'] if contact.startswith('mailto:')}
         except SecurityTXTNotAvailable as e:
             self.logger.debug(f'Unable to get a security.txt file: {e}')
 
