@@ -2641,20 +2641,20 @@ dev = ["build", "coverage", "mypy (>=1.0) ; platform_python_implementation != \"
 
 [[package]]
 name = "lacuscore"
-version = "1.28.10"
+version = "1.28.11"
 description = "Core of Lacus, usable as a module"
 optional = false
-python-versions = "<3.16,>=3.11"
+python-versions = "<3.16,>=3.11.5"
 groups = ["main"]
 files = [
-    {file = "lacuscore-1.28.10-py3-none-any.whl", hash = "sha256:978755e82111bf3c1a43a875c29a8401508240e4b0cbb0123aef351d1c2e740d"},
-    {file = "lacuscore-1.28.10.tar.gz", hash = "sha256:5813fa4c6e6ee0174bad1be6ec3ce936aa94da50c6ef8f807b97945fb92ceb58"},
+    {file = "lacuscore-1.28.11-py3-none-any.whl", hash = "sha256:78367fc50ce2d7ca0211f91eccd89a14e7d503b1d5d9812235dbd110f0d57e00"},
+    {file = "lacuscore-1.28.11.tar.gz", hash = "sha256:91b298d9311e8b23651eaf37c30aed54e064d445c667b96e3d7932f1a46f9e48"},
 ]
 
 [package.dependencies]
 dnspython = ">=2.9.0,<3.0.0"
 lookyloo-models = ">=0.5.6"
-playwrightcapture = {version = ">=1.43.12", extras = ["recaptcha"]}
+playwrightcapture = {version = ">=1.43.13", extras = ["recaptcha"]}
 pydantic = ">=2.14.4"
 redis = {version = ">=5.3.0,<6.0.0", extras = ["hiredis"]}
 typing-extensions = {version = ">=4.12.2,<5.0.0", markers = "python_version < \"3.12\""}
@@ -4236,14 +4236,14 @@ black = ["black (>=25.9.0)"]
 
 [[package]]
 name = "playwrightcapture"
-version = "1.43.12"
+version = "1.43.13"
 description = "A simple library to capture websites using playwright"
 optional = false
-python-versions = "<3.16,>=3.11"
+python-versions = "<3.16,>=3.11.5"
 groups = ["main"]
 files = [
-    {file = "playwrightcapture-1.43.12-py3-none-any.whl", hash = "sha256:10841b511236f42f35c36c64e7087bfe04b9e5775c53b7dd15bc37567672ef7f"},
-    {file = "playwrightcapture-1.43.12.tar.gz", hash = "sha256:d8cb2f80e75c51db56cce8bf3de086eeb09d5d6d390db529c8c60142f2e6dcd8"},
+    {file = "playwrightcapture-1.43.13-py3-none-any.whl", hash = "sha256:b1c74482987bdf1cae772f031d3ebebb174d14e0e017c89cc507c5a95f5c52d8"},
+    {file = "playwrightcapture-1.43.13.tar.gz", hash = "sha256:6ace61b8c0972595056205c4d88343d5ce3253ab16004e68df79192cc56e76b0"},
 ]
 
 [package.dependencies]
@@ -4252,7 +4252,7 @@ aiohttp-socks = ">=0.12.0"
 beautifulsoup4 = {version = ">=4.15.0", extras = ["charset-normalizer", "lxml"]}
 charset-normalizer = ">=3.4.6,<4.0.0"
 dnspython = ">=2.9.0,<3.0.0"
-lookyloo-models = ">=0.5.5"
+lookyloo-models = ">=0.5.6"
 meteorjson = {version = ">=3.12,<4", extras = ["orjson"]}
 playwright = ">=1.66.1"
 playwright-stealth = ">=2.0.3"
@@ -4261,12 +4261,12 @@ pydub-ng = {version = ">=0.2.0", optional = true, markers = "extra == \"recaptch
 pyfaup-rs = ">=0.4.33"
 python-socks = ">=3.0.0,<4.0.0"
 rfc3161-client = ">=1.0.4,<2.0.0"
-SpeechRecognition = {version = ">=3.18.0", optional = true, markers = "extra == \"recaptcha\""}
+SpeechRecognition = {version = ">=3.19.0", optional = true, markers = "extra == \"recaptcha\""}
 typing-extensions = {version = ">=4.12.2,<5.0.0", markers = "python_version < \"3.12\""}
 w3lib = ">=2.6.0"
 
 [package.extras]
-recaptcha = ["SpeechRecognition (>=3.18.0)", "pydub-ng (>=0.2.0)"]
+recaptcha = ["SpeechRecognition (>=3.19.0)", "pydub-ng (>=0.2.0)"]
 
 [[package]]
 name = "pluggy"
@@ -7271,4 +7271,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11.5,<3.16"
-content-hash = "670cc2349fb970a2339b0961d26e0926caa2263f7acd7e1edddde9904fd3b81c"
+content-hash = "ca2e378c1f28e4de839d0ebccb07f9ec3cca5234e0f7fb0fa1ab0f601d9c8ead"
