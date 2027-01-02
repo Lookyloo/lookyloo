@@ -2463,7 +2463,7 @@ class Lookyloo():
                     # new format
                     har_seen = True
                     har = orjson.loads(safe_decompress(lookyloo_capture.read(filename),
-                                                       max_size=self.MAX_TOTAL_UNCOMPRESSED_SIZE / 2))
+                                                       max_size=int(self.MAX_TOTAL_UNCOMPRESSED_SIZE / 2)))
                 elif filename.endswith('0.har'):
                     # old format
                     if har_seen:
